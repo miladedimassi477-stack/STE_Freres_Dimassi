@@ -4,6 +4,8 @@ The API looks up company users in MySQL and checks submitted passwords against t
 
 ## Setup
 
+The backend requires JDK 25 or later to build and run. Ensure `JAVA_HOME` and `PATH` point to a compatible JDK before starting it.
+
 1. Run `DB/schema.sql` against your MySQL server. It creates the user, worker, attendance, and company-money-movement tables if they do not already exist.
    The schema seeds two local development accounts: `sami@stedimassi.local` / `sami123` and `zied@stedimassi.local` / `zied123`. Passwords are stored as BCrypt hashes. These example passwords are for local testing only; replace them before using the app with real company data.
 2. With XAMPP MySQL running on port `3306`, start the backend from the `back` folder:
