@@ -1,0 +1,37 @@
+import { Routes } from '@angular/router';
+import { Home } from './home/home';
+import { HomeDashboard } from './home/home-dashboard';
+import { Login } from './login/login';
+import { authGuard } from './auth.guard';
+import { Hrms } from './home/hrms/hrms';
+import { Isuzu } from './home/isuzu/isuzu';
+import { TrackingSystem } from './home/tracking-system/tracking-system';
+import { PlateauSpecial } from './home/plateau-special/plateau-special';
+
+export const routes: Routes = [
+  {
+    path: '',
+    pathMatch: 'full',
+    redirectTo: 'login',
+  },
+  {
+    path: 'login',
+    component: Login,
+  },
+  {
+    path: 'home',
+    component: Home,
+    canActivate: [authGuard],
+    children: [
+      { path: '', component: HomeDashboard },
+      { path: 'hrms', component: Hrms },
+      { path: 'isuzu', component: Isuzu },
+      { path: 'tracking-system', component: TrackingSystem },
+      { path: 'plateau-special', component: PlateauSpecial },
+    ],
+  },
+  {
+    path: '**',
+    redirectTo: 'login',
+  },
+];

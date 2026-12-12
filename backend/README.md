@@ -1,0 +1,89 @@
+# STE FRERES DIMASSI DE CONSTRUCTION METALLIQUE sign-in API
+
+The API looks up company users in MySQL and checks submitted passwords against their BCrypt hashes. There is no public registration endpoint or token-based authentication.
+
+## Run the full application with Docker Compose
+
+From the repository root, copy `.env.example` to `.env` and replace both placeholder database passwords with strong values:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Then build and start the frontend, API, and MySQL database:
+
+```powershell
+docker compose up --build -d
+```
+
+Open `http://localhost:4200/login`. The API is available locally on port `8081`; MySQL stays on the private Compose network. The database is initialized from `database/schema.sql` on first start and persisted in the `mysql_data` volume. Stopping the services with `docker compose down` keeps the data; `docker compose down -v` deletes it.
+
+Swagger UI is available at `http://localhost:4200/swagger-ui/index.html`, with the OpenAPI document at `http://localhost:4200/v3/api-docs`. When running the API directly, use the same paths on port `8081`.
+
+If these ports are already in use, change `FRONTEND_HOST_PORT` and `API_HOST_PORT` in `.env`.
+
+The schema includes `sami@stedimassi.local` / `sami123` and `zied@stedimassi.local` / `zied123` for local testing only. Change these before using real company data. Configure `APP_CORS_ALLOWED_ORIGINS` in `.env` if the frontend is served from another origin. This setup is intended for local use; use HTTPS and deployment-specific secrets outside development.
+
+### Temporary HTTPS demo
+
+The optional Cloudflare Quick Tunnel provides a temporary HTTPS URL without a domain. Start Docker Desktop, then from the repository root run:
+
+```powershell
+docker compose --profile https-demo up --build -d
+docker compose logs -f tunnel
+```
+
+Open the `https://…trycloudflare.com` URL printed in the tunnel logs and share it. The URL is temporary and changes when the tunnel is recreated. You can stop following the logs with Ctrl+C without stopping the tunnel; stop it with `docker compose --profile https-demo stop tunnel`.
+
+The URL is publicly reachable by anyone who has it. The app includes known development logins, so use only a database populated with demo data; do not expose real company records with this temporary setup.
+
+## Database migrations and local setup
+
+The database itself must exist before the API connects. For a new local database, run `database/schema.sql` once (it creates `ste_dimassi` and seeds the local development accounts). For a blank database, you can instead create the database and let Flyway create its tables when the API starts.
+
+Flyway runs the versioned SQL migrations in `src/main/resources/db/migration` automatically at API startup. Existing non-empty databases are baselined at version `0`; the migrations use existence checks so the current schema and the earlier manually-updated schema can be upgraded without replaying destructive DDL. Keep the `mysql_data` volume when rebuilding or upgrading the Docker app; `docker compose down -v` deletes it.
+
+The schema seeds two local development accounts: `sami@stedimassi.local` / `sami123` and `zied@stedimassi.local` / `zied123`. Passwords are stored as BCrypt hashes. These short example passwords are for local testing only; change them before using the app with real company data.
+2. With XAMPP MySQL running on port `3306`, start the backend from the `backend` folder:
+
+   ```powershell
+   .\run-local.ps1
+   ```
+
+   The script defaults to XAMPP's `root` account with a blank password and port `8081`. If your MySQL root account has a password, set `$env:DB_PASSWORD` before starting.
+3. From `frontend`, run `npm start` and open `http://localhost:4200/login`.
+
+The API listens on port `8081` by default because Oracle Listener may already use port `8080`. The Angular app requests a CSRF token, then signs in through `POST /api/auth/login`; the API creates a server-side session cookie. Both seeded accounts may use HRMS. Configure `APP_CORS_ALLOWED_ORIGINS` for the deployed frontend origin and use HTTPS outside local development.
+
+## HRMS
+
+The HRMS stores worker profiles, Monday-to-Saturday attendance, advances, payroll settlements, advance deductions, and related company cash outflows in MySQL. Enter all six attendance states (including absences) before paying a worker. At payment time, either administrator can settle a week immediately; payroll is not approval-gated and the settlement is recorded in the audit history. A settled week is locked and its payment breakdown remains available in the payment history.
+
+Both administrators can create and edit advances, expenses, and income without a second-administrator approval step. New and edited records are included in payroll and finance totals immediately. The audit history records who created or changed each entry and retains historical review events.
+
+Payroll reports can be exported as CSV or printed. Finance exports follow the selected month/week filter; the ISUZU screen can export vehicle and check records separately and print the report view.
+
+The database stores amounts with three decimal places. The application does not currently configure a currency, so select and label the company currency before entering real financial records.
+
+## ISUZU
+
+The Accueil dashboard loads the ISUZU vehicle lifecycle, check history, and monthly analytics from `/api/isuzu`. Flyway creates and upgrades the ISUZU tables automatically. Recorded checks create pending income movements that require approval before being included in finance totals.
+
+Add a vehicle with its unique series, tonnage in tonnes, price, type, and entry date. Record its delivery with the driver and date, then record a check against one or more delivered vehicles. The check total must exactly match the selected vehicles’ prices; each vehicle can be paid only once. A successful check is recorded as one ISUZU income movement in the company finance ledger. Each paid vehicle has an individual invoice endpoint at `GET /api/isuzu/vehicles/{vehicleId}/invoice`, which the Accueil screen can preview and print.
+
+## Plateau Spécial
+
+The Plateau Spécial API stores custom-carrier dossiers and general devis. Flyway creates and upgrades these tables automatically. Carrier records move from fabrication to delivered and then paid. Payment must match the agreed price and is recorded as a pending company income movement. A paid carrier can be used to print its “devis acquitté”; general devis records are calculated and retained separately.
+
+## Monitoring and email alerts
+
+Configure SMTP and a recipient in the root `.env` to enable email alerts:
+
+- `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`
+- `SMTP_AUTH` and `SMTP_STARTTLS` (use the values required by your mail provider)
+- `APP_ALERTS_EMAIL_FROM` and `APP_ALERTS_EMAIL_TO`
+
+Alerts cover failed sign-ins, unexpected server-side API errors, and disk usage below `APP_ALERTS_DISK_MIN_FREE_PERCENT`. Repeated alerts of the same type are rate-limited. No email is sent until the SMTP host and recipient are configured. The API also exposes `/actuator/health` and `/actuator/info`.
+
+`APP_ALERTS_DISK_PATH` selects the filesystem the API checks (default `/` in Docker). In container deployments, this checks the API container's visible filesystem, not an arbitrary Windows host path. To monitor another mounted filesystem, set this value to a path that is actually mounted and accessible inside the API container.
+

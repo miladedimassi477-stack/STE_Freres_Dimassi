@@ -1,0 +1,1167 @@
+<main class="plateau-page">
+  <header class="plateau-hero subsystem-hero">
+    <div class="subsystem-hero-copy">
+      <p class="plateau-eyebrow">
+        <span aria-hidden="true">✦</span> ATELIER &amp; FABRICATION SPÉCIALE
+      </p>
+      <h2>Plateau Spécial</h2>
+      <p>
+        Un espace simple pour suivre les porteurs sur mesure, leurs configurations, paiements et
+        devis.
+      </p>
+    </div>
+    <div class="plateau-hero-actions subsystem-hero-actions">
+      <button
+        class="plateau-button plateau-button-light"
+        type="button"
+        aria-controls="carrier-dialog"
+        (click)="openCarrierDialog()"
+      >
+        ＋ Nouveau porteur
+      </button>
+      <button
+        class="plateau-button plateau-button-outline"
+        type="button"
+        aria-controls="devis-dialog"
+        (click)="openDevisDialog()"
+      >
+        Créer un devis général
+      </button>
+    </div>
+  </header>
+
+  @if (error()) {
+    <aside class="plateau-message plateau-message-error" role="alert">{{ error() }}</aside>
+  }
+  @if (feedback()) {
+    <aside class="plateau-message plateau-message-success" role="status">{{ feedback() }}</aside>
+  }
+
+  <section class="plateau-metrics" aria-label="Résumé des porteurs">
+    <article class="plateau-metric">
+      <span class="plateau-metric-icon plateau-icon-sand" aria-hidden="true">▰</span>
+      <div>
+        <small>Dossiers suivis</small>
+        <strong>{{ dashboard()?.summary?.totalCount ?? (loading() ? '…' : 0) }}</strong>
+        <span>Tous les projets de l’atelier</span>
+      </div>
+    </article>
+    <article class="plateau-metric">
+      <span class="plateau-metric-icon plateau-icon-amber" aria-hidden="true">⚒</span>
+      <div>
+        <small>En fabrication</small>
+        <strong>{{ dashboard()?.summary?.inProgressCount ?? (loading() ? '…' : 0) }}</strong>
+        <span>À terminer ou à livrer</span>
+      </div>
+    </article>
+    <article class="plateau-metric">
+      <span class="plateau-metric-icon plateau-icon-red" aria-hidden="true">◷</span>
+      <div>
+        <small>À encaisser</small>
+        <strong>
+          {{ formatAmount(dashboard()?.summary?.deliveredUnpaidAmount ?? 0) }} <i>DT</i>
+        </strong>
+        <span>{{ dashboard()?.summary?.deliveredUnpaidCount ?? 0 }} après livraison</span>
+      </div>
+    </article>
+    <article class="plateau-metric">
+      <span class="plateau-metric-icon plateau-icon-green" aria-hidden="true">✓</span>
+      <div>
+        <small>Dossiers réglés</small>
+        <strong>{{ dashboard()?.summary?.paidCount ?? (loading() ? '…' : 0) }}</strong>
+        <span>Devis acquittés disponibles</span>
+      </div>
+    </article>
+  </section>
+
+  <section class="plateau-workspace" id="porteurs">
+    <section class="plateau-panel plateau-carriers-panel" aria-labelledby="plateau-carriers-title">
+      <header class="plateau-panel-heading">
+        <div>
+          <p class="plateau-kicker">SUIVI DE L’ATELIER</p>
+          <h3 id="plateau-carriers-title">Porteurs spéciaux</h3>
+          <p>
+            Chaque dossier garde sa configuration, son avancement et son règlement au même endroit.
+          </p>
+        </div>
+        <label class="plateau-search">
+          <span class="visually-hidden">Rechercher un porteur</span>
+          <span aria-hidden="true">⌕</span>
+          <input
+            type="search"
+            placeholder="Série, client ou chantier"
+            [value]="searchText()"
+            (input)="updateSearch($event)"
+          />
+        </label>
+      </header>
+
+      <div class="plateau-filter-row">
+        <span class="plateau-filter-label">Afficher :</span>
+        <button
+          class="plateau-filter-chip"
+          [class.plateau-filter-selected]="filter() === 'ALL'"
+          [attr.aria-pressed]="filter() === 'ALL'"
+          type="button"
+          (click)="setFilter('ALL')"
+        >
+          Tous <b>{{ carrierFilterCount('ALL') }}</b>
+        </button>
+        <button
+          class="plateau-filter-chip"
+          [class.plateau-filter-selected]="filter() === 'IN_PROGRESS'"
+          [attr.aria-pressed]="filter() === 'IN_PROGRESS'"
+          type="button"
+          (click)="setFilter('IN_PROGRESS')"
+        >
+          En fabrication <b>{{ carrierFilterCount('IN_PROGRESS') }}</b>
+        </button>
+        <button
+          class="plateau-filter-chip"
+          [class.plateau-filter-selected]="filter() === 'DELIVERED'"
+          [attr.aria-pressed]="filter() === 'DELIVERED'"
+          type="button"
+          (click)="setFilter('DELIVERED')"
+        >
+          À encaisser <b>{{ carrierFilterCount('DELIVERED') }}</b>
+        </button>
+        <button
+          class="plateau-filter-chip"
+          [class.plateau-filter-selected]="filter() === 'PAID'"
+          [attr.aria-pressed]="filter() === 'PAID'"
+          type="button"
+          (click)="setFilter('PAID')"
+        >
+          Payés <b>{{ carrierFilterCount('PAID') }}</b>
+        </button>
+      </div>
+
+      <div class="plateau-table-wrap">
+        <table class="plateau-table">
+          <thead>
+            <tr>
+              <th scope="col">Dossier / client</th>
+              <th scope="col">Configuration spéciale</th>
+              <th scope="col">Avancement</th>
+              <th scope="col">Montant</th>
+              <th scope="col">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (carrier of filteredCarriers(); track carrier.id) {
+              <tr>
+                <td>
+                  <strong>{{ carrier.reference }}</strong>
+                  <small
+                    >{{ carrier.clientName }} ·
+                    {{ carrier.destination || 'Destination non précisée' }}</small
+                  >
+                </td>
+                <td>
+                  <strong>{{ carrier.description }}</strong>
+                  <small>
+                    {{ carrier.lengthMeters ?? '—' }} m · {{ carrier.widthMeters }} ×
+                    {{ carrier.heightMeters }} m
+                  </small>
+                </td>
+                <td>
+                  <span
+                    class="plateau-status"
+                    [class.plateau-status-build]="carrier.status === 'IN_PROGRESS'"
+                    [class.plateau-status-ready]="carrier.status === 'DELIVERED'"
+                    [class.plateau-status-paid]="carrier.status === 'PAID'"
+                  >
+                    <i></i>{{ statusLabel(carrier.status) }}
+                  </span>
+                  <small class="plateau-progress-copy">{{ statusMessage(carrier) }}</small>
+                  <span class="plateau-progress">
+                    <i [style.width.%]="progressPercent(carrier.status)"></i>
+                  </span>
+                </td>
+                <td>
+                  <strong class="plateau-price">{{ formatAmount(carrier.amountDue) }} DT</strong>
+                  <small>{{
+                    carrier.status === 'PAID' ? 'Règlement enregistré' : 'Montant convenu'
+                  }}</small>
+                </td>
+                <td>
+                  @if (carrier.status === 'IN_PROGRESS') {
+                    <button
+                      class="plateau-row-button"
+                      type="button"
+                      (click)="openDeliveryDialog(carrier)"
+                    >
+                      Marquer livré <span aria-hidden="true">→</span>
+                    </button>
+                  } @else if (carrier.status === 'DELIVERED') {
+                    <button
+                      class="plateau-row-button plateau-row-pay"
+                      type="button"
+                      (click)="openPaymentDialog(carrier)"
+                    >
+                      Enregistrer le paiement
+                    </button>
+                  } @else {
+                    <button
+                      class="plateau-row-button plateau-row-print"
+                      type="button"
+                      (click)="openCarrierDevis(carrier.id)"
+                    >
+                      <span aria-hidden="true">▤</span> Devis acquitté
+                    </button>
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td class="plateau-empty-state" colspan="5">
+                  @if (loading()) {
+                    Chargement des dossiers…
+                  } @else {
+                    Aucun dossier ne correspond à votre recherche.
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <footer class="plateau-table-footer">
+        <span>{{ filteredCarriers().length }} dossier(s) affiché(s)</span>
+        <button type="button" (click)="loadDashboard()" [disabled]="loading()">
+          Actualiser <span aria-hidden="true">↻</span>
+        </button>
+      </footer>
+    </section>
+  </section>
+
+  <dialog
+    #carrierDialog
+    id="carrier-dialog"
+    class="plateau-dialog"
+    aria-labelledby="carrier-dialog-title"
+    (click)="closeOnBackdrop($event, carrierDialog)"
+  >
+    <form class="plateau-dialog-sheet" (ngSubmit)="saveCarrier($event)">
+      <header class="plateau-dialog-header">
+        <div>
+          <p class="plateau-kicker">NOUVEAU DOSSIER</p>
+          <h2 id="carrier-dialog-title">Ajouter un porteur spécial</h2>
+          <p>Renseignez les informations du client et les caractéristiques de la structure.</p>
+        </div>
+        <button
+          class="plateau-dialog-close"
+          type="button"
+          aria-label="Fermer le formulaire"
+          (click)="closeCarrierDialog()"
+        >
+          ×
+        </button>
+      </header>
+
+      @if (carrierError()) {
+        <p class="plateau-message plateau-message-error" role="alert">{{ carrierError() }}</p>
+      }
+
+      <section class="plateau-dialog-section" aria-label="Informations du porteur">
+        <div class="plateau-dialog-section-heading">
+          <span>01</span>
+          <div>
+            <h3>Client et projet</h3>
+            <p>À qui est destiné ce porteur ?</p>
+          </div>
+        </div>
+        <div class="plateau-form-grid">
+          <label>
+            Référence du dossier
+            <input
+              name="carrierReference"
+              value="Attribuée automatiquement"
+              aria-label="Référence du dossier attribuée automatiquement"
+              readonly
+            />
+            <small>Une référence unique sera attribuée à l’enregistrement.</small>
+          </label>
+          <label>
+            Client ou entreprise
+            <input
+              name="carrierClient"
+              [(ngModel)]="carrierDraft.clientName"
+              placeholder="Nom du client"
+              maxlength="120"
+              required
+            />
+          </label>
+          <label>
+            Téléphone
+            <input
+              name="carrierPhone"
+              [(ngModel)]="carrierDraft.clientPhone"
+              type="tel"
+              placeholder="+216"
+              maxlength="40"
+            />
+          </label>
+          <label>
+            Chantier / destination
+            <input
+              name="carrierDestination"
+              [(ngModel)]="carrierDraft.destination"
+              placeholder="Ville ou chantier"
+              maxlength="160"
+            />
+          </label>
+        </div>
+      </section>
+
+      <section class="plateau-dialog-section" aria-label="Caractéristiques techniques">
+        <div class="plateau-dialog-section-heading">
+          <span>02</span>
+          <div>
+            <h3>Dimensions et structure</h3>
+            <p>Indiquez les mesures et les exigences de fabrication.</p>
+          </div>
+        </div>
+        <div class="plateau-form-grid">
+          <label>
+            Longueur (m)
+            <input
+              name="carrierLength"
+              [(ngModel)]="carrierDraft.lengthMeters"
+              type="number"
+              min="0.001"
+              step="0.001"
+              placeholder="Ex. 12"
+            />
+          </label>
+          <label>
+            Largeur (m)
+            <input
+              name="carrierWidth"
+              [(ngModel)]="carrierDraft.widthMeters"
+              type="number"
+              min="0.001"
+              step="0.001"
+              placeholder="Ex. 2,5"
+              required
+            />
+          </label>
+          <label>
+            Hauteur (m)
+            <input
+              name="carrierHeight"
+              [(ngModel)]="carrierDraft.heightMeters"
+              type="number"
+              min="0.001"
+              step="0.001"
+              placeholder="Ex. 3,8"
+              required
+            />
+          </label>
+          <label>
+            Prix convenu (DT)
+            <input
+              name="carrierPrice"
+              [(ngModel)]="carrierDraft.amountDue"
+              type="number"
+              min="0.001"
+              step="0.001"
+              placeholder="Ex. 18 500,000"
+              required
+            />
+          </label>
+          <label>
+            Date souhaitée de livraison
+            <input
+              name="carrierDeliveryDate"
+              [(ngModel)]="carrierDraft.desiredDeliveryOn"
+              type="date"
+              [min]="todayDate"
+            />
+          </label>
+          <label class="plateau-field-wide plateau-description-field">
+            Description générale et besoins spécifiques
+            <textarea
+              name="carrierDescription"
+              [(ngModel)]="carrierDraft.description"
+              rows="5"
+              maxlength="2000"
+              placeholder="Matériaux, équipements, renforts, dimensions particulières, contraintes, finitions, accessoires ou consignes de fabrication…"
+              required
+            ></textarea>
+          </label>
+        </div>
+      </section>
+
+      <footer class="plateau-dialog-actions">
+        <p>Le dossier et son montant seront enregistrés dans le système.</p>
+        <div>
+          <button
+            class="plateau-button plateau-button-quiet"
+            type="button"
+            (click)="closeCarrierDialog()"
+          >
+            Annuler
+          </button>
+          <button
+            class="plateau-button plateau-button-dark"
+            type="submit"
+            [disabled]="carrierSaving"
+          >
+            {{ carrierSaving ? 'Enregistrement…' : 'Enregistrer le dossier' }}
+          </button>
+        </div>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog
+    #deliveryDialog
+    id="delivery-dialog"
+    class="plateau-dialog"
+    aria-labelledby="delivery-dialog-title"
+    (click)="closeOnBackdrop($event, deliveryDialog)"
+  >
+    <form class="plateau-dialog-sheet plateau-action-sheet" (ngSubmit)="saveDelivery($event)">
+      <header class="plateau-dialog-header">
+        <div>
+          <p class="plateau-kicker">MISE À JOUR DU DOSSIER</p>
+          <h2 id="delivery-dialog-title">Confirmer la livraison</h2>
+          <p>{{ deliveryCarrier?.reference }} · {{ deliveryCarrier?.clientName }}</p>
+        </div>
+        <button
+          class="plateau-dialog-close"
+          type="button"
+          aria-label="Fermer la confirmation"
+          (click)="closeDeliveryDialog()"
+        >
+          ×
+        </button>
+      </header>
+      @if (deliveryError()) {
+        <p class="plateau-message plateau-message-error" role="alert">{{ deliveryError() }}</p>
+      }
+      <label>
+        Date de livraison
+        <input
+          name="deliveredOn"
+          [(ngModel)]="deliveryDate"
+          type="date"
+          [max]="todayDate"
+          required
+        />
+      </label>
+      <footer class="plateau-dialog-actions">
+        <p>Le dossier passera à l’étape de paiement.</p>
+        <div>
+          <button
+            class="plateau-button plateau-button-quiet"
+            type="button"
+            (click)="closeDeliveryDialog()"
+          >
+            Annuler
+          </button>
+          <button
+            class="plateau-button plateau-button-dark"
+            type="submit"
+            [disabled]="deliverySaving"
+          >
+            {{ deliverySaving ? 'Enregistrement…' : 'Confirmer la livraison' }}
+          </button>
+        </div>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog
+    #paymentDialog
+    id="payment-dialog"
+    class="plateau-dialog"
+    aria-labelledby="payment-dialog-title"
+    (click)="closeOnBackdrop($event, paymentDialog)"
+  >
+    <form class="plateau-dialog-sheet plateau-action-sheet" (ngSubmit)="savePayment($event)">
+      <header class="plateau-dialog-header">
+        <div>
+          <p class="plateau-kicker">RÈGLEMENT DU PORTEUR</p>
+          <h2 id="payment-dialog-title">Enregistrer le paiement</h2>
+          <p>{{ paymentCarrier?.reference }} · {{ paymentCarrier?.clientName }}</p>
+        </div>
+        <button
+          class="plateau-dialog-close"
+          type="button"
+          aria-label="Fermer le paiement"
+          (click)="closePaymentDialog()"
+        >
+          ×
+        </button>
+      </header>
+      @if (paymentError()) {
+        <p class="plateau-message plateau-message-error" role="alert">{{ paymentError() }}</p>
+      }
+      <div class="plateau-form-grid">
+        <label>
+          Montant reçu (DT)
+          <input
+            name="paymentAmount"
+            [(ngModel)]="paymentDraft.amount"
+            type="number"
+            min="0.001"
+            step="0.001"
+            required
+          />
+        </label>
+        <label>
+          Date du paiement
+          <input
+            name="paymentDate"
+            [(ngModel)]="paymentDraft.paidOn"
+            type="date"
+            [max]="todayDate"
+            required
+          />
+        </label>
+        <label>
+          Mode de paiement
+          <select name="paymentMethod" [(ngModel)]="paymentDraft.method" required>
+            <option value="CASH">Espèces</option>
+            <option value="BANK_TRANSFER">Virement bancaire</option>
+            <option value="CHECK">Chèque</option>
+            <option value="OTHER">Autre</option>
+          </select>
+        </label>
+        <label>
+          Référence de paiement
+          <input
+            name="paymentReference"
+            [(ngModel)]="paymentDraft.reference"
+            placeholder="N° de chèque ou de virement"
+            maxlength="80"
+          />
+        </label>
+      </div>
+      <footer class="plateau-dialog-actions">
+        <p>Le paiement complet sera ajouté à la caisse et le devis acquitté pourra être imprimé.</p>
+        <div>
+          <button
+            class="plateau-button plateau-button-quiet"
+            type="button"
+            (click)="closePaymentDialog()"
+          >
+            Annuler
+          </button>
+          <button
+            class="plateau-button plateau-button-dark"
+            type="submit"
+            [disabled]="paymentSaving"
+          >
+            {{ paymentSaving ? 'Enregistrement…' : 'Enregistrer le règlement' }}
+          </button>
+        </div>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog
+    #devisDialog
+    id="devis-dialog"
+    class="plateau-dialog plateau-devis-dialog"
+    aria-labelledby="devis-dialog-title"
+    (click)="closeOnBackdrop($event, devisDialog)"
+  >
+    <form
+      class="plateau-dialog-sheet plateau-general-devis-form"
+      (ngSubmit)="saveAndPrintDevis($event)"
+    >
+      <header class="plateau-dialog-header">
+        <div>
+          <p class="plateau-kicker">DOCUMENT COMMERCIAL</p>
+          <h2 id="devis-dialog-title">Préparer un devis général</h2>
+          <p>
+            Complétez les informations. Les totaux seront calculés et le devis enregistré avant
+            impression.
+          </p>
+        </div>
+        <button
+          class="plateau-dialog-close"
+          type="button"
+          aria-label="Fermer le devis"
+          (click)="closeDevisDialog()"
+        >
+          ×
+        </button>
+      </header>
+      @if (devisError()) {
+        <p class="plateau-message plateau-message-error" role="alert">{{ devisError() }}</p>
+      }
+
+      <fieldset class="plateau-devis-fieldset" [disabled]="savedGeneralDevis() !== null">
+        <section class="plateau-devis-paper" aria-label="Paramètres du devis imprimable">
+          <header class="plateau-devis-letterhead">
+            <div class="plateau-devis-company">
+              <p class="plateau-devis-company-name">
+                STE FRERES DIMASSI DE CONSTRUCTION METALLIQUE
+              </p>
+            </div>
+            <div class="plateau-devis-company-fields">
+              <label>
+                Adresse
+                <input
+                  name="sellerAddress"
+                  [(ngModel)]="generalDevisDraft.sellerAddress"
+                  maxlength="200"
+                  required
+                />
+              </label>
+              <label>
+                Matricule fiscal
+                <input
+                  name="sellerTaxId"
+                  [(ngModel)]="generalDevisDraft.sellerTaxId"
+                  maxlength="80"
+                />
+              </label>
+              <label
+                >RIB / banque<input
+                  name="sellerRib"
+                  [(ngModel)]="generalDevisDraft.sellerRib"
+                  maxlength="80"
+              /></label>
+            </div>
+          </header>
+
+          <div class="plateau-devis-title-row">
+            <h3>DEVIS</h3>
+            <div class="plateau-devis-document-fields">
+              <label>
+                Devis N°
+                <input
+                  name="devisNumber"
+                  [(ngModel)]="generalDevisDraft.devisNumber"
+                  placeholder="Attribué à l’enregistrement"
+                  maxlength="64"
+                />
+              </label>
+              <label>
+                Date
+                <input
+                  name="devisDate"
+                  [(ngModel)]="generalDevisDraft.devisDate"
+                  type="date"
+                  required
+                />
+              </label>
+            </div>
+          </div>
+
+          <section class="plateau-devis-client">
+            <h4>Client</h4>
+            <div class="plateau-form-grid">
+              <label>
+                Nom du client
+                <input
+                  name="devisClientName"
+                  [(ngModel)]="generalDevisDraft.clientName"
+                  placeholder="Nom ou raison sociale"
+                  maxlength="120"
+                  required
+                />
+              </label>
+              <label>
+                Matricule fiscal
+                <input
+                  name="devisClientTaxId"
+                  [(ngModel)]="generalDevisDraft.clientTaxId"
+                  placeholder="Identifiant fiscal"
+                  maxlength="80"
+                />
+              </label>
+              <label class="plateau-field-wide">
+                Adresse du client
+                <input
+                  name="devisClientAddress"
+                  [(ngModel)]="generalDevisDraft.clientAddress"
+                  placeholder="Adresse complète"
+                  maxlength="240"
+                />
+              </label>
+            </div>
+          </section>
+
+          <section class="plateau-devis-items">
+            <div class="plateau-devis-section-heading">
+              <h4>Désignation et montants</h4>
+              <span>Montants en dinars tunisiens</span>
+            </div>
+            <div class="plateau-devis-line-grid">
+              <label
+                >Réf.<input
+                  name="itemReference"
+                  [(ngModel)]="generalDevisDraft.itemReference"
+                  placeholder="Référence"
+                  maxlength="80"
+              /></label>
+              <label class="plateau-devis-designation">
+                Désignation
+                <textarea
+                  name="itemDescription"
+                  [(ngModel)]="generalDevisDraft.itemDescription"
+                  rows="3"
+                  maxlength="2000"
+                  placeholder="Article, construction ou prestation à détailler…"
+                  required
+                ></textarea>
+              </label>
+              <label>
+                Qté
+                <input
+                  name="itemQuantity"
+                  [(ngModel)]="generalDevisDraft.quantity"
+                  type="number"
+                  min="0.001"
+                  step="0.001"
+                  required
+                />
+              </label>
+              <label>
+                P.U. HT
+                <input
+                  name="itemUnitPrice"
+                  [(ngModel)]="generalDevisDraft.unitPrice"
+                  type="number"
+                  min="0"
+                  step="0.001"
+                  required
+                />
+              </label>
+              <label>
+                FODEC (%)
+                <input
+                  name="fodecRate"
+                  [(ngModel)]="generalDevisDraft.fodecRate"
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="0.01"
+                  required
+                />
+              </label>
+              <label>
+                TVA (%)
+                <input
+                  name="vatRate"
+                  [(ngModel)]="generalDevisDraft.vatRate"
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="0.01"
+                  required
+                />
+              </label>
+            </div>
+          </section>
+
+          <section class="plateau-devis-totals" aria-label="Totaux du devis">
+            <label
+              >Total HT<input
+                name="totalBeforeTax"
+                [value]="formatAmount(quoteTotals().totalHt)"
+                readonly
+            /></label>
+            <label
+              >Total FODEC<input
+                name="totalFodec"
+                [value]="formatAmount(quoteTotals().totalFodec)"
+                readonly
+            /></label>
+            <label
+              >Total HTVA<input
+                name="totalExcludingVat"
+                [value]="formatAmount(quoteTotals().totalHtva)"
+                readonly
+            /></label>
+            <label
+              >Total TVA<input
+                name="totalVat"
+                [value]="formatAmount(quoteTotals().totalVat)"
+                readonly
+            /></label>
+            <label class="plateau-devis-grand-total"
+              >Total TTC<input
+                name="totalIncludingTax"
+                [value]="formatAmount(quoteTotals().totalTtc)"
+                readonly
+            /></label>
+          </section>
+
+          <div class="plateau-form-grid plateau-devis-notes">
+            <label class="plateau-field-wide">
+              Arrêté le présent devis à la somme de
+              <textarea
+                name="amountInWords"
+                [(ngModel)]="generalDevisDraft.amountInWords"
+                rows="2"
+                maxlength="500"
+                placeholder="Montant total en toutes lettres…"
+              ></textarea>
+            </label>
+            <label class="plateau-field-wide">
+              Conditions et observations
+              <textarea
+                name="devisNotes"
+                [(ngModel)]="generalDevisDraft.notes"
+                rows="2"
+                maxlength="2000"
+                placeholder="Délai, modalités de règlement ou remarques complémentaires…"
+              ></textarea>
+            </label>
+          </div>
+          <div class="plateau-devis-signature">Cachet et signature</div>
+        </section>
+      </fieldset>
+
+      <footer class="plateau-dialog-actions">
+        <p>
+          {{
+            savedGeneralDevis()
+              ? 'Devis enregistré.'
+              : 'Le devis sera enregistré avant l’impression.'
+          }}
+        </p>
+        <div>
+          <button
+            class="plateau-button plateau-button-quiet"
+            type="button"
+            (click)="closeDevisDialog()"
+          >
+            Fermer
+          </button>
+          <button class="plateau-button plateau-button-dark" type="submit" [disabled]="devisSaving">
+            @if (devisSaving) {
+              Enregistrement…
+            } @else if (savedGeneralDevis()) {
+              Réimprimer le devis
+            } @else {
+              Enregistrer et imprimer
+            }
+          </button>
+        </div>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog
+    #carrierDevisDialog
+    id="carrier-devis-dialog"
+    class="plateau-dialog plateau-devis-dialog"
+    aria-labelledby="carrier-devis-title"
+    (click)="closeOnBackdrop($event, carrierDevisDialog)"
+  >
+    @if (carrierDevis(); as devis) {
+      @if (carrierDevisDraft; as draft) {
+        <form class="plateau-dialog-sheet" (ngSubmit)="printCarrierDevis($event)">
+          <header class="plateau-dialog-header">
+            <div>
+              <p class="plateau-kicker">DOCUMENT ACQUITTÉ</p>
+              <h2 id="carrier-devis-title">Préparer le devis du porteur {{ devis.reference }}</h2>
+              <p>Complétez les informations manquantes avant d’imprimer.</p>
+            </div>
+            <button
+              class="plateau-dialog-close"
+              type="button"
+              aria-label="Fermer le devis acquitté"
+              (click)="closeCarrierDevis()"
+            >
+              ×
+            </button>
+          </header>
+          <section class="plateau-devis-paper" aria-label="Paramètres du devis acquitté">
+            <header class="plateau-devis-letterhead">
+              <div class="plateau-devis-company">
+                <label class="plateau-devis-company-name-field">
+                  Raison sociale
+                  <input
+                    class="plateau-devis-company-name-input"
+                    name="carrierSellerName"
+                    [(ngModel)]="draft.companyName"
+                    maxlength="120"
+                    required
+                  />
+                </label>
+              </div>
+              <div class="plateau-devis-company-fields">
+                <label>
+                  Adresse
+                  <input
+                    name="carrierSellerAddress"
+                    [(ngModel)]="draft.sellerAddress"
+                    maxlength="200"
+                    required
+                  />
+                </label>
+                <label>
+                  Matricule fiscal
+                  <input
+                    name="carrierSellerTaxId"
+                    [(ngModel)]="draft.sellerTaxId"
+                    maxlength="80"
+                  />
+                </label>
+                <label>
+                  RIB / banque
+                  <input
+                    name="carrierSellerRib"
+                    [(ngModel)]="draft.sellerRib"
+                    maxlength="80"
+                  />
+                </label>
+              </div>
+            </header>
+            <div class="plateau-devis-title-row">
+              <h3>{{ devis.documentTitle }}</h3>
+              <div class="plateau-devis-document-fields">
+                <label>
+                  Devis N°
+                  <input
+                    name="carrierDevisNumber"
+                    [(ngModel)]="draft.devisNumber"
+                    maxlength="64"
+                    required
+                  />
+                </label>
+                <label>
+                  Date
+                  <input
+                    name="carrierDevisDate"
+                    [(ngModel)]="draft.devisDate"
+                    type="date"
+                    required
+                  />
+                </label>
+                <p>Référence : <strong>{{ devis.reference }}</strong></p>
+                <p>
+                  Date du règlement :
+                  <strong>{{ formatDate(devis.paidOn) }}</strong>
+                </p>
+              </div>
+            </div>
+            <section class="plateau-devis-client">
+              <h4>Client</h4>
+              <div class="plateau-form-grid">
+                <label>
+                  Nom du client
+                  <input
+                    name="carrierClientName"
+                    [(ngModel)]="draft.clientName"
+                    maxlength="120"
+                    required
+                  />
+                </label>
+                <label>
+                  Matricule fiscal
+                  <input
+                    name="carrierClientTaxId"
+                    [(ngModel)]="draft.clientTaxId"
+                    maxlength="80"
+                  />
+                </label>
+                <label>
+                  Adresse du client
+                  <input
+                    name="carrierClientAddress"
+                    [(ngModel)]="draft.clientAddress"
+                    maxlength="240"
+                  />
+                </label>
+                <label>
+                  Téléphone
+                  <input
+                    name="carrierClientPhone"
+                    [(ngModel)]="draft.clientPhone"
+                    type="tel"
+                    maxlength="40"
+                  />
+                </label>
+                <label class="plateau-field-wide">
+                  Chantier / destination
+                  <input
+                    name="carrierDestination"
+                    [(ngModel)]="draft.destination"
+                    maxlength="160"
+                  />
+                </label>
+              </div>
+            </section>
+            <section class="plateau-devis-items">
+              <div class="plateau-devis-section-heading">
+                <h4>Désignation et caractéristiques</h4>
+                <span>Montants en dinars tunisiens</span>
+              </div>
+              <div class="plateau-devis-line-grid">
+                <label>
+                  Référence de l’article
+                  <input
+                    name="carrierItemReference"
+                    [(ngModel)]="draft.itemReference"
+                    maxlength="80"
+                  />
+                </label>
+                <label class="plateau-devis-designation">
+                  Désignation
+                  <textarea
+                    name="carrierDescription"
+                    [(ngModel)]="draft.itemDescription"
+                    rows="3"
+                    maxlength="2000"
+                    required
+                  ></textarea>
+                </label>
+                <label>
+                  Qté
+                  <input
+                    name="carrierItemQuantity"
+                    [(ngModel)]="draft.quantity"
+                    type="number"
+                    min="0.001"
+                    step="0.001"
+                    required
+                  />
+                </label>
+                <label>
+                  P.U. HT
+                  <input
+                    name="carrierItemUnitPrice"
+                    [(ngModel)]="draft.unitPrice"
+                    type="number"
+                    min="0"
+                    step="0.001"
+                    required
+                  />
+                </label>
+                <label>
+                  FODEC (%)
+                  <input
+                    name="carrierFodecRate"
+                    [(ngModel)]="draft.fodecRate"
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="0.01"
+                    required
+                  />
+                </label>
+                <label>
+                  TVA (%)
+                  <input
+                    name="carrierVatRate"
+                    [(ngModel)]="draft.vatRate"
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="0.01"
+                    required
+                  />
+                </label>
+                <p class="plateau-field-wide">
+                  Dimensions du porteur : {{ devis.lengthMeters ?? '—' }} m ×
+                  {{ devis.widthMeters }} m × {{ devis.heightMeters }} m
+                </p>
+              </div>
+            </section>
+            <section class="plateau-devis-totals" aria-label="Totaux du devis acquitté">
+              <label>
+                Total HT
+                <input
+                  name="carrierTotalBeforeTax"
+                  [value]="formatAmount(carrierQuoteTotals().totalHt)"
+                  readonly
+                />
+              </label>
+              <label>
+                Total FODEC
+                <input
+                  name="carrierTotalFodec"
+                  [value]="formatAmount(carrierQuoteTotals().totalFodec)"
+                  readonly
+                />
+              </label>
+              <label>
+                Total HTVA
+                <input
+                  name="carrierTotalExcludingVat"
+                  [value]="formatAmount(carrierQuoteTotals().totalHtva)"
+                  readonly
+                />
+              </label>
+              <label>
+                Total TVA
+                <input
+                  name="carrierTotalVat"
+                  [value]="formatAmount(carrierQuoteTotals().totalVat)"
+                  readonly
+                />
+              </label>
+              <label class="plateau-devis-grand-total">
+                Total TTC
+                <input
+                  name="carrierTotalIncludingTax"
+                  [value]="formatAmount(carrierQuoteTotals().totalTtc)"
+                  readonly
+                />
+              </label>
+            </section>
+            <section class="plateau-devis-client plateau-carrier-invoice-payment">
+              <h4>Règlement enregistré</h4>
+              <p>
+                {{ formatAmount(devis.amount) }} DT ·
+                {{ paymentMethodLabel(devis.paymentMethod) }} · {{ formatDate(devis.paidOn) }}
+              </p>
+              @if (devis.paymentReference) {
+                <p>Référence : {{ devis.paymentReference }}</p>
+              }
+              <p>Livré le {{ formatDate(devis.deliveredOn) }}</p>
+            </section>
+            <div class="plateau-form-grid plateau-devis-notes">
+              <label class="plateau-field-wide">
+                Arrêté le présent devis à la somme de
+                <textarea
+                  name="carrierAmountInWords"
+                  [(ngModel)]="draft.amountInWords"
+                  rows="2"
+                  maxlength="500"
+                  placeholder="Montant total en toutes lettres…"
+                ></textarea>
+              </label>
+              <label class="plateau-field-wide">
+                Conditions et observations
+                <textarea
+                  name="carrierNotes"
+                  [(ngModel)]="draft.notes"
+                  rows="2"
+                  maxlength="2000"
+                  placeholder="Remarques ou conditions complémentaires…"
+                ></textarea>
+              </label>
+            </div>
+            <div class="plateau-devis-signature">Cachet et signature</div>
+          </section>
+          <footer class="plateau-dialog-actions">
+            <p>Les champs et les taux du devis sont modifiables avant impression.</p>
+            <div>
+              <button
+                class="plateau-button plateau-button-quiet"
+                type="button"
+                (click)="closeCarrierDevis()"
+              >
+                Fermer
+              </button>
+              <button class="plateau-button plateau-button-dark" type="submit">
+                Imprimer / Enregistrer en PDF
+              </button>
+            </div>
+          </footer>
+        </form>
+      }
+    }
+  </dialog>
+</main>

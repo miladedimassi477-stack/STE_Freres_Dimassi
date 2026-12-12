@@ -1,0 +1,578 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.isuzu-page {
+  display: grid;
+  gap: 16px;
+  color: #263d4c;
+}
+
+.isuzu-panel {
+  min-width: 0;
+  border: 1px solid #e2e8ec;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 9px 26px rgb(28 54 68 / 5%);
+}
+
+.isuzu-section-kicker {
+  margin: 0 0 7px;
+  color: #618071;
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: 0.13em;
+}
+
+.isuzu-month-picker {
+  display: grid;
+  min-width: 150px;
+  gap: 5px;
+  color: #e5eff2;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.isuzu-form-grid input,
+.isuzu-delivery-form input {
+  min-height: 36px;
+  padding: 7px 9px;
+  border: 1px solid #dce5e9;
+  border-radius: 8px;
+  color: #394d58;
+  background: #fff;
+  font: inherit;
+  font-size: 10px;
+}
+
+.isuzu-month-picker small {
+  color: #c5d9de;
+  font-size: 8px;
+}
+
+.isuzu-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.isuzu-kpi {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 12px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+}
+
+.isuzu-kpi > div {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.isuzu-kpi > div > span {
+  color: #546772;
+  font-size: 9px;
+  font-weight: 750;
+}
+
+.isuzu-kpi > div > strong {
+  overflow-wrap: anywhere;
+  color: #273f4d;
+  font-family: Georgia, serif;
+  font-size: clamp(18px, 2vw, 24px);
+  font-weight: 500;
+}
+
+.isuzu-kpi > div > small {
+  color: #819099;
+  font-size: 8px;
+  line-height: 1.4;
+}
+
+.isuzu-kpi-icon,
+.isuzu-heading-icon,
+.isuzu-empty-icon {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 10px;
+  font-weight: 800;
+}
+
+.isuzu-kpi-icon {
+  width: 30px;
+  height: 30px;
+  font-size: 15px;
+}
+
+.isuzu-kpi-yard {
+  border-color: #cbe7f0;
+  background: #effaff;
+}
+
+.isuzu-kpi-yard .isuzu-kpi-icon,
+.isuzu-blue-icon {
+  color: #197391;
+  background: #d9f1f8;
+}
+
+.isuzu-kpi-delivered {
+  border-color: #f1dfb8;
+  background: #fffaf0;
+}
+
+.isuzu-kpi-delivered .isuzu-kpi-icon {
+  color: #b77c1f;
+  background: #fff0cb;
+}
+
+.isuzu-kpi-collected {
+  border-color: #c4e8d3;
+  background: #f0fbf4;
+}
+
+.isuzu-kpi-collected .isuzu-kpi-icon,
+.isuzu-green-icon {
+  color: #20805a;
+  background: #ddf5e6;
+}
+
+.isuzu-kpi-balance {
+  border-color: #f0cfc5;
+  background: #fff5f1;
+}
+
+.isuzu-kpi-balance .isuzu-kpi-icon {
+  color: #b3543e;
+  background: #ffe4dc;
+}
+
+.isuzu-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(340px, 0.85fr);
+  align-items: start;
+  gap: 14px;
+}
+
+.isuzu-panel {
+  padding: clamp(14px, 2vw, 20px);
+}
+
+.isuzu-panel-heading {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.isuzu-heading-icon {
+  width: 36px;
+  height: 36px;
+  font-size: 15px;
+}
+
+.isuzu-purple-icon {
+  color: #6b58aa;
+  background: #f0edff;
+}
+
+.isuzu-panel-heading > div:nth-child(2) {
+  min-width: 0;
+  flex: 1;
+}
+
+.isuzu-panel-heading h3 {
+  margin: 0 0 4px;
+  color: #263d4c;
+  font-size: 15px;
+}
+
+.isuzu-panel-heading > div:nth-child(2) > p:last-child {
+  margin: 0;
+  color: #819099;
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+.isuzu-section-kicker {
+  margin-bottom: 4px;
+}
+
+.isuzu-button {
+  min-height: 35px;
+  padding: 8px 11px;
+  border: 0;
+  border-radius: 8px;
+  color: #fff;
+  background: #267c91;
+  font: inherit;
+  font-size: 9px;
+  font-weight: 750;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.isuzu-button-primary {
+  background: #267c91;
+}
+
+.isuzu-button-check {
+  background: #6b58aa;
+}
+
+.isuzu-button-secondary {
+  border: 1px solid #dce5e9;
+  color: #536871;
+  background: #f7f9fa;
+}
+
+.isuzu-button-print {
+  color: #176d4d;
+  background: #e4f6eb;
+}
+
+.isuzu-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.isuzu-status-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin: 0 0 10px;
+  padding: 9px 10px;
+  border-radius: 9px;
+  background: #f6f8f9;
+}
+
+.isuzu-status-legend > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #61727b;
+  font-size: 8px;
+}
+
+.isuzu-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.isuzu-dot-build {
+  background: #36a0bd;
+}
+
+.isuzu-dot-pending {
+  background: #e2a130;
+}
+
+.isuzu-dot-paid {
+  background: #29a66d;
+}
+
+.isuzu-entry-form {
+  display: grid;
+  gap: 11px;
+  margin: 0 0 14px;
+  padding: 13px;
+  border: 1px solid #e1e8eb;
+  border-radius: 11px;
+  background: #f9fbfb;
+}
+
+.isuzu-entry-form > h4,
+.isuzu-allocation-heading h4 {
+  margin: 0;
+  color: #344955;
+  font-size: 11px;
+}
+
+.isuzu-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.isuzu-form-grid label,
+.isuzu-delivery-form label {
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+  color: #536871;
+  font-size: 8px;
+  font-weight: 700;
+}
+
+.isuzu-form-grid input,
+.isuzu-delivery-form input {
+  width: 100%;
+  min-width: 0;
+}
+
+.isuzu-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.isuzu-delivery-form {
+  display: grid;
+  min-width: 190px;
+  gap: 7px;
+}
+
+.isuzu-delivery-form input {
+  min-height: 31px;
+  font-size: 9px;
+}
+
+.isuzu-form-error {
+  margin: 0;
+  color: #ad3f36;
+  font-size: 9px;
+}
+
+.isuzu-message {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 14px;
+  border: 1px solid #dce5e9;
+  border-radius: 10px;
+  color: #536871;
+  background: #f7f9fa;
+  font-size: 10px;
+}
+
+.isuzu-error {
+  border-color: #efc5bf;
+  color: #8f3029;
+  background: #fff4f1;
+}
+
+.isuzu-success {
+  border-color: #bfe3cd;
+  color: #176d4d;
+  background: #eff9f2;
+}
+
+.isuzu-info-note {
+  margin: 0 0 12px;
+  padding: 10px;
+  border: 1px solid #e0daf9;
+  border-radius: 9px;
+  color: #554991;
+  background: #f7f5ff;
+  font-size: 9px;
+  line-height: 1.55;
+}
+
+.isuzu-allocation-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 2px 0 8px;
+}
+
+.isuzu-allocation-heading > div {
+  display: grid;
+  gap: 4px;
+}
+
+.isuzu-allocation-heading > div > span {
+  color: #829098;
+  font-size: 8px;
+}
+
+.isuzu-selection-count,
+.isuzu-history-badge {
+  padding: 5px 8px;
+  border-radius: 999px;
+  color: #6859a0;
+  background: #f0edff;
+  font-size: 8px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.isuzu-allocation-list {
+  display: grid;
+  max-height: 220px;
+  gap: 6px;
+  overflow-y: auto;
+}
+
+.isuzu-allocation-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  padding: 9px;
+  border: 1px solid #e3e8eb;
+  border-radius: 9px;
+  background: #fff;
+  cursor: pointer;
+}
+
+.isuzu-allocation-row > input {
+  width: 16px;
+  height: 16px;
+  accent-color: #6b58aa;
+}
+
+.isuzu-allocation-row > span {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+
+.isuzu-allocation-row strong {
+  color: #334a56;
+  font-size: 9px;
+}
+
+.isuzu-allocation-row small {
+  overflow: hidden;
+  color: #819099;
+  font-size: 8px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.isuzu-check-totals {
+  display: grid;
+  gap: 7px;
+  margin-top: 12px;
+  padding: 11px;
+  border-radius: 10px;
+  background: #f7f7fb;
+}
+
+.isuzu-check-totals > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  color: #69747c;
+  font-size: 9px;
+}
+
+.isuzu-check-totals strong {
+  color: #414958;
+  font-variant-numeric: tabular-nums;
+}
+
+.isuzu-check-totals .isuzu-check-remaining {
+  padding-top: 7px;
+  border-top: 1px solid #e4e3ec;
+  color: #62539f;
+  font-weight: 800;
+}
+
+.isuzu-check-panel .isuzu-form-actions {
+  margin-top: 11px;
+}
+
+.isuzu-history-badge {
+  color: #18764f;
+  background: #e6f7ed;
+}
+
+.bill-actions {
+  margin-top: 12px;
+}
+
+@media (max-width: 1100px) {
+  .isuzu-kpi-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .isuzu-workspace {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 700px) {
+  .isuzu-month-picker {
+    width: 100%;
+  }
+
+  .isuzu-month-picker input {
+    max-width: 220px;
+  }
+
+  .isuzu-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .isuzu-panel-heading {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .isuzu-panel-heading > .isuzu-button {
+    width: 100%;
+  }
+
+  .isuzu-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .isuzu-invoice-editor-grid,
+  .isuzu-invoice-editor-grid fieldset {
+    grid-template-columns: 1fr;
+  }
+
+  .isuzu-invoice-editor-wide,
+  .isuzu-invoice-editor-wide label {
+    grid-column: auto;
+  }
+
+  .invoice-letterhead {
+    grid-template-columns: 90px minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .invoice-letterhead > img {
+    width: 90px;
+  }
+
+  .invoice-kind {
+    grid-column: 1 / -1;
+    justify-items: start;
+    text-align: left;
+  }
+
+  .invoice-meta-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .invoice-summary-row {
+    grid-template-columns: 1fr;
+  }
+
+  .invoice-tax-summary {
+    max-width: none;
+  }
+}
+.isuzu-report-actions {
+  display: flex;
+  align-items: end;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.isuzu-report-actions .isuzu-month-picker {
+  margin: 0;
+}

@@ -1,0 +1,71 @@
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ste_dimassi
+      MYSQL_USER: ${DB_USERNAME:-ste_app}
+      MYSQL_PASSWORD: "${DB_PASSWORD:?Set DB_PASSWORD in .env}"
+      MYSQL_ROOT_PASSWORD: "${DB_ROOT_PASSWORD:?Set DB_ROOT_PASSWORD in .env}"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/001-schema.sql:ro
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "mysqladmin ping --host=127.0.0.1 --user=root --password=\"$$MYSQL_ROOT_PASSWORD\" --silent",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  api:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    environment:
+      APP_PORT: "8081"
+      DB_URL: "jdbc:mysql://db:3306/ste_dimassi?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
+      DB_USERNAME: ${DB_USERNAME:-ste_app}
+      DB_PASSWORD: "${DB_PASSWORD:?Set DB_PASSWORD in .env}"
+      APP_CORS_ALLOWED_ORIGINS: "${APP_CORS_ALLOWED_ORIGINS:-http://localhost:4200,http://127.0.0.1:4200}"
+      SMTP_HOST: "${SMTP_HOST:-}"
+      SMTP_PORT: "${SMTP_PORT:-587}"
+      SMTP_USERNAME: "${SMTP_USERNAME:-}"
+      SMTP_PASSWORD: "${SMTP_PASSWORD:-}"
+      SMTP_AUTH: "${SMTP_AUTH:-true}"
+      SMTP_STARTTLS: "${SMTP_STARTTLS:-true}"
+      APP_ALERTS_EMAIL_FROM: "${APP_ALERTS_EMAIL_FROM:-}"
+      APP_ALERTS_EMAIL_TO: "${APP_ALERTS_EMAIL_TO:-}"
+      APP_ALERTS_DISK_PATH: "${APP_ALERTS_DISK_PATH:-/}"
+      APP_ALERTS_DISK_MIN_FREE_PERCENT: "${APP_ALERTS_DISK_MIN_FREE_PERCENT:-10}"
+      APP_ALERTS_DISK_CHECK_INTERVAL_MS: "${APP_ALERTS_DISK_CHECK_INTERVAL_MS:-3600000}"
+      SERVER_FORWARD_HEADERS_STRATEGY: framework
+    ports:
+      - "127.0.0.1:${API_HOST_PORT:-8081}:8081"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${FRONTEND_HOST_PORT:-4200}:80"
+    depends_on:
+      - api
+
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    command: ["tunnel", "--protocol", "auto", "--no-autoupdate", "--url", "http://frontend:80"]
+    restart: unless-stopped
+    profiles:
+      - https-demo
+    depends_on:
+      - frontend
+
+volumes:
+  mysql_data:

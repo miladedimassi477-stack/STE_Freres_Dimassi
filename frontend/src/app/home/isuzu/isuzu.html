@@ -1,0 +1,998 @@
+<main id="isuzu-report-region" class="isuzu-page" [class.isuzu-analytics-only]="analyticsOnly">
+  <header class="isuzu-hero subsystem-hero">
+    <div class="isuzu-hero-copy subsystem-hero-copy">
+      <p class="isuzu-eyebrow"><span aria-hidden="true">✦</span> ESPACE ISUZU</p>
+      <h2>{{ analyticsOnly ? 'Analyse ISUZU' : 'Véhicules, chèques et factures' }}</h2>
+      <p>
+        {{
+          analyticsOnly
+            ? 'Suivez les montants livrés à encaisser, les encaissements du mois et le total restant dû.'
+            : 'Suivez les véhicules du parc au paiement, puis enregistrez un chèque pour un ou plusieurs véhicules livrés.'
+        }}
+      </p>
+    </div>
+    <div class="isuzu-report-actions subsystem-hero-control">
+      <label class="isuzu-month-picker">
+        <span>Statistiques du mois</span>
+        <input
+          type="month"
+          [value]="selectedMonth()"
+          [max]="maxMonth"
+          (change)="changeMonth($event)"
+        />
+        <small>{{ monthLabel() }}</small>
+      </label>
+      <button class="isuzu-button isuzu-button-secondary" type="button" (click)="exportVehiclesCsv()">
+        Exporter véhicules
+      </button>
+      <button class="isuzu-button isuzu-button-secondary" type="button" (click)="exportChecksCsv()">
+        Exporter chèques
+      </button>
+      <button class="isuzu-button isuzu-button-secondary" type="button" (click)="printIsuzuReport()">
+        Imprimer le rapport
+      </button>
+    </div>
+  </header>
+
+  @if (error()) {
+    <div class="isuzu-message isuzu-error" role="alert">
+      <span>{{ error() }}</span>
+      <button class="isuzu-button isuzu-button-secondary" type="button" (click)="loadDashboard()">
+        Réessayer
+      </button>
+    </div>
+  }
+  @if (feedback()) {
+    <div class="isuzu-message isuzu-success" role="status">{{ feedback() }}</div>
+  }
+  @if (loading() && !dashboard()) {
+    <div class="isuzu-message" role="status">Chargement de l’activité ISUZU…</div>
+  }
+
+  @if (dashboard(); as data) {
+    <section class="isuzu-kpi-grid" aria-label="Indicateurs ISUZU">
+      <article class="isuzu-kpi isuzu-kpi-yard">
+        <span class="isuzu-kpi-icon" aria-hidden="true">▰</span>
+        <div>
+          <span>Dans le parc</span><strong>{{ data.analytics.inYardCount }}</strong
+          ><small>À la fin de {{ monthLabel() }}</small>
+        </div>
+      </article>
+      <article class="isuzu-kpi isuzu-kpi-delivered">
+        <span class="isuzu-kpi-icon" aria-hidden="true">➜</span>
+        <div>
+          <span>Livrés · à encaisser</span
+          ><strong>{{ formatAmount(deliveredUnpaidAmount(data)) }}</strong
+          ><small>{{ data.analytics.deliveredUnpaidCount }} véhicule(s) sans chèque</small>
+        </div>
+      </article>
+      <article class="isuzu-kpi isuzu-kpi-collected">
+        <span class="isuzu-kpi-icon" aria-hidden="true">▤</span>
+        <div>
+          <span>Encaissé ce mois</span
+          ><strong>{{ formatAmount(data.analytics.amountCollectedInPeriod) }}</strong
+          ><small>{{ data.analytics.checksReceivedInPeriod }} chèque(s) reçu(s)</small>
+        </div>
+      </article>
+      <article class="isuzu-kpi isuzu-kpi-balance">
+        <span class="isuzu-kpi-icon" aria-hidden="true">↗</span>
+        <div>
+          <span>Reste total à encaisser</span
+          ><strong>{{ formatAmount(data.analytics.outstandingAmount) }}</strong
+          ><small>Livrés et en fabrication</small>
+        </div>
+      </article>
+    </section>
+
+    @if (!analyticsOnly) {
+      <div class="isuzu-workspace">
+        <section class="isuzu-panel isuzu-vehicle-panel" aria-labelledby="isuzu-vehicles-title">
+          <header class="isuzu-panel-heading">
+            <div class="isuzu-heading-icon isuzu-blue-icon" aria-hidden="true">▰</div>
+            <div>
+              <p class="isuzu-section-kicker">PARC &amp; LIVRAISONS</p>
+              <h3 id="isuzu-vehicles-title">Véhicules suivis</h3>
+              <p>Ajoutez un véhicule puis enregistrez son chauffeur et sa date de livraison.</p>
+            </div>
+            <button
+              class="isuzu-button isuzu-button-primary"
+              type="button"
+              (click)="openVehicleForm()"
+            >
+              <span aria-hidden="true">＋</span> Ajouter un véhicule
+            </button>
+          </header>
+
+          @if (vehicleFormOpen()) {
+            <form class="isuzu-entry-form" (submit)="saveVehicle($event)">
+              <h4>Nouveau véhicule</h4>
+              <div class="isuzu-form-grid">
+                <label>
+                  <span>Série</span>
+                  <input
+                    type="text"
+                    maxlength="80"
+                    required
+                    [value]="vehicleDraft().series"
+                    (input)="updateVehicleText('series', $event)"
+                    placeholder="Ex. ISZ-2026-001"
+                  />
+                </label>
+                <label>
+                  <span>Tonnage (tonnes)</span>
+                  <input
+                    type="number"
+                    min="0.001"
+                    step="0.001"
+                    required
+                    [value]="vehicleDraft().tonnage"
+                    (input)="updateVehicleText('tonnage', $event)"
+                  />
+                </label>
+                <label>
+                  <span>Prix</span>
+                  <input
+                    type="number"
+                    min="0.001"
+                    step="0.001"
+                    required
+                    [value]="vehicleDraft().price"
+                    (input)="updateVehicleText('price', $event)"
+                  />
+                </label>
+                <label>
+                  <span>Type de véhicule</span>
+                  <input
+                    type="text"
+                    maxlength="100"
+                    required
+                    [value]="vehicleDraft().vehicleType"
+                    (input)="updateVehicleText('vehicleType', $event)"
+                    placeholder="Ex. camion, tracteur, remorque"
+                  />
+                </label>
+                <label>
+                  <span>Date d’entrée dans le parc</span>
+                  <input
+                    type="date"
+                    required
+                    [max]="maxDate"
+                    [value]="vehicleDraft().createdOn"
+                    (input)="updateVehicleText('createdOn', $event)"
+                  />
+                </label>
+              </div>
+              @if (vehicleError()) {
+                <p class="isuzu-form-error" role="alert">{{ vehicleError() }}</p>
+              }
+              <div class="isuzu-form-actions">
+                <button
+                  class="isuzu-button isuzu-button-primary"
+                  type="submit"
+                  [disabled]="vehicleSaving()"
+                >
+                  {{ vehicleSaving() ? 'Enregistrement…' : 'Enregistrer le véhicule' }}
+                </button>
+                <button
+                  class="isuzu-button isuzu-button-secondary"
+                  type="button"
+                  (click)="closeVehicleForm()"
+                >
+                  Annuler
+                </button>
+              </div>
+            </form>
+          }
+
+          <div class="isuzu-status-legend" aria-label="États des véhicules">
+            <span><i class="isuzu-status-dot isuzu-dot-build"></i> En fabrication</span>
+            <span><i class="isuzu-status-dot isuzu-dot-pending"></i> Livré · non payé</span>
+            <span><i class="isuzu-status-dot isuzu-dot-paid"></i> Payé</span>
+          </div>
+          <div class="isuzu-paid-bulk-actions">
+            <span>
+              Sélectionnez les véhicules déjà payés à réunir sur une seule facture.
+              @if (selectedPaidVehicles().length > 0) {
+                <strong
+                  >{{ selectedPaidVehicles().length }} sélectionné(s) ·
+                  {{ formatAmount(selectedPaidTotal()) }}</strong
+                >
+              }
+            </span>
+            <button
+              class="isuzu-button isuzu-button-primary isuzu-button-invoice-group"
+              type="button"
+              [disabled]="selectedPaidVehicles().length < 2 || invoiceLoading()"
+              (click)="showSelectedVehiclesInvoice()"
+            >
+              Facturer les véhicules sélectionnés
+            </button>
+          </div>
+          <div class="isuzu-table-wrap">
+            <table class="isuzu-table">
+              <thead>
+                <tr>
+                  <th scope="col">Facture groupée</th>
+                  <th scope="col">Série</th>
+                  <th scope="col">Type / tonnage</th>
+                  <th scope="col">État</th>
+                  <th scope="col">Chauffeur / livraison</th>
+                  <th scope="col">Prix</th>
+                  <th scope="col">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (vehicle of data.vehicles; track vehicle.id) {
+                  <tr>
+                    <td>
+                      @if (vehicle.status === 'PAID') {
+                        <input
+                          class="isuzu-invoice-select"
+                          type="checkbox"
+                          [checked]="selectedInvoiceVehicleIds().includes(vehicle.id)"
+                          [attr.aria-label]="
+                            'Inclure ' + vehicle.reference + ' dans la facture groupée'
+                          "
+                          [disabled]="invoiceLoading()"
+                          (change)="toggleInvoiceVehicle(vehicle.id, $event)"
+                        />
+                      }
+                    </td>
+                    <td>
+                      <strong>{{ vehicle.reference }}</strong>
+                    </td>
+                    <td>
+                      <strong>{{ vehicle.vehicleType || vehicle.description || '—' }}</strong>
+                      @if (vehicle.tonnage != null) {
+                        <small class="isuzu-cell-detail"
+                          >{{ formatTonnage(vehicle.tonnage) }} t</small
+                        >
+                      }
+                    </td>
+                    <td>
+                      <span
+                        class="isuzu-status"
+                        [class.isuzu-status-yard]="vehicle.status === 'IN_YARD'"
+                        [class.isuzu-status-delivered]="vehicle.status === 'DELIVERED'"
+                        [class.isuzu-status-paid]="vehicle.status === 'PAID'"
+                        >{{ statusLabel(vehicle.status) }}</span
+                      >
+                    </td>
+                    <td>
+                      @if (vehicle.deliveryDriver) {
+                        <strong>{{ vehicle.deliveryDriver }}</strong>
+                        <small class="isuzu-cell-detail">{{
+                          formatDate(vehicle.deliveredOn)
+                        }}</small>
+                      } @else {
+                        <span class="isuzu-muted">Pas encore livré</span>
+                      }
+                    </td>
+                    <td class="isuzu-amount">{{ formatAmount(vehicle.amountDue) }}</td>
+                    <td>
+                      @if (vehicle.status === 'IN_YARD') {
+                        @if (deliveryVehicleId() === vehicle.id) {
+                          <form
+                            class="isuzu-delivery-form"
+                            (submit)="saveDelivery($event, vehicle)"
+                          >
+                            <label>
+                              <span>Chauffeur</span>
+                              <input
+                                type="text"
+                                maxlength="100"
+                                required
+                                [value]="deliveryDraft().driverName"
+                                (input)="updateDeliveryText('driverName', $event)"
+                              />
+                            </label>
+                            <label>
+                              <span>Date de livraison</span>
+                              <input
+                                type="date"
+                                required
+                                [max]="maxDate"
+                                [value]="deliveryDraft().deliveredOn"
+                                (input)="updateDeliveryText('deliveredOn', $event)"
+                              />
+                            </label>
+                            @if (deliveryError()) {
+                              <small class="isuzu-form-error" role="alert">{{
+                                deliveryError()
+                              }}</small>
+                            }
+                            <div class="isuzu-form-actions">
+                              <button
+                                class="isuzu-button isuzu-button-primary"
+                                type="submit"
+                                [disabled]="deliverySaving()"
+                              >
+                                {{ deliverySaving() ? 'Enregistrement…' : 'Confirmer' }}
+                              </button>
+                              <button
+                                class="isuzu-button isuzu-button-secondary"
+                                type="button"
+                                (click)="closeDelivery()"
+                              >
+                                Annuler
+                              </button>
+                            </div>
+                          </form>
+                        } @else {
+                          <button
+                            class="isuzu-button isuzu-button-secondary"
+                            type="button"
+                            (click)="startDelivery(vehicle)"
+                          >
+                            Enregistrer la livraison
+                          </button>
+                        }
+                      } @else if (vehicle.status === 'PAID') {
+                        <button
+                          class="isuzu-button isuzu-button-print"
+                          type="button"
+                          [disabled]="invoiceLoading()"
+                          (click)="showInvoice(vehicle)"
+                        >
+                          Imprimer la facture
+                        </button>
+                      } @else {
+                        <span class="isuzu-muted">Disponible pour un chèque</span>
+                      }
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="7">
+                      <div class="isuzu-empty-state">
+                        <span class="isuzu-empty-icon" aria-hidden="true">▱</span>
+                        <strong>Aucun véhicule enregistré</strong>
+                        <small>Ajoutez un véhicule pour commencer le suivi du parc.</small>
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="isuzu-panel isuzu-check-panel" aria-labelledby="isuzu-check-title">
+          <header class="isuzu-panel-heading">
+            <div class="isuzu-heading-icon isuzu-purple-icon" aria-hidden="true">▤</div>
+            <div>
+              <p class="isuzu-section-kicker">ENCAISSEMENT</p>
+              <h3 id="isuzu-check-title">Chèque multi-véhicules</h3>
+              <p>Un seul chèque peut régler plusieurs véhicules livrés.</p>
+            </div>
+            <button
+              class="isuzu-button isuzu-button-check"
+              type="button"
+              [disabled]="unpaidVehicles().length === 0"
+              (click)="openCheckForm()"
+            >
+              + Ajouter un chèque
+            </button>
+          </header>
+          @if (unpaidVehicles().length === 0) {
+            <div class="isuzu-info-note">
+              Enregistrez d’abord la livraison d’un véhicule pour pouvoir le sélectionner sur un
+              chèque.
+            </div>
+          }
+          @if (checkFormOpen()) {
+            <form class="isuzu-entry-form" (submit)="receiveCheck($event)">
+              <h4>Informations du chèque</h4>
+              <div class="isuzu-form-grid">
+                <label>
+                  <span>Numéro du chèque</span>
+                  <input
+                    type="text"
+                    maxlength="80"
+                    required
+                    [value]="checkDraft().checkNumber"
+                    (input)="updateCheckText('checkNumber', $event)"
+                    placeholder="Ex. CH-00125"
+                  />
+                </label>
+                <label>
+                  <span>Banque / émetteur</span>
+                  <input
+                    type="text"
+                    maxlength="100"
+                    required
+                    [value]="checkDraft().bankName"
+                    (input)="updateCheckText('bankName', $event)"
+                    placeholder="Nom de la banque"
+                  />
+                </label>
+                <label>
+                  <span>Date de réception</span>
+                  <input
+                    type="date"
+                    required
+                    [max]="maxDate"
+                    [value]="checkDraft().receivedOn"
+                    (input)="updateCheckText('receivedOn', $event)"
+                  />
+                </label>
+                <label>
+                  <span>Montant du chèque</span>
+                  <input
+                    type="number"
+                    min="0.001"
+                    step="0.001"
+                    required
+                    [value]="checkDraft().amount"
+                    (input)="updateCheckText('amount', $event)"
+                  />
+                </label>
+              </div>
+              <div class="isuzu-allocation-heading">
+                <div>
+                  <h4>Véhicules livrés à régler</h4>
+                  <span>Sélectionnez un ou plusieurs véhicules</span>
+                </div>
+                <span class="isuzu-selection-count"
+                  >{{ selectedVehicleIds().length }} sélectionné(s)</span
+                >
+              </div>
+              <div class="isuzu-allocation-list">
+                @for (vehicle of unpaidVehicles(); track vehicle.id) {
+                  <label class="isuzu-allocation-row">
+                    <input
+                      type="checkbox"
+                      [checked]="selectedVehicleIds().includes(vehicle.id)"
+                      (change)="toggleVehicle(vehicle.id, $event)"
+                    />
+                    <span
+                      ><strong>{{ vehicle.reference }}</strong
+                      ><small
+                        >{{ vehicle.deliveryDriver }} · livré le
+                        {{ formatDate(vehicle.deliveredOn) }}</small
+                      ></span
+                    >
+                    <strong class="isuzu-amount">{{ formatAmount(vehicle.amountDue) }}</strong>
+                  </label>
+                }
+              </div>
+              <div class="isuzu-check-totals">
+                <div>
+                  <span>Total des véhicules sélectionnés</span
+                  ><strong>{{ formatAmount(selectedTotal()) }}</strong>
+                </div>
+                <div>
+                  <span>Montant du chèque saisi</span
+                  ><strong>{{ formatDraftAmount(checkDraft().amount) }}</strong>
+                </div>
+                <div class="isuzu-check-remaining">
+                  <span>Rapprochement</span>
+                  <strong>{{ checkIsBalanced() ? 'Montants identiques' : 'À équilibrer' }}</strong>
+                </div>
+              </div>
+              @if (checkError()) {
+                <p class="isuzu-form-error" role="alert">{{ checkError() }}</p>
+              }
+              <div class="isuzu-form-actions">
+                <button
+                  class="isuzu-button isuzu-button-check"
+                  type="submit"
+                  [disabled]="checkSaving() || !checkIsBalanced()"
+                >
+                  {{
+                    checkSaving()
+                      ? 'Enregistrement…'
+                      : 'Enregistrer le chèque et régler les véhicules'
+                  }}
+                </button>
+                <button
+                  class="isuzu-button isuzu-button-secondary"
+                  type="button"
+                  (click)="closeCheckForm()"
+                >
+                  Annuler
+                </button>
+              </div>
+            </form>
+          }
+        </section>
+      </div>
+
+      <section class="isuzu-panel isuzu-check-history" aria-labelledby="isuzu-history-title">
+        <header class="isuzu-panel-heading">
+          <div class="isuzu-heading-icon isuzu-green-icon" aria-hidden="true">✓</div>
+          <div>
+            <p class="isuzu-section-kicker">HISTORIQUE</p>
+            <h3 id="isuzu-history-title">Chèques reçus</h3>
+            <p>Chaque chèque reste lié aux véhicules qu’il a réglés et à leurs factures.</p>
+          </div>
+        </header>
+        <div class="isuzu-table-wrap">
+          <table class="isuzu-table">
+            <thead>
+              <tr>
+                <th scope="col">Chèque</th>
+                <th scope="col">Date reçue</th>
+                <th scope="col">Véhicules payés</th>
+                <th scope="col">Montant encaissé</th>
+                <th scope="col">Saisi par</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (check of checks(); track check.id) {
+                <tr>
+                  <td>
+                    <strong>{{ check.checkNumber }}</strong
+                    ><small class="isuzu-cell-detail">{{ check.bankName }}</small>
+                  </td>
+                  <td>{{ formatDate(check.receivedOn) }}</td>
+                  <td>
+                    <strong>{{ check.vehicles.length }} véhicule(s)</strong>
+                    <small class="isuzu-cell-detail">{{
+                      checkVehicleLabels(check.vehicles)
+                    }}</small>
+                  </td>
+                  <td class="isuzu-amount">{{ formatAmount(check.amount) }}</td>
+                  <td>{{ check.recordedBy }}</td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="5">
+                    <div class="isuzu-empty-state">
+                      <span class="isuzu-empty-icon" aria-hidden="true">▤</span>
+                      <strong>Aucun chèque enregistré</strong>
+                      <small>Les chèques et les factures individuelles apparaîtront ici.</small>
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      @if (invoiceLoading()) {
+        <div class="isuzu-message" role="status">Préparation de la facture…</div>
+      }
+      @if (invoiceError()) {
+        <div class="isuzu-message isuzu-error" role="alert">{{ invoiceError() }}</div>
+      }
+      <dialog
+        #invoiceDialog
+        class="isuzu-invoice-dialog"
+        aria-labelledby="isuzu-invoice-dialog-title"
+        (click)="closeInvoiceOnBackdrop($event)"
+        (close)="handleInvoiceDialogClose()"
+      >
+        @if (invoice()) {
+          <section class="isuzu-invoice-studio" aria-label="Personnalisation de la facture">
+            <section class="isuzu-panel isuzu-invoice-editor">
+              <header class="isuzu-panel-heading">
+                <div>
+                  <p class="isuzu-section-kicker">DOCUMENT PERSONNALISABLE</p>
+                  <h3 id="isuzu-invoice-dialog-title">
+                    Préparer la facture et le bon de livraison
+                  </h3>
+                  <p>
+                    Les modifications concernent cet aperçu imprimable uniquement. Les données des
+                    véhicules et règlements enregistrés ne changent pas. La TVA et le timbre sont à
+                    régler selon les paramètres de votre société.
+                  </p>
+                </div>
+                <div class="isuzu-form-actions bill-actions">
+                  <button
+                    class="isuzu-button isuzu-button-primary"
+                    type="button"
+                    (click)="printInvoice()"
+                  >
+                    Imprimer / Enregistrer en PDF
+                  </button>
+                  <button
+                    class="isuzu-button isuzu-button-secondary"
+                    type="button"
+                    (click)="closeInvoice()"
+                  >
+                    Fermer
+                  </button>
+                </div>
+              </header>
+
+              <div class="isuzu-invoice-editor-grid">
+                <fieldset>
+                  <legend>Votre société</legend>
+                  <label
+                    >Raison sociale<input
+                      [value]="invoiceDraft().sellerName"
+                      (input)="updateInvoiceField('sellerName', $event)"
+                  /></label>
+                  <label
+                    >Adresse<input
+                      [value]="invoiceDraft().sellerAddress"
+                      (input)="updateInvoiceField('sellerAddress', $event)"
+                  /></label>
+                  <label
+                    >Téléphone<input
+                      [value]="invoiceDraft().sellerPhone"
+                      (input)="updateInvoiceField('sellerPhone', $event)"
+                  /></label>
+                  <label
+                    >E-mail<input
+                      type="email"
+                      [value]="invoiceDraft().sellerEmail"
+                      (input)="updateInvoiceField('sellerEmail', $event)"
+                  /></label>
+                  <label
+                    >Matricule fiscal<input
+                      [value]="invoiceDraft().sellerTaxId"
+                      (input)="updateInvoiceField('sellerTaxId', $event)"
+                  /></label>
+                </fieldset>
+
+                <fieldset>
+                  <legend>Facture et client</legend>
+                  <label
+                    >N° facture<input
+                      [value]="invoiceDraft().invoiceNumber"
+                      (input)="updateInvoiceField('invoiceNumber', $event)"
+                  /></label>
+                  <label
+                    >Date<input
+                      type="date"
+                      [value]="invoiceDraft().invoiceDate"
+                      (input)="updateInvoiceField('invoiceDate', $event)"
+                  /></label>
+                  <label
+                    >Établie par<input
+                      [value]="invoiceDraft().preparedBy"
+                      (input)="updateInvoiceField('preparedBy', $event)"
+                  /></label>
+                  <label
+                    >Code client<input
+                      [value]="invoiceDraft().clientCode"
+                      (input)="updateInvoiceField('clientCode', $event)"
+                  /></label>
+                  <label
+                    >Nom du client<input
+                      name="clientName"
+                      [value]="invoiceDraft().clientName"
+                      (input)="updateInvoiceField('clientName', $event)"
+                  /></label>
+                  <label
+                    >Adresse client<input
+                      [value]="invoiceDraft().clientAddress"
+                      (input)="updateInvoiceField('clientAddress', $event)"
+                  /></label>
+                  <label
+                    >Code postal<input
+                      [value]="invoiceDraft().clientPostalCode"
+                      (input)="updateInvoiceField('clientPostalCode', $event)"
+                  /></label>
+                  <label
+                    >Ville<input
+                      [value]="invoiceDraft().clientCity"
+                      (input)="updateInvoiceField('clientCity', $event)"
+                  /></label>
+                  <label
+                    >Pays<input
+                      [value]="invoiceDraft().clientCountry"
+                      (input)="updateInvoiceField('clientCountry', $event)"
+                  /></label>
+                  <label
+                    >Matricule fiscal client<input
+                      [value]="invoiceDraft().clientTaxId"
+                      (input)="updateInvoiceField('clientTaxId', $event)"
+                  /></label>
+                </fieldset>
+
+                @for (item of invoiceDraft().items; track item.vehicleId; let index = $index) {
+                  <fieldset class="isuzu-invoice-editor-wide isuzu-invoice-line-editor">
+                    <legend>Véhicule {{ index + 1 }} · {{ item.itemCode }}</legend>
+                    <label
+                      >Code article / série<input
+                        [value]="item.itemCode"
+                        (input)="updateInvoiceItem(index, 'itemCode', $event)"
+                    /></label>
+                    <label
+                      >Désignation<input
+                        [value]="item.itemDescription"
+                        (input)="updateInvoiceItem(index, 'itemDescription', $event)"
+                    /></label>
+                    <label
+                      >Quantité<input
+                        type="number"
+                        min="0"
+                        step="0.001"
+                        [value]="item.quantity"
+                        (input)="updateInvoiceItem(index, 'quantity', $event)"
+                    /></label>
+                    <label
+                      >Unité<input
+                        [value]="item.unit"
+                        (input)="updateInvoiceItem(index, 'unit', $event)"
+                    /></label>
+                    <label
+                      >Prix unitaire H.T<input
+                        type="number"
+                        min="0"
+                        step="0.001"
+                        [value]="item.unitPrice"
+                        (input)="updateInvoiceItem(index, 'unitPrice', $event)"
+                    /></label>
+                    <label
+                      >TVA (%)<input
+                        name="vatRate"
+                        type="number"
+                        min="0"
+                        step="0.001"
+                        [value]="item.vatRate"
+                        (input)="updateInvoiceItem(index, 'vatRate', $event)"
+                    /></label>
+                    <label
+                      >Remise (%)<input
+                        type="number"
+                        min="0"
+                        step="0.001"
+                        [value]="item.discountRate"
+                        (input)="updateInvoiceItem(index, 'discountRate', $event)"
+                    /></label>
+                    <label
+                      >Chauffeur<input
+                        [value]="item.deliveryDriver"
+                        (input)="updateInvoiceItem(index, 'deliveryDriver', $event)"
+                    /></label>
+                    <label
+                      >Date de livraison<input
+                        type="date"
+                        [value]="item.deliveredOn"
+                        (input)="updateInvoiceItem(index, 'deliveredOn', $event)"
+                    /></label>
+                    <label
+                      >Date de règlement<input
+                        type="date"
+                        [value]="item.paidOn"
+                        (input)="updateInvoiceItem(index, 'paidOn', $event)"
+                    /></label>
+                    <label
+                      >N° de chèque<input
+                        [value]="item.checkNumber"
+                        (input)="updateInvoiceItem(index, 'checkNumber', $event)"
+                    /></label>
+                    <label
+                      >Banque<input
+                        [value]="item.bankName"
+                        (input)="updateInvoiceItem(index, 'bankName', $event)"
+                    /></label>
+                  </fieldset>
+                }
+
+                <fieldset>
+                  <legend>Fiscalité</legend>
+                  <label
+                    >Timbre fiscal<input
+                      name="fiscalStamp"
+                      type="number"
+                      min="0"
+                      step="0.001"
+                      [value]="invoiceDraft().fiscalStamp"
+                      (input)="updateInvoiceField('fiscalStamp', $event)"
+                  /></label>
+                </fieldset>
+
+                <fieldset class="isuzu-invoice-editor-wide">
+                  <legend>Mentions complémentaires</legend>
+                  <label
+                    >Montant en toutes lettres<textarea
+                      rows="2"
+                      [value]="invoiceDraft().amountInWords"
+                      (input)="updateInvoiceField('amountInWords', $event)"
+                    ></textarea>
+                  </label>
+                  <label
+                    >Notes<textarea
+                      rows="2"
+                      [value]="invoiceDraft().notes"
+                      (input)="updateInvoiceField('notes', $event)"
+                    ></textarea>
+                  </label>
+                </fieldset>
+              </div>
+            </section>
+
+            <article
+              class="isuzu-printable-bill"
+              [class.isuzu-printable-bill-grouped]="invoiceDraft().items.length > 1"
+              [style.--invoice-items-print-height]="invoiceItemsPrintHeight() + 'px'"
+              [style.--invoice-print-scale]="invoicePrintScale()"
+              [style.--invoice-print-width]="invoicePrintWidth()"
+              aria-labelledby="isuzu-bill-title"
+            >
+              <header class="invoice-letterhead">
+                <img
+                  src="/pictures/ste-freres-dimassi.png"
+                  alt="Logo STE FRERES DIMASSI DE CONSTRUCTION METALLIQUE"
+                />
+                <div class="invoice-seller">
+                  <p class="invoice-overline">CONSTRUCTIONS MÉTALLIQUES</p>
+                  <h2 id="isuzu-bill-title">
+                    {{ invoiceDraft().sellerName || 'Société émettrice' }}
+                  </h2>
+                  @if (invoiceDraft().sellerAddress) {
+                    <p>{{ invoiceDraft().sellerAddress }}</p>
+                  }
+                  <p>
+                    @if (invoiceDraft().sellerPhone) {
+                      <span>Tél. {{ invoiceDraft().sellerPhone }}</span>
+                    }
+                    @if (invoiceDraft().sellerEmail) {
+                      <span>{{ invoiceDraft().sellerEmail }}</span>
+                    }
+                  </p>
+                  @if (invoiceDraft().sellerTaxId) {
+                    <p>Matricule fiscal : {{ invoiceDraft().sellerTaxId }}</p>
+                  }
+                </div>
+                <div class="invoice-kind">
+                  <span>DOCUMENT COMMERCIAL</span>
+                  <strong>FACTURE</strong>
+                  <small>Bon de livraison</small>
+                </div>
+              </header>
+
+              <div class="invoice-rule"></div>
+              <div class="invoice-meta-row">
+                <div>
+                  <span>Facture N°</span><strong>{{ invoiceDraft().invoiceNumber || '—' }}</strong>
+                </div>
+                <div>
+                  <span>Date d’émission</span
+                  ><strong>{{ formatDate(invoiceDraft().invoiceDate) }}</strong>
+                </div>
+                <div>
+                  <span>Établie par</span><strong>{{ invoiceDraft().preparedBy || '—' }}</strong>
+                </div>
+              </div>
+
+              <section class="invoice-client-card">
+                <div class="invoice-client-heading">
+                  <span>FACTURÉ À</span>
+                  <small>Code client : {{ invoiceDraft().clientCode || '—' }}</small>
+                </div>
+                <h3>{{ invoiceDraft().clientName || 'Client à renseigner' }}</h3>
+                @if (invoiceDraft().clientAddress) {
+                  <p>{{ invoiceDraft().clientAddress }}</p>
+                }
+                <p>
+                  {{ invoiceDraft().clientPostalCode }}
+                  @if (invoiceDraft().clientCity) {
+                    <span>{{ invoiceDraft().clientCity }}</span>
+                  }
+                  @if (invoiceDraft().clientCountry) {
+                    <span> · {{ invoiceDraft().clientCountry }}</span>
+                  }
+                </p>
+                @if (invoiceDraft().clientTaxId) {
+                  <p>Matricule fiscal : {{ invoiceDraft().clientTaxId }}</p>
+                }
+              </section>
+
+              <table class="invoice-items">
+                <thead>
+                  <tr>
+                    <th>Code</th>
+                    <th>Désignation</th>
+                    <th>Qté</th>
+                    <th>Unité</th>
+                    <th>P.U. H.T</th>
+                    <th>TVA %</th>
+                    <th>P.U. TTC</th>
+                    <th>Rem. %</th>
+                    <th>Net H.T</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (item of invoiceDraft().items; track item.vehicleId; let index = $index) {
+                    <tr>
+                      <td>{{ item.itemCode || '—' }}</td>
+                      <td>{{ item.itemDescription || '—' }}</td>
+                      <td>{{ item.quantity || '0' }}</td>
+                      <td>{{ item.unit || '—' }}</td>
+                      <td>{{ formatAmount(invoiceTotals().lines[index].unitPrice) }}</td>
+                      <td>{{ item.vatRate || '0' }}</td>
+                      <td>{{ formatAmount(invoiceTotals().lines[index].unitPriceWithTax) }}</td>
+                      <td>{{ item.discountRate || '0' }}</td>
+                      <td>{{ formatAmount(invoiceTotals().lines[index].netBeforeTax) }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+
+              <table class="invoice-delivery-table">
+                <thead>
+                  <tr>
+                    <th>Véhicule</th>
+                    <th>Chauffeur</th>
+                    <th>Livré le</th>
+                    <th>Réglé le</th>
+                    <th>Chèque</th>
+                    <th>Banque</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (item of invoiceDraft().items; track item.vehicleId) {
+                    <tr>
+                      <td>{{ item.itemCode || '—' }}</td>
+                      <td>{{ item.deliveryDriver || '—' }}</td>
+                      <td>{{ formatDate(item.deliveredOn) }}</td>
+                      <td>{{ formatDate(item.paidOn) }}</td>
+                      <td>{{ item.checkNumber || '—' }}</td>
+                      <td>{{ item.bankName || '—' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+
+              <div class="invoice-summary-row">
+                <section class="invoice-tax-summary">
+                  <h3>Récapitulatif des taxes</h3>
+                  @for (tax of invoiceTotals().taxBreakdown; track tax.rate) {
+                    <div>
+                      <span>Base H.T · TVA {{ tax.rate }} %</span
+                      ><strong>{{ formatAmount(tax.base) }}</strong>
+                    </div>
+                    <div>
+                      <span>Montant TVA · {{ tax.rate }} %</span
+                      ><strong>{{ formatAmount(tax.tax) }}</strong>
+                    </div>
+                  }
+                  <div>
+                    <span>Remise articles</span
+                    ><strong>{{ formatAmount(invoiceTotals().discount) }}</strong>
+                  </div>
+                </section>
+                <section class="invoice-totals">
+                  <div>
+                    <span>Total H.T net</span
+                    ><strong>{{ formatAmount(invoiceTotals().netBeforeTax) }}</strong>
+                  </div>
+                  <div>
+                    <span>Total TVA</span><strong>{{ formatAmount(invoiceTotals().tax) }}</strong>
+                  </div>
+                  <div>
+                    <span>Timbre fiscal</span
+                    ><strong>{{ formatAmount(invoiceTotals().fiscalStamp) }}</strong>
+                  </div>
+                  <div class="invoice-grand-total">
+                    <span>Net à payer</span
+                    ><strong>{{ formatAmount(invoiceTotals().totalDue) }}</strong>
+                  </div>
+                </section>
+              </div>
+
+              <section class="invoice-amount-words">
+                <span>Arrêtée la présente facture à la somme de</span>
+                <strong>{{ invoiceDraft().amountInWords || '—' }}</strong>
+              </section>
+
+              @if (invoiceDraft().notes) {
+                <section class="invoice-notes">
+                  <strong>Notes</strong>
+                  <p>{{ invoiceDraft().notes }}</p>
+                </section>
+              }
+
+              <footer class="invoice-signatures">
+                <div><span>Notes</span></div>
+                <div><span>Signature client</span></div>
+                <div><span>Signature &amp; cachet</span></div>
+              </footer>
+              <div class="invoice-page-number">
+                STE FRERES DIMASSI DE CONSTRUCTION METALLIQUE · FACTURE &amp; BON DE LIVRAISON ·
+                1 / 1
+              </div>
+            </article>
+          </section>
+        }
+      </dialog>
+    }
+  }
+</main>

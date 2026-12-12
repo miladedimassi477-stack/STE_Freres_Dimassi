@@ -1,0 +1,6 @@
+.git
+.angular
+.tsupgrader
+coverage
+dist
+node_modules

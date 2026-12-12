@@ -1,0 +1,359 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { vi } from 'vitest';
+import {
+  CarrierDevis,
+  GeneralDevis,
+  PlateauCarrier,
+  PlateauDashboard,
+  PlateauSpecialApi,
+} from './plateau-special-api.service';
+import { PlateauSpecial } from './plateau-special';
+
+describe('PlateauSpecial', () => {
+  let fixture: ComponentFixture<PlateauSpecial>;
+  let api: ReturnType<typeof createApiMock>;
+  let carrierDialog: HTMLDialogElement;
+  let deliveryDialog: HTMLDialogElement;
+  let paymentDialog: HTMLDialogElement;
+  let devisDialog: HTMLDialogElement;
+  let carrierDevisDialog: HTMLDialogElement;
+
+  beforeEach(async () => {
+    api = createApiMock();
+    await TestBed.configureTestingModule({
+      imports: [PlateauSpecial],
+      providers: [{ provide: PlateauSpecialApi, useValue: api }],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(PlateauSpecial);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    carrierDialog = dialogWithMockedControls('carrier-dialog');
+    deliveryDialog = dialogWithMockedControls('delivery-dialog');
+    paymentDialog = dialogWithMockedControls('payment-dialog');
+    devisDialog = dialogWithMockedControls('devis-dialog');
+    carrierDevisDialog = dialogWithMockedControls('carrier-devis-dialog');
+  });
+
+  it('loads persisted dossier data and filters the list by status', async () => {
+    const element = fixture.nativeElement as HTMLElement;
+    api.getDashboard.mockResolvedValue(
+      dashboardWith([
+        carrier({ id: 1, reference: 'PS-2026-014', status: 'IN_PROGRESS' }),
+        carrier({ id: 2, reference: 'PS-2026-015', status: 'DELIVERED' }),
+      ]),
+    );
+
+    element.querySelector<HTMLButtonElement>('.plateau-table-footer button')!.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(api.getDashboard).toHaveBeenCalledTimes(2);
+    expect(element.textContent).toContain('PS-2026-014');
+    expect(element.textContent).toContain('PS-2026-015');
+
+    element.querySelectorAll<HTMLButtonElement>('.plateau-filter-chip')[2].click();
+    fixture.detectChanges();
+    expect(element.textContent).toContain('PS-2026-015');
+    expect(element.textContent).not.toContain('PS-2026-014');
+  });
+
+  it('creates a carrier dossier using the filled form and refreshes the dashboard', async () => {
+    const element = fixture.nativeElement as HTMLElement;
+    element.querySelector<HTMLButtonElement>('[aria-controls="carrier-dialog"]')!.click();
+    setField(carrierDialog, 'carrierClient', 'Entreprise Ben Salem');
+    setField(carrierDialog, 'carrierWidth', '2.5');
+    setField(carrierDialog, 'carrierHeight', '3.8');
+    setField(carrierDialog, 'carrierPrice', '18500');
+    setField(carrierDialog, 'carrierDescription', 'Plateau extensible');
+    fixture.detectChanges();
+
+    carrierDialog.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(api.createCarrier).toHaveBeenCalledWith(
+      expect.objectContaining({
+        reference: null,
+        clientName: 'Entreprise Ben Salem',
+        widthMeters: 2.5,
+        heightMeters: 3.8,
+        amountDue: 18500,
+        description: 'Plateau extensible',
+      }),
+    );
+    expect(api.getDashboard).toHaveBeenCalledTimes(2);
+    expect(carrierDialog.close).toHaveBeenCalledOnce();
+    expect(fixture.nativeElement.textContent).toContain('a été enregistré');
+    expect(fixture.nativeElement.textContent).toContain('PS-2026-001');
+  });
+
+  it('records a full payment then loads the paid carrier devis', async () => {
+    const deliveredCarrier = carrier({ id: 7, status: 'DELIVERED', amountDue: 12800 });
+    const paidCarrier = carrier({
+      ...deliveredCarrier,
+      status: 'PAID',
+      paidOn: '2026-12-10',
+      paymentMethod: 'BANK_TRANSFER',
+      invoiceNumber: 'DEV-PS-2026-007',
+    });
+    api.getDashboard.mockResolvedValue(dashboardWith([deliveredCarrier]));
+    api.recordPayment.mockResolvedValue(paidCarrier);
+    const print = vi.spyOn(window, 'print').mockImplementation(() => undefined);
+    const element = fixture.nativeElement as HTMLElement;
+    element.querySelector<HTMLButtonElement>('.plateau-table-footer button')!.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    element.querySelector<HTMLButtonElement>('.plateau-row-pay')!.click();
+    expect(paymentDialog.showModal).toHaveBeenCalledOnce();
+    fixture.detectChanges();
+    paymentDialog.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(api.recordPayment).toHaveBeenCalledWith(
+      7,
+      expect.objectContaining({
+        amount: 12800,
+        method: 'CASH',
+      }),
+    );
+    expect(api.getCarrierDevis).toHaveBeenCalledWith(7);
+    expect(carrierDevisDialog.showModal).toHaveBeenCalledOnce();
+    expect(carrierDevisDialog.textContent).toContain('DEVIS ACQUITTÉ');
+    expect(carrierDevisDialog.querySelector('[name="carrierSellerAddress"]')).not.toBeNull();
+    expect(carrierDevisDialog.querySelector('[name="carrierClientTaxId"]')).not.toBeNull();
+    expect(carrierDevisDialog.querySelector('[name="carrierFodecRate"]')).not.toBeNull();
+    expect(carrierDevisDialog.querySelector('[name="carrierVatRate"]')).not.toBeNull();
+    expect(carrierDevisDialog.querySelector('[name="carrierNotes"]')).not.toBeNull();
+    expect(
+      carrierDevisDialog.querySelector<HTMLInputElement>('[name="carrierItemUnitPrice"]')?.value,
+    ).toBe('18500');
+
+    setField(carrierDevisDialog, 'carrierItemUnitPrice', '1000');
+    setField(carrierDevisDialog, 'carrierClientTaxId', '12345678');
+    setField(carrierDevisDialog, 'carrierNotes', 'Garantie un an');
+    fixture.detectChanges();
+    expect(
+      carrierDevisDialog.querySelector<HTMLInputElement>('[name="carrierTotalVat"]')?.value,
+    ).toBe(
+      new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(
+        191.9,
+      ),
+    );
+    expect(
+      carrierDevisDialog.querySelector<HTMLInputElement>('[name="carrierTotalIncludingTax"]')?.value,
+    ).toBe(
+      new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(
+        1201.9,
+      ),
+    );
+    carrierDevisDialog.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+    await fixture.whenStable();
+
+    expect(print).toHaveBeenCalledOnce();
+    expect(document.body.classList.contains('plateau-devis-print-mode')).toBe(true);
+    window.dispatchEvent(new Event('afterprint'));
+    expect(document.body.classList.contains('plateau-devis-print-mode')).toBe(false);
+    print.mockRestore();
+  });
+
+  it('persists a general devis with server totals before printing', async () => {
+    const element = fixture.nativeElement as HTMLElement;
+    const print = vi.spyOn(window, 'print').mockImplementation(() => undefined);
+    element.querySelector<HTMLButtonElement>('[aria-controls="devis-dialog"]')!.click();
+    setField(devisDialog, 'devisClientName', 'Client Test');
+    setField(devisDialog, 'itemDescription', 'Fabrication métallique');
+    setField(devisDialog, 'itemUnitPrice', '1000');
+    fixture.detectChanges();
+
+    devisDialog.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+    await fixture.whenStable();
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    fixture.detectChanges();
+
+    expect(api.createGeneralDevis).toHaveBeenCalledWith(
+      expect.objectContaining({
+        clientName: 'Client Test',
+        itemDescription: 'Fabrication métallique',
+        unitPrice: 1000,
+        devisDate: expect.any(String),
+      }),
+    );
+    expect(print).toHaveBeenCalledOnce();
+    expect(document.body.classList.contains('plateau-devis-print-mode')).toBe(true);
+
+    window.dispatchEvent(new Event('afterprint'));
+    expect(document.body.classList.contains('plateau-devis-print-mode')).toBe(false);
+    print.mockRestore();
+  });
+
+  it('opens the carrier form with dimensions and requirements fields', () => {
+    const element = fixture.nativeElement as HTMLElement;
+
+    element.querySelector<HTMLButtonElement>('[aria-controls="carrier-dialog"]')!.click();
+
+    expect(carrierDialog.showModal).toHaveBeenCalledOnce();
+    expect(carrierDialog.querySelector('[name="carrierLength"]')).not.toBeNull();
+    expect(carrierDialog.querySelector('[name="carrierWidth"]')).not.toBeNull();
+    expect(carrierDialog.querySelector('[name="carrierHeight"]')).not.toBeNull();
+    expect(carrierDialog.querySelector('[name="carrierDescription"]')).not.toBeNull();
+    expect(
+      carrierDialog.querySelector<HTMLInputElement>('[name="carrierReference"]')?.readOnly,
+    ).toBe(true);
+    expect(carrierDialog.querySelector('[name="carrierType"]')).toBeNull();
+    expect(carrierDialog.querySelector('[name="carrierAddress"]')).toBeNull();
+  });
+
+  it('opens the general devis with a default date and calculated totals', () => {
+    const element = fixture.nativeElement as HTMLElement;
+
+    element.querySelector<HTMLButtonElement>('[aria-controls="devis-dialog"]')!.click();
+
+    expect(devisDialog.showModal).toHaveBeenCalledOnce();
+    expect(devisDialog.querySelector('[name="devisNumber"]')).not.toBeNull();
+    expect(devisDialog.querySelector('[name="devisClientName"]')).not.toBeNull();
+    expect(devisDialog.querySelector('[name="itemDescription"]')).not.toBeNull();
+    expect(devisDialog.querySelector('[name="fodecRate"]')).not.toBeNull();
+    expect(devisDialog.querySelector('[name="vatRate"]')).not.toBeNull();
+    expect(devisDialog.querySelector('[name="totalIncludingTax"]')).not.toBeNull();
+    expect(devisDialog.querySelector('[name="amountInWords"]')).not.toBeNull();
+
+    const today = new Date();
+    const expectedDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    expect(devisDialog.querySelector<HTMLInputElement>('[name="devisDate"]')?.value).toBe(
+      expectedDate,
+    );
+    expect(devisDialog.querySelector<HTMLInputElement>('[name="totalIncludingTax"]')?.value).toBe(
+      '0,000',
+    );
+  });
+
+  it('closes the carrier dialog from its close control', () => {
+    const element = fixture.nativeElement as HTMLElement;
+    element.querySelector<HTMLButtonElement>('[aria-controls="carrier-dialog"]')!.click();
+    fixture.detectChanges();
+
+    carrierDialog.querySelector<HTMLButtonElement>('[aria-label="Fermer le formulaire"]')!.click();
+
+    expect(carrierDialog.close).toHaveBeenCalledOnce();
+  });
+});
+
+function createApiMock() {
+  return {
+    getDashboard: vi.fn<PlateauSpecialApi['getDashboard']>().mockResolvedValue(dashboardWith([])),
+    createCarrier: vi.fn<PlateauSpecialApi['createCarrier']>().mockResolvedValue(carrier()),
+    recordDelivery: vi.fn<PlateauSpecialApi['recordDelivery']>().mockResolvedValue(carrier()),
+    recordPayment: vi.fn<PlateauSpecialApi['recordPayment']>().mockResolvedValue(carrier()),
+    getCarrierDevis: vi
+      .fn<PlateauSpecialApi['getCarrierDevis']>()
+      .mockResolvedValue(carrierDevis()),
+    createGeneralDevis: vi
+      .fn<PlateauSpecialApi['createGeneralDevis']>()
+      .mockResolvedValue(generalDevis()),
+  };
+}
+
+function dashboardWith(carriers: PlateauCarrier[]): PlateauDashboard {
+  return {
+    summary: {
+      totalCount: carriers.length,
+      inProgressCount: carriers.filter((item) => item.status === 'IN_PROGRESS').length,
+      deliveredUnpaidCount: carriers.filter((item) => item.status === 'DELIVERED').length,
+      deliveredUnpaidAmount: carriers
+        .filter((item) => item.status === 'DELIVERED')
+        .reduce((sum, item) => sum + item.amountDue, 0),
+      paidCount: carriers.filter((item) => item.status === 'PAID').length,
+    },
+    carriers,
+  };
+}
+
+function carrier(overrides: Partial<PlateauCarrier> = {}): PlateauCarrier {
+  return {
+    id: 1,
+    reference: 'PS-2026-001',
+    clientName: 'Client Test',
+    clientPhone: null,
+    destination: 'Moknine',
+    lengthMeters: 12,
+    widthMeters: 2.5,
+    heightMeters: 3.8,
+    amountDue: 18500,
+    desiredDeliveryOn: null,
+    description: 'Plateau spécial',
+    status: 'IN_PROGRESS',
+    createdOn: '2026-12-10',
+    deliveredOn: null,
+    paidOn: null,
+    paymentMethod: null,
+    paymentReference: null,
+    invoiceNumber: null,
+    ...overrides,
+  };
+}
+
+function carrierDevis(): CarrierDevis {
+  return {
+    companyName: 'STE FRERES DIMASSI DE CONSTRUCTION METALLIQUE',
+    documentTitle: 'DEVIS ACQUITTÉ',
+    invoiceNumber: 'DEV-PS-2026-001',
+    reference: 'PS-2026-001',
+    clientName: 'Client Test',
+    clientPhone: null,
+    destination: 'Moknine',
+    lengthMeters: 12,
+    widthMeters: 2.5,
+    heightMeters: 3.8,
+    description: 'Plateau spécial',
+    amount: 18500,
+    deliveredOn: '2026-12-09',
+    paidOn: '2026-12-10',
+    paymentMethod: 'CASH',
+    paymentReference: null,
+  };
+}
+
+function generalDevis(): GeneralDevis {
+  return {
+    id: 1,
+    devisNumber: 'DEV-2026-000001',
+    devisDate: '2026-12-10',
+    sellerAddress: 'Moknine',
+    sellerTaxId: null,
+    sellerRib: null,
+    clientName: 'Client Test',
+    clientTaxId: null,
+    clientAddress: null,
+    itemReference: null,
+    itemDescription: 'Fabrication métallique',
+    quantity: 1,
+    unitPrice: 1000,
+    fodecRate: 1,
+    vatRate: 19,
+    totalHt: 1000,
+    totalFodec: 10,
+    totalHtva: 1010,
+    totalVat: 191.9,
+    totalTtc: 1201.9,
+    amountInWords: null,
+    notes: null,
+  };
+}
+
+function setField(dialog: HTMLDialogElement, name: string, value: string): void {
+  const field = dialog.querySelector<HTMLInputElement | HTMLTextAreaElement>(`[name="${name}"]`)!;
+  field.value = value;
+  field.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+function dialogWithMockedControls(id: string): HTMLDialogElement {
+  const dialog = document.querySelector<HTMLDialogElement>(`#${id}`)!;
+  dialog.showModal = vi.fn(() => dialog.setAttribute('open', ''));
+  dialog.close = vi.fn(() => dialog.removeAttribute('open'));
+  return dialog;
+}

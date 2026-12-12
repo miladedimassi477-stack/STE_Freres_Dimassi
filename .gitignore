@@ -1,0 +1,17 @@
+.env
+
+# Java / Maven build output
+**/target/
+
+# JavaScript dependencies and generated output
+**/node_modules/
+**/dist/
+**/.angular/
+**/coverage/
+**/.dist/
+**/.tsupgrader/
+
+# Local and operating-system artifacts
+*.log
+.DS_Store
+Thumbs.db

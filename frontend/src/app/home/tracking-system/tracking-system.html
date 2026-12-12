@@ -1,0 +1,323 @@
+<main class="tracking-page" aria-labelledby="tracking-title">
+  <header class="tracking-hero">
+    <div class="tracking-hero-copy">
+      <p class="tracking-eyebrow"><span aria-hidden="true"></span> SUIVI PARTAGÉ · ENTREPRISE</p>
+      <h1 id="tracking-title">Suivi des dépenses</h1>
+      <p>
+        Retrouvez les achats de l’entreprise, leur description, leur montant et le membre qui
+        les a enregistrés.
+      </p>
+    </div>
+    <div class="tracking-hero-mark" aria-hidden="true">
+      <svg viewBox="0 0 64 64" fill="none">
+        <rect x="11" y="17" width="42" height="34" rx="8"></rect>
+        <path d="M17 17v-3a4 4 0 0 1 4-4h22a4 4 0 0 1 4 4v3M11 27h42"></path>
+        <path d="M39 37h14v9H39a4.5 4.5 0 0 1 0-9Z"></path>
+        <circle cx="41" cy="41.5" r="1"></circle>
+      </svg>
+      <span class="tracking-orbit tracking-orbit-one"></span>
+      <span class="tracking-orbit tracking-orbit-two"></span>
+    </div>
+    <span class="tracking-shared-badge"><span aria-hidden="true"></span> ESPACE COMMUN</span>
+  </header>
+
+  <section class="tracking-section-heading" aria-labelledby="tracking-summary-title">
+    <div>
+      <p class="tracking-kicker">VUE MENSUELLE</p>
+      <h2 id="tracking-summary-title">Résumé des dépenses</h2>
+      <p>Les achats sont comptabilisés dès leur enregistrement.</p>
+    </div>
+    <div class="tracking-toolbar">
+      <label class="tracking-month-picker">
+        <span>Mois</span>
+        <input
+          type="month"
+          [value]="selectedMonth()"
+          [max]="maxMonth"
+          (change)="changeMonth($event)"
+        />
+      </label>
+      <button class="tracking-add-button" type="button" (click)="openBuyForm()">
+        <span aria-hidden="true">＋</span>
+        Ajouter un achat
+      </button>
+    </div>
+  </section>
+
+  @if (loadError()) {
+    <div class="tracking-message tracking-message-error" role="alert">
+      <span>{{ loadError() }}</span>
+      <button type="button" (click)="loadMonth()">Réessayer</button>
+    </div>
+  }
+  @if (feedback()) {
+    <p class="tracking-message tracking-message-success" role="status">{{ feedback() }}</p>
+  }
+
+  @if (formOpen()) {
+    <form
+      class="tracking-buy-form money-movement-form money-movement-form-expense"
+      (submit)="saveBuy($event)"
+    >
+      <header>
+        <div>
+          <p class="tracking-kicker">SAISIE RAPIDE</p>
+          <h3>Ajouter un achat</h3>
+        </div>
+        <button
+          class="finance-close-button"
+          type="button"
+          aria-label="Fermer le formulaire"
+          (click)="closeBuyForm()"
+        >
+          ×
+        </button>
+      </header>
+      <div class="tracking-buy-fields money-movement-fields">
+        <label>
+          <span>Catégorie</span>
+          <input
+            type="text"
+            maxlength="50"
+            required
+            [value]="draft().category"
+            (input)="updateDraft('category', $event)"
+            placeholder="Ex. fournitures du garage"
+          />
+        </label>
+        <label>
+          <span>Montant</span>
+          <input
+            type="number"
+            min="0.001"
+            step="0.001"
+            required
+            [value]="draft().amount"
+            (input)="updateDraft('amount', $event)"
+          />
+        </label>
+        <label>
+          <span>Date de l’achat</span>
+          <input
+            type="date"
+            required
+            [min]="selectedMonthStart()"
+            [max]="selectedMonthDateLimit()"
+            [value]="draft().occurredOn"
+            (input)="updateDraft('occurredOn', $event)"
+          />
+        </label>
+        <label class="tracking-buy-description money-movement-description">
+          <span>Article acheté / description</span>
+          <input
+            type="text"
+            maxlength="160"
+            required
+            [value]="draft().description"
+            (input)="updateDraft('description', $event)"
+            placeholder="Ex. pièces, fournitures, matériel…"
+          />
+        </label>
+      </div>
+      @if (formError()) {
+        <p class="finance-form-error" role="alert">{{ formError() }}</p>
+      }
+      <footer>
+        <span>L’achat sera comptabilisé immédiatement. La devise n’est pas configurée.</span>
+        <div>
+          <button class="finance-cancel-button" type="button" (click)="closeBuyForm()">
+            Annuler
+          </button>
+          <button class="finance-save-button" type="submit" [disabled]="submitting()">
+            {{ submitting() ? 'Enregistrement…' : 'Enregistrer l’achat' }}
+          </button>
+        </div>
+      </footer>
+    </form>
+  }
+
+  <section class="tracking-metrics" aria-label="Indicateurs mensuels des dépenses">
+    <article class="tracking-metric tracking-metric-spent">
+      <span class="tracking-metric-icon" aria-hidden="true">↘</span>
+      <div>
+        <span>Total des achats</span>
+        <strong>{{ loading() ? '…' : formatAmount(totalSpent()) }}</strong>
+        <small>{{ monthLabel() }}</small>
+      </div>
+    </article>
+    <article class="tracking-metric tracking-metric-receipts">
+      <span class="tracking-metric-icon" aria-hidden="true">▤</span>
+      <div>
+        <span>Achats enregistrés</span>
+        <strong>{{ loading() ? '…' : expenses().length }}</strong>
+        <small>Articles et dépenses documentés</small>
+      </div>
+    </article>
+    <article class="tracking-metric tracking-metric-members">
+      <span class="tracking-metric-icon" aria-hidden="true">◎</span>
+      <div>
+        <span>Membres contributeurs</span>
+        <strong>{{ loading() ? '…' : contributorCount() }}</strong>
+        <small>Participants au suivi partagé</small>
+      </div>
+    </article>
+    <article class="tracking-metric tracking-metric-average">
+      <span class="tracking-metric-icon" aria-hidden="true">◷</span>
+      <div>
+        <span>Moyenne par achat</span>
+        <strong>{{ loading() ? '…' : formatAmount(averagePerBuy()) }}</strong>
+        <small>Calculée sur le mois</small>
+      </div>
+    </article>
+  </section>
+
+  <section class="tracking-insights" aria-label="Répartition des dépenses">
+    <article class="tracking-panel tracking-member-panel">
+      <header class="tracking-panel-heading">
+        <span class="tracking-panel-icon tracking-member-icon" aria-hidden="true">◎</span>
+        <div>
+          <p class="tracking-kicker">QUI A DÉPENSÉ ?</p>
+          <h3>Dépenses par membre</h3>
+        </div>
+        <span class="tracking-panel-label">PARTAGÉ</span>
+      </header>
+      @if (loading()) {
+        <p class="tracking-state" role="status">Chargement des dépenses…</p>
+      } @else if (memberBreakdown().length) {
+        <div class="tracking-breakdown-list">
+          @for (member of memberBreakdown(); track member.name) {
+            <div class="tracking-breakdown-row">
+              <span class="tracking-member-avatar" aria-hidden="true">
+                {{ member.name.charAt(0).toUpperCase() }}
+              </span>
+              <div class="tracking-breakdown-copy">
+                <div><strong>{{ member.name }}</strong><small>{{ member.count }} achat(s)</small></div>
+                <span class="tracking-breakdown-bar" aria-hidden="true">
+                  <i [style.width.%]="member.width"></i>
+                </span>
+              </div>
+              <strong class="tracking-breakdown-amount">{{ formatAmount(member.amount) }}</strong>
+            </div>
+          }
+        </div>
+      } @else {
+        <div class="tracking-empty-chart">
+          <span class="tracking-empty-symbol" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="none">
+              <circle cx="12" cy="10" r="4"></circle>
+              <path d="M4 26v-2a8 8 0 0 1 16 0v2H4Zm17-14a4 4 0 1 0-2-7.5M23 18a6 6 0 0 1 5 6v2h-5"></path>
+            </svg>
+          </span>
+          <strong>Les totaux de chaque membre apparaîtront ici</strong>
+          <span>Le détail partagé aide à comprendre qui a acheté quoi.</span>
+        </div>
+      }
+    </article>
+
+    <article class="tracking-panel tracking-detail-panel">
+      <header class="tracking-panel-heading">
+        <span class="tracking-panel-icon tracking-detail-icon" aria-hidden="true">⌕</span>
+        <div>
+          <p class="tracking-kicker">DÉTAIL DES ACHATS</p>
+          <h3>Ce que l’entreprise achète</h3>
+        </div>
+        <span class="tracking-panel-label">DESCRIPTIONS</span>
+      </header>
+      @if (loading()) {
+        <p class="tracking-state" role="status">Chargement des dépenses…</p>
+      } @else if (categoryBreakdown().length) {
+        <div class="tracking-breakdown-list">
+          @for (category of categoryBreakdown(); track category.name) {
+            <div class="tracking-breakdown-row tracking-category-row">
+              <span class="tracking-category-marker" aria-hidden="true"></span>
+              <div class="tracking-breakdown-copy">
+                <div><strong>{{ category.name }}</strong><small>{{ category.count }} achat(s)</small></div>
+                <span class="tracking-breakdown-bar" aria-hidden="true">
+                  <i [style.width.%]="category.width"></i>
+                </span>
+              </div>
+              <strong class="tracking-breakdown-amount">{{ formatAmount(category.amount) }}</strong>
+            </div>
+          }
+        </div>
+      } @else {
+        <div class="tracking-detail-empty">
+          <span class="tracking-detail-line" aria-hidden="true"></span>
+          <span class="tracking-detail-line tracking-detail-line-short" aria-hidden="true"></span>
+          <p>Les descriptions des articles permettront de retrouver facilement chaque dépense.</p>
+        </div>
+      }
+    </article>
+  </section>
+
+  <section class="tracking-panel tracking-ledger" aria-labelledby="tracking-ledger-title">
+    <header class="tracking-ledger-heading">
+      <div>
+        <p class="tracking-kicker">HISTORIQUE COMMUN</p>
+        <h3 id="tracking-ledger-title">Achats enregistrés</h3>
+        <p>Chaque ligne indique la date, le membre, l’article et le montant.</p>
+      </div>
+      <span class="tracking-period-chip"><span aria-hidden="true"></span> {{ monthLabel() }}</span>
+    </header>
+
+    <div class="tracking-table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Date</th>
+            <th scope="col">Membre</th>
+            <th scope="col">Article / description</th>
+            <th scope="col">Montant</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (loading()) {
+            <tr><td class="tracking-table-state" colspan="4" role="status">Chargement de l’historique…</td></tr>
+          } @else if (expenses().length) {
+            @for (movement of expenses(); track movement.id) {
+              <tr class="tracking-purchase-row">
+                <td><time [attr.datetime]="movement.occurredOn">{{ formatDate(movement.occurredOn) }}</time></td>
+                <td><span class="tracking-author">{{ movement.createdBy }}</span></td>
+                <td>
+                  <strong class="tracking-purchase-description">{{ movement.description || movement.category }}</strong>
+                  <small class="tracking-purchase-category">{{ movement.category }}</small>
+                </td>
+                <td><strong class="tracking-purchase-amount">{{ formatAmount(movement.amount) }}</strong></td>
+              </tr>
+            }
+          } @else {
+            <tr>
+              <td colspan="4">
+                <div class="tracking-empty-ledger">
+                  <span class="tracking-empty-ledger-icon" aria-hidden="true">↗</span>
+                  <strong>Aucun achat à afficher pour le moment</strong>
+                  <span>Ajoutez un achat pour le partager avec les autres membres.</span>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer class="tracking-footnote">
+    <span class="tracking-footnote-check" aria-hidden="true">✓</span>
+    <p>
+      Le suivi est conçu pour être partagé : chaque dépense doit rester identifiable par son auteur
+      et par l’article acheté.
+    </p>
+  </footer>
+
+  @if (!formOpen()) {
+    <button
+      class="tracking-floating-add"
+      type="button"
+      aria-label="Ajouter rapidement un achat"
+      (click)="openBuyForm()"
+    >
+      <span aria-hidden="true">＋</span>
+      <span>Ajouter un achat</span>
+    </button>
+  }
+</main>

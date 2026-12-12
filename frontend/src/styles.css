@@ -1,0 +1,323 @@
+@import './app/login/login.css';
+@import './app/home/home.css';
+@import './app/home/hrms/hrms.css';
+@import './app/home/plateau-special/plateau-special.css';
+
+:root {
+  color-scheme: light;
+  --page-bg: #f0efea;
+  --surface: #f8f7f2;
+  --surface-raised: #fcfbf7;
+  --surface-soft: #eeece5;
+  --border: #e0ddd5;
+  --text: #39434a;
+  --text-strong: #263744;
+  --text-muted: #707a7d;
+  --text-subtle: #89918e;
+  --accent: #90794f;
+  --accent-soft: #b6a273;
+  --accent-action: #687f7d;
+  --accent-action-hover: #58716f;
+  --success: #6d9479;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  min-height: 100%;
+  margin: 0;
+}
+
+body {
+  color: var(--text);
+  font-family:
+    Inter,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+.workspace-main .hrms-heading.subsystem-hero,
+.workspace-main .isuzu-hero.subsystem-hero,
+.workspace-main .plateau-hero.subsystem-hero {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  min-width: 0;
+  min-height: 154px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  overflow: hidden;
+  padding: clamp(22px, 3vw, 34px);
+  border: 1px solid rgb(48 64 61 / 9%);
+  border-radius: 17px;
+  color: #35444a;
+  background:
+    radial-gradient(ellipse at 88% 0, rgb(164 148 111 / 10%), transparent 34%),
+    linear-gradient(125deg, #fbfaf7 0%, #f6f5ef 68%, #f0f3ef 100%);
+  box-shadow: 0 10px 26px rgb(34 54 56 / 7%);
+  animation: subsystem-hero-enter 480ms ease-out both;
+}
+
+.workspace-main .subsystem-hero::before,
+.workspace-main .subsystem-hero::after {
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+  content: '';
+}
+
+.workspace-main .subsystem-hero::before {
+  inset: 0;
+  background: linear-gradient(108deg, rgb(255 255 255 / 48%), transparent 50%);
+}
+
+.workspace-main .subsystem-hero::after {
+  top: -145px;
+  right: 15%;
+  width: 240px;
+  height: 240px;
+  border: 1px solid rgb(144 129 96 / 12%);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 20px rgb(144 129 96 / 3%),
+    0 0 0 42px rgb(144 129 96 / 2%);
+  animation: subsystem-hero-orbit 24s ease-in-out infinite alternate;
+}
+
+.workspace-main .subsystem-hero-copy,
+.workspace-main .subsystem-hero-actions,
+.workspace-main .subsystem-hero-control {
+  position: relative;
+  z-index: 1;
+}
+
+.workspace-main .subsystem-hero-copy {
+  max-width: 740px;
+}
+
+.workspace-main .subsystem-hero .hrms-eyebrow,
+.workspace-main .subsystem-hero .isuzu-eyebrow,
+.workspace-main .subsystem-hero .plateau-eyebrow {
+  margin-bottom: 8px;
+  color: #97835a;
+  font-size: 9px;
+  letter-spacing: 0.14em;
+}
+
+.workspace-main .subsystem-hero .subsystem-hero-copy h1,
+.workspace-main .subsystem-hero .subsystem-hero-copy h2 {
+  margin: 0;
+  color: #2f4148;
+  font:
+    500 clamp(27px, 3.5vw, 37px) / 1.12 Georgia,
+    'Times New Roman',
+    serif;
+  letter-spacing: -0.025em;
+}
+
+.workspace-main .subsystem-hero .subsystem-hero-copy > p:last-child {
+  max-width: 620px;
+  margin: 8px 0 0;
+  color: #687571;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.workspace-main .subsystem-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 9px;
+}
+
+.workspace-main .subsystem-hero-actions .hrms-button,
+.workspace-main .subsystem-hero-actions .plateau-button {
+  min-height: 40px;
+  border-radius: 9px;
+  transition:
+    transform 180ms ease,
+    box-shadow 180ms ease,
+    background-color 180ms ease,
+    border-color 180ms ease;
+}
+
+.workspace-main .subsystem-hero-actions .hrms-button-primary,
+.workspace-main .subsystem-hero-actions .plateau-button-light {
+  border-color: #e5dcc7;
+  color: #4a514b;
+  background: #eee8da;
+  box-shadow: 0 3px 9px rgb(52 49 40 / 8%);
+}
+
+.workspace-main .subsystem-hero-actions .hrms-button-secondary,
+.workspace-main .subsystem-hero-actions .plateau-button-outline {
+  border-color: #d7ddd8;
+  color: #53615c;
+  background: rgb(255 255 255 / 58%);
+}
+
+.workspace-main .hrms-heading.subsystem-hero .subsystem-hero-actions .hrms-button-primary,
+.workspace-main .plateau-hero.subsystem-hero .subsystem-hero-actions .plateau-button-light {
+  border-color: #e5dcc7;
+  color: #4a514b;
+  background: #eee8da;
+  box-shadow: 0 3px 9px rgb(52 49 40 / 8%);
+}
+
+.workspace-main .hrms-heading.subsystem-hero .subsystem-hero-actions .hrms-button-secondary,
+.workspace-main .plateau-hero.subsystem-hero .subsystem-hero-actions .plateau-button-outline {
+  border-color: #d7ddd8;
+  color: #53615c;
+  background: rgb(255 255 255 / 58%);
+}
+
+.workspace-main .subsystem-hero-actions .hrms-button:hover,
+.workspace-main .subsystem-hero-actions .plateau-button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 13px rgb(52 49 40 / 11%);
+}
+
+.workspace-main .subsystem-hero-actions .hrms-button-secondary:hover,
+.workspace-main .subsystem-hero-actions .plateau-button-outline:hover {
+  border-color: #c5cec8;
+  background: #fff;
+}
+
+.workspace-main .plateau-hero.subsystem-hero .plateau-eyebrow {
+  color: #97835a;
+}
+
+.workspace-main .subsystem-hero-control {
+  color: #697671;
+}
+
+.workspace-main .isuzu-hero.subsystem-hero .subsystem-hero-control {
+  color: #697671;
+}
+
+.workspace-main .subsystem-hero-control input {
+  min-height: 40px;
+  padding: 7px 10px;
+  border-color: #d3dad5;
+  border-radius: 9px;
+  color: #35464a;
+  background: rgb(255 255 255 / 82%);
+  font: inherit;
+  font-size: 11px;
+  transition:
+    border-color 180ms ease,
+    background-color 180ms ease;
+}
+
+.workspace-main .isuzu-hero.subsystem-hero .subsystem-hero-control input {
+  border-color: #d3dad5;
+  color: #35464a;
+  background: rgb(255 255 255 / 82%);
+}
+
+.workspace-main .isuzu-hero.subsystem-hero .subsystem-hero-control small {
+  color: #7a8580;
+}
+
+.workspace-main .subsystem-hero-control input:focus-visible {
+  border-color: #b6a170;
+  background: #fff;
+  outline: 2px solid rgb(182 161 112 / 24%);
+  outline-offset: 2px;
+}
+
+@keyframes subsystem-hero-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes subsystem-hero-orbit {
+  from {
+    transform: translate3d(0, 0, 0) rotate(-8deg);
+  }
+  to {
+    transform: translate3d(18px, 12px, 0) rotate(8deg);
+  }
+}
+
+@media (max-width: 850px) {
+  .workspace-main .hrms-heading.subsystem-hero,
+  .workspace-main .isuzu-hero.subsystem-hero,
+  .workspace-main .plateau-hero.subsystem-hero {
+    min-height: 0;
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 18px;
+    padding: 23px;
+  }
+
+  .workspace-main .subsystem-hero-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .workspace-main .subsystem-hero-control {
+    width: 100%;
+    max-width: 280px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workspace-main .subsystem-hero,
+  .workspace-main .subsystem-hero::after {
+    animation: none !important;
+  }
+
+  .workspace-main .subsystem-hero-actions *,
+  .workspace-main .subsystem-hero-control input {
+    transition: none !important;
+  }
+}
+@media print {
+  body.print-report-mode * {
+    visibility: hidden !important;
+  }
+
+  body.print-report-mode .print-report-active,
+  body.print-report-mode .print-report-active * {
+    visibility: visible !important;
+  }
+
+  body.print-report-mode .print-report-active {
+    position: absolute !important;
+    inset: 0 auto auto 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 12mm !important;
+    color: #111 !important;
+    background: #fff !important;
+    box-shadow: none !important;
+  }
+
+  body.print-report-mode .print-report-active button,
+  body.print-report-mode .print-report-active input,
+  body.print-report-mode .print-report-active select {
+    display: none !important;
+  }
+}

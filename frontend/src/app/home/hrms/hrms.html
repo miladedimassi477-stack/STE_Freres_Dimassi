@@ -1,0 +1,899 @@
+<main class="hrms-page">
+  <header class="hrms-heading subsystem-hero">
+    <div class="subsystem-hero-copy">
+      <p class="hrms-eyebrow">ESPACE RESSOURCES HUMAINES</p>
+      <h1>Gestion de l’équipe</h1>
+      <p class="hrms-intro">Choisissez une tâche pour commencer.</p>
+    </div>
+    <div class="hrms-heading-actions subsystem-hero-actions">
+      @if (selectedSection() === 'workers') {
+        <button class="hrms-button hrms-button-primary" type="button" (click)="openWorkerForm()">
+          <span aria-hidden="true">+</span> Ajouter un travailleur
+        </button>
+      }
+      @if (selectedSection() === 'payroll' && activeWorkers().length > 0) {
+        <button class="hrms-button hrms-button-secondary" type="button" (click)="exportPayrollCsv()">
+          Exporter CSV
+        </button>
+        <button class="hrms-button hrms-button-secondary" type="button" (click)="printPayroll()">
+          Imprimer la paie
+        </button>
+        <button
+          class="hrms-button hrms-button-secondary"
+          type="button"
+          [disabled]="allWorkersSettled()"
+          (click)="openAdvanceForm()"
+        >
+          + Enregistrer une avance
+        </button>
+      }
+    </div>
+  </header>
+
+  <nav class="hrms-tabs" aria-label="Outils de gestion du personnel">
+    <button
+      class="hrms-tab"
+      type="button"
+      [class.hrms-tab-active]="selectedSection() === 'attendance'"
+      [attr.aria-current]="selectedSection() === 'attendance' ? 'page' : null"
+      (click)="setSection('attendance')"
+    >
+      <span class="tab-number">01</span>
+      <span class="tab-copy"><strong>Présences</strong><small>Noter les journées</small></span>
+    </button>
+    <button
+      class="hrms-tab"
+      type="button"
+      [class.hrms-tab-active]="selectedSection() === 'payroll'"
+      [attr.aria-current]="selectedSection() === 'payroll' ? 'page' : null"
+      (click)="setSection('payroll')"
+    >
+      <span class="tab-number">02</span>
+      <span class="tab-copy"><strong>Paiements</strong><small>Avances et règlements</small></span>
+    </button>
+    <button
+      class="hrms-tab"
+      type="button"
+      [class.hrms-tab-active]="selectedSection() === 'workers'"
+      [attr.aria-current]="selectedSection() === 'workers' ? 'page' : null"
+      (click)="setSection('workers')"
+    >
+      <span class="tab-number">03</span>
+      <span class="tab-copy"
+        ><strong>Travailleurs</strong><small>Créer et gérer les fiches</small></span
+      >
+    </button>
+  </nav>
+
+  @if (pageError()) {
+    <aside class="hrms-error-notice" role="alert">{{ pageError() }}</aside>
+  } @else if (loading()) {
+    <aside class="hrms-loading-notice" role="status">Chargement des données HRMS enregistrées…</aside>
+  }
+
+  @switch (selectedSection()) {
+    @case ('attendance') {
+      <section class="hrms-panel" aria-labelledby="attendance-title">
+        <header class="panel-heading">
+          <div>
+            <p class="hrms-eyebrow">ÉTAPE 1 · SUIVI HEBDOMADAIRE</p>
+            <h2 id="attendance-title">Noter les présences</h2>
+            <p>Pour chaque personne, indiquez la présence du lundi au samedi.</p>
+          </div>
+          <div class="week-picker" aria-label="Choisir la semaine">
+            <button
+              class="week-step"
+              type="button"
+              aria-label="Semaine précédente"
+              (click)="shiftWeek(-1)"
+            >
+              ‹
+            </button>
+            <label>
+              <span>Semaine du</span>
+              <input type="date" [value]="selectedWeek()" (change)="changeWeek($event)" />
+            </label>
+            <button
+              class="week-step"
+              type="button"
+              aria-label="Semaine suivante"
+              (click)="shiftWeek(1)"
+            >
+              ›
+            </button>
+          </div>
+        </header>
+
+        @if (activeWorkers().length > 0) {
+          <div class="attendance-list">
+            @for (worker of activeWorkers(); track worker.id) {
+              <article
+                class="attendance-card"
+                [class.attendance-card-settled]="isWeekSettled(worker.id)"
+              >
+                <header class="attendance-worker">
+                  <span class="worker-avatar" aria-hidden="true">
+                    {{ worker.name.trim().charAt(0).toUpperCase() }}
+                  </span>
+                  <span class="attendance-worker-name">
+                    <strong>{{ worker.name }}</strong>
+                    <small>{{ worker.role }}</small>
+                  </span>
+                  <span class="attendance-progress">{{ getAttendanceStatus(worker) }}</span>
+                </header>
+                <div class="attendance-grid">
+                  @for (day of weekDays(); track day.date; let dayIndex = $index) {
+                    <label class="attendance-day">
+                      <span class="day-name"
+                        >{{ day.label }} <b>{{ day.dayNumber }}</b></span
+                      >
+                      <select
+                        [attr.aria-label]="
+                          day.label + ' ' + day.dayNumber + ', présence de ' + worker.name
+                        "
+                        [value]="getAttendance(worker, dayIndex)"
+                        [disabled]="isWeekSettled(worker.id)"
+                        (change)="setAttendance(worker.id, dayIndex, $event)"
+                      >
+                        <option value="unrecorded">À saisir</option>
+                        <option value="ABSENT">Absent</option>
+                        <option value="HALF_DAY">Demi-journée</option>
+                        <option value="FULL_DAY">Journée complète</option>
+                      </select>
+                    </label>
+                  }
+                </div>
+                <footer class="attendance-card-actions">
+                  <button
+                    class="hrms-button hrms-button-secondary attendance-advance-button"
+                    type="button"
+                    [disabled]="isWeekSettled(worker.id)"
+                    (click)="openAdvanceForm(worker.id)"
+                  >
+                    + Ajouter une avance
+                  </button>
+                </footer>
+                @if (isWeekSettled(worker.id)) {
+                  <p class="locked-note">
+                    Cette semaine est réglée. Les présences sont verrouillées.
+                  </p>
+                }
+              </article>
+            }
+          </div>
+        } @else {
+          <div class="empty-state">
+            <span class="empty-state-icon" aria-hidden="true">01</span>
+            <h3>Ajoutez d’abord les travailleurs</h3>
+            <p>
+              Créez leurs fiches dans l’onglet « Travailleurs », puis revenez noter les présences.
+            </p>
+            <button
+              class="hrms-button hrms-button-primary"
+              type="button"
+              (click)="setSection('workers')"
+            >
+              Aller aux travailleurs
+            </button>
+          </div>
+        }
+      </section>
+    }
+    @case ('workers') {
+      <section class="hrms-panel" aria-labelledby="workers-title">
+        <header class="panel-heading">
+          <div>
+            <p class="hrms-eyebrow">ÉTAPE 3 · FICHES DU PERSONNEL</p>
+            <h2 id="workers-title">Travailleurs</h2>
+            <p>
+              Modifiez les informations, ajustez le salaire ou retirez une personne de l’équipe.
+            </p>
+          </div>
+          <span class="worker-count">{{ activeWorkers().length }} actif(s)</span>
+        </header>
+
+        @if (activeWorkers().length > 0) {
+          <div class="worker-list">
+            @for (worker of activeWorkers(); track worker.id) {
+              <article class="worker-card">
+                <span class="worker-avatar" aria-hidden="true">
+                  {{ worker.name.trim().charAt(0).toUpperCase() }}
+                </span>
+                <div class="worker-identity">
+                  <h3>{{ worker.name }}</h3>
+                  <p>
+                    {{ worker.role }}
+                    @if (worker.phone) {
+                      · {{ worker.phone }}
+                    }
+                  </p>
+                </div>
+                <div class="worker-salary">
+                  <small>SALAIRE HEBDOMADAIRE</small>
+                  <strong>{{ formatAmount(worker.weeklySalary) }}</strong>
+                </div>
+                <div class="worker-actions">
+                  <button class="text-button" type="button" (click)="openWorkerForm(worker)">
+                    Modifier
+                  </button>
+                  <button
+                    class="text-button archive-action"
+                    type="button"
+                    (click)="archiveWorker(worker.id)"
+                  >
+                    Retirer de l’équipe
+                  </button>
+                  <button
+                    class="text-button delete-action"
+                    type="button"
+                    (click)="requestDelete(worker)"
+                  >
+                    Supprimer
+                  </button>
+                </div>
+              </article>
+            }
+          </div>
+        } @else {
+          <div class="empty-state">
+            <span class="empty-state-icon" aria-hidden="true">02</span>
+            <h3>Votre liste de travailleurs est vide</h3>
+            <p>Ajoutez une fiche avec le nom, le métier et le salaire convenu.</p>
+            <button
+              class="hrms-button hrms-button-primary"
+              type="button"
+              (click)="openWorkerForm()"
+            >
+              + Ajouter un travailleur
+            </button>
+          </div>
+        }
+
+        @if (archivedWorkers().length > 0) {
+          <button class="archived-toggle" type="button" (click)="toggleArchived()">
+            {{ archivedVisible() ? 'Masquer' : 'Afficher' }} les personnes retirées
+            <span>({{ archivedWorkers().length }})</span>
+          </button>
+          @if (archivedVisible()) {
+            <div class="archived-list">
+              @for (worker of archivedWorkers(); track worker.id) {
+                <div class="archived-worker">
+                  <span
+                    ><strong>{{ worker.name }}</strong> · {{ worker.role }}</span
+                  >
+                  <button class="text-button" type="button" (click)="restoreWorker(worker.id)">
+                    Remettre dans l’équipe
+                  </button>
+                </div>
+              }
+            </div>
+          }
+        }
+      </section>
+    }
+    @case ('payroll') {
+      <section id="payroll-report-region" class="hrms-panel" aria-labelledby="payroll-title">
+        <header class="panel-heading">
+          <div>
+            <p class="hrms-eyebrow">ÉTAPE 2 · PAIEMENTS HEBDOMADAIRES</p>
+            <h2 id="payroll-title">Préparer et régler la paie</h2>
+            <p>
+              Vérifiez les présences et les avances. Le système calcule le montant restant à
+              remettre.
+            </p>
+          </div>
+          <div class="week-picker" aria-label="Choisir la semaine de paie">
+            <button
+              class="week-step"
+              type="button"
+              aria-label="Semaine précédente"
+              (click)="shiftWeek(-1)"
+            >
+              ‹
+            </button>
+            <label>
+              <span>Semaine du</span>
+              <input type="date" [value]="selectedWeek()" (change)="changeWeek($event)" />
+            </label>
+            <button
+              class="week-step"
+              type="button"
+              aria-label="Semaine suivante"
+              (click)="shiftWeek(1)"
+            >
+              ›
+            </button>
+          </div>
+        </header>
+
+        <div class="payroll-summary">
+          <article class="payroll-summary-card">
+            <span>À remettre cette semaine</span>
+            <strong>{{ formatAmount(pendingPayrollTotal()) }}</strong>
+            <small>Après déduction des avances et du solde reporté</small>
+          </article>
+          <article class="payroll-summary-card">
+            <span>Avances versées cette semaine</span>
+            <strong>{{ formatAmount(weeklyAdvanceTotal()) }}</strong>
+            <small>Argent déjà remis aux travailleurs</small>
+          </article>
+          <article class="payroll-summary-card">
+            <span>Paie déjà réglée</span>
+            <strong>{{ formatAmount(settledPayrollTotal()) }}</strong>
+            <small>Versements confirmés pour cette semaine</small>
+          </article>
+        </div>
+
+        @if (activeWorkers().length > 0) {
+          <div class="payroll-list">
+            @for (worker of activeWorkers(); track worker.id) {
+              <article
+                class="payroll-card"
+                [class.payroll-card-settled]="isWeekSettled(worker.id)"
+              >
+                <header class="payroll-worker-heading">
+                  <span class="worker-avatar" aria-hidden="true">
+                    {{ worker.name.trim().charAt(0).toUpperCase() }}
+                  </span>
+                  <div class="worker-identity">
+                    <h3>{{ worker.name }}</h3>
+                    <p>
+                      {{ worker.role }} · {{ formatDays(getWorkedDays(worker)) }} / 6 jours
+                      équivalents
+                    </p>
+                  </div>
+                  <span
+                    class="payroll-status"
+                    [class.payroll-status-ready]="canClosePayroll(worker)"
+                    [class.payroll-status-done]="isWeekSettled(worker.id)"
+                  >
+                    {{ getPayrollStatus(worker) }}
+                  </span>
+                </header>
+
+                <div class="payroll-breakdown">
+                  <div>
+                    <span>Salaire hebdomadaire</span
+                    ><strong>{{ formatAmount(worker.weeklySalary) }}</strong>
+                  </div>
+                  <div>
+                    <span>Salaire acquis</span
+                    ><strong>{{ formatAmount(getEarnedPay(worker)) }}</strong>
+                  </div>
+                  <div>
+                    <span>{{ isWeekSettled(worker.id) ? 'Solde restant après paiement' : 'Solde total des avances' }}</span
+                    ><strong>{{ formatAmount(getAdvanceBalance(worker)) }}</strong>
+                  </div>
+                  <div>
+                    <span>Déduction choisie</span
+                    ><strong>− {{ formatAmount(getPlannedDeduction(worker)) }}</strong>
+                  </div>
+                  <div class="payroll-due">
+                    <span>{{ isWeekSettled(worker.id) ? 'Montant payé' : 'À remettre maintenant' }}</span
+                    ><strong>{{ formatAmount(getPayAmount(worker)) }}</strong>
+                  </div>
+                  @if (getCarryOut(worker) > 0) {
+                    <div class="carry-forward">
+                      <span>Solde d’avance à reporter</span>
+                      <strong>{{ formatAmount(getCarryOut(worker)) }}</strong>
+                    </div>
+                  }
+                </div>
+
+                <footer class="payroll-card-footer">
+                  <button
+                    class="text-button advance-link"
+                    type="button"
+                    [disabled]="isWeekSettled(worker.id)"
+                    (click)="openAdvanceForm(worker.id)"
+                  >
+                    + Ajouter une avance
+                  </button>
+                  <button
+                    class="hrms-button"
+                    [class.hrms-button-primary]="getPayAmount(worker) > 0"
+                    [class.hrms-button-secondary]="getPayAmount(worker) === 0"
+                    type="button"
+                    [disabled]="!canClosePayroll(worker)"
+                    (click)="openPaymentConfirmation(worker)"
+                  >
+                    @if (isWeekSettled(worker.id)) {
+                      Paiement enregistré ✓
+                    } @else if (getPayAmount(worker) > 0) {
+                      Confirmer le paiement
+                    } @else {
+                      Clôturer et reporter
+                    }
+                  </button>
+                </footer>
+              </article>
+            }
+          </div>
+        } @else {
+          <div class="empty-state">
+            <span class="empty-state-icon" aria-hidden="true">03</span>
+            <h3>Aucun travailleur à payer</h3>
+            <p>
+              Ajoutez d’abord une personne, puis saisissez ses présences avant de préparer sa paie.
+            </p>
+            <button
+              class="hrms-button hrms-button-primary"
+              type="button"
+              (click)="setSection('workers')"
+            >
+              Aller aux travailleurs
+            </button>
+          </div>
+        }
+      </section>
+
+      <section class="hrms-panel payroll-history-panel" aria-labelledby="advance-history-title">
+        <header class="panel-heading">
+          <div>
+            <p class="hrms-eyebrow">HISTORIQUE DE PAIE</p>
+            <h2 id="advance-history-title">
+              Avances versées · semaine du {{ formatDate(selectedWeek()) }}
+            </h2>
+            <p>
+              Retrouvez les avances de cette semaine, leur date, la personne qui les a notées et
+              le solde restant.
+            </p>
+          </div>
+        </header>
+        @if (recentAdvances().length > 0) {
+          <div class="advance-list">
+            @for (advance of recentAdvances(); track advance.id) {
+              <article class="advance-row advance-history-row">
+                <span class="advance-row-icon" aria-hidden="true">↗</span>
+                <div class="advance-row-main">
+                  <strong>{{ advance.workerName }}</strong>
+                  <span
+                    >{{ formatDate(advance.date) }}
+                    @if (advance.note) {
+                      · {{ advance.note }}
+                    }
+                    · Par {{ advance.recordedBy }}</span
+                  >
+                </div>
+                <div class="advance-history-amount">
+                  <span>Montant pris</span>
+                  <strong class="advance-amount">{{ formatAmount(advance.amount) }}</strong>
+                </div>
+                <div class="worker-actions advance-actions">
+                  <button
+                    class="text-button advance-action-button"
+                    type="button"
+                    [disabled]="isWeekSettled(advance.workerId) || advance.remainingBalance < advance.amount"
+                    (click)="openAdvanceForm(advance.workerId, advance)"
+                  >
+                    <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                      <path d="m12.9 3.1 4 4M3.5 16.5l1-4L13.8 3.2a1.4 1.4 0 0 1 2 0l1 1a1.4 1.4 0 0 1 0 2l-9.3 9.3-4 1Z" />
+                      <path d="M3.5 16.5h5" />
+                    </svg>
+                    Modifier
+                  </button>
+                </div>
+              </article>
+            }
+          </div>
+        } @else {
+          <div class="empty-history">Aucune avance versée cette semaine.</div>
+        }
+      </section>
+
+      <section class="hrms-panel payroll-history-panel" aria-labelledby="settlement-history-title">
+        <header class="panel-heading">
+          <div>
+            <p class="hrms-eyebrow">RÈGLEMENTS CONFIRMÉS</p>
+            <h2 id="settlement-history-title">
+              Paies effectuées · semaine du {{ formatDate(selectedWeek()) }}
+            </h2>
+            <p>Seuls les règlements de cette semaine sont affichés.</p>
+          </div>
+        </header>
+        @if (recentSettlements().length > 0) {
+          <div class="advance-list">
+            @for (settlement of recentSettlements(); track settlement.id) {
+              <article class="advance-row">
+                <span class="settlement-row-icon" aria-hidden="true">✓</span>
+                <div class="advance-row-main">
+                  <strong>{{ settlement.workerName }}</strong>
+                  <span
+                    >Semaine du {{ formatDate(settlement.weekStart) }} · réglée le
+                    {{ formatDate(settlement.paidOn) }}</span
+                  >
+                </div>
+                <strong class="advance-amount">{{ formatAmount(settlement.cashPaid) }}</strong>
+                <span class="settled-label">Réglée</span>
+                <button
+                  class="text-button"
+                  type="button"
+                  (click)="openAuditHistory('PAYROLL', settlement.id, 'Paie de ' + settlement.workerName)"
+                >
+                  Historique
+                </button>
+                <div class="settlement-detail">
+                  <div><span>Salaire hebdomadaire</span><strong>{{ formatAmount(settlement.weeklySalary) }}</strong></div>
+                  <div><span>Jours travaillés</span><strong>{{ formatDays(settlement.daysWorked) }} / 6</strong></div>
+                  <div><span>Salaire acquis</span><strong>{{ formatAmount(settlement.earnedPay) }}</strong></div>
+                  <div><span>Avances déduites</span><strong>{{ formatAmount(settlement.advanceDeduction) }}</strong></div>
+                  <div><span>Reste à reporter</span><strong>{{ formatAmount(settlement.carryOver) }}</strong></div>
+                  <div><span>Enregistré par</span><strong>{{ settlement.paidBy }}</strong></div>
+                  @if (settlement.advanceDetails.length > 0) {
+                    <div class="settlement-deduction-list">
+                      <strong>Détail des avances déduites</strong>
+                      @for (detail of settlement.advanceDetails; track detail.advanceId) {
+                        <span>
+                          {{ formatDate(detail.advanceDate) }}
+                          @if (detail.note) { · {{ detail.note }} }
+                          — {{ formatAmount(detail.deducted) }} déduit, {{ formatAmount(detail.balanceAfter) }} restant
+                        </span>
+                      }
+                    </div>
+                  }
+                </div>
+              </article>
+            }
+          </div>
+        } @else {
+          <div class="empty-history">Aucune paie n’a été confirmée pour cette semaine.</div>
+        }
+      </section>
+    }
+  }
+</main>
+
+@if (workerFormOpen()) {
+  <div class="dialog-layer">
+    <button
+      class="dialog-backdrop"
+      type="button"
+      aria-label="Fermer la fenêtre"
+      (click)="closeWorkerForm()"
+    ></button>
+    <section
+      class="hrms-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="worker-form-title"
+    >
+      <header class="dialog-heading">
+        <div>
+          <p class="hrms-eyebrow">FICHE TRAVAILLEUR</p>
+          <h2 id="worker-form-title">
+            {{ editingWorker() ? 'Modifier le travailleur' : 'Ajouter un travailleur' }}
+          </h2>
+        </div>
+        <button class="icon-button" type="button" aria-label="Fermer" (click)="closeWorkerForm()">
+          ×
+        </button>
+      </header>
+      <form class="hrms-form" (submit)="saveWorker($event)">
+        <label
+          >Nom complet <span>*</span
+          ><input name="name" required maxlength="100" [value]="editingWorker()?.name ?? ''"
+        /></label>
+        <label
+          >Métier ou poste <span>*</span
+          ><input name="role" required maxlength="80" [value]="editingWorker()?.role ?? ''"
+        /></label>
+        <label
+          >Téléphone <small>Facultatif</small
+          ><input name="phone" type="tel" maxlength="30" [value]="editingWorker()?.phone ?? ''"
+        /></label>
+        <label
+          >Salaire hebdomadaire <span>*</span
+          ><input
+            name="weeklySalary"
+            type="number"
+            min="0.001"
+            step="0.001"
+            inputmode="decimal"
+            required
+            [value]="editingWorker()?.weeklySalary ?? ''"
+          /><small>La devise n’est pas encore configurée.</small></label
+        >
+        @if (formError()) {
+          <p class="form-error" role="alert">{{ formError() }}</p>
+        }
+        <footer class="dialog-actions">
+          <button
+            class="hrms-button hrms-button-secondary"
+            type="button"
+            (click)="closeWorkerForm()"
+          >
+            Annuler
+          </button>
+          <button class="hrms-button hrms-button-primary" type="submit">
+            {{ editingWorker() ? 'Enregistrer les modifications' : 'Créer la fiche' }}
+          </button>
+        </footer>
+      </form>
+    </section>
+  </div>
+}
+
+@if (advanceFormOpen()) {
+  <div class="dialog-layer">
+    <button
+      class="dialog-backdrop"
+      type="button"
+      aria-label="Fermer la fenêtre"
+      (click)="closeAdvanceForm()"
+    ></button>
+    <section
+      class="hrms-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="advance-form-title"
+    >
+      <header class="dialog-heading">
+        <div>
+          <p class="hrms-eyebrow">AVANCE SUR SALAIRE</p>
+          <h2 id="advance-form-title">
+            {{ editingAdvance() ? 'Modifier l’avance versée' : 'Noter une avance versée' }}
+          </h2>
+        </div>
+        <button class="icon-button" type="button" aria-label="Fermer" (click)="closeAdvanceForm()">
+          ×
+        </button>
+      </header>
+      <p class="dialog-description">
+        Notez uniquement l’argent déjà remis. Il sera pris en compte immédiatement dans le calcul
+        de la paie.
+      </p>
+      <form class="hrms-form" (submit)="saveAdvance($event)">
+        <label
+          >Travailleur <span>*</span
+          ><select name="workerId" required [disabled]="!!editingAdvance()" [value]="advanceWorkerId()"
+            (change)="selectAdvanceWorker($event)">
+            <option value="" disabled>Choisir une personne</option>
+            @for (worker of advanceEligibleWorkers(); track worker.id) {
+              <option [value]="worker.id">{{ worker.name }}</option>
+            }
+          </select></label
+        >
+        <label
+          >Date du versement <span>*</span
+          ><input name="date" type="date" required [value]="editingAdvance()?.date ?? selectedWeek()"
+        /></label>
+        <label
+          >Montant remis <span>*</span
+          ><input
+            name="amount"
+            type="number"
+            min="0.001"
+            step="0.001"
+            inputmode="decimal"
+            required
+            placeholder="0,00"
+            [value]="editingAdvance()?.amount ?? ''"
+          /><small>La devise n’est pas encore configurée.</small></label
+        >
+        <label
+          >Motif <small>Facultatif</small
+          ><input name="note" maxlength="160" placeholder="Ex. avance de la semaine"
+            [value]="editingAdvance()?.note ?? ''"
+        /></label>
+        @if (formError()) {
+          <p class="form-error" role="alert">{{ formError() }}</p>
+        }
+        <footer class="dialog-actions">
+          <button
+            class="hrms-button hrms-button-secondary"
+            type="button"
+            (click)="closeAdvanceForm()"
+          >
+            Annuler
+          </button>
+          <button class="hrms-button hrms-button-primary" type="submit">
+            {{ editingAdvance() ? 'Enregistrer et soumettre à nouveau' : 'Enregistrer l’avance' }}
+          </button>
+        </footer>
+      </form>
+    </section>
+  </div>
+}
+
+@if (paymentWorker(); as worker) {
+  <div class="dialog-layer">
+    <button
+      class="dialog-backdrop"
+      type="button"
+      aria-label="Annuler le paiement"
+      (click)="closePaymentConfirmation()"
+    ></button>
+    <section
+      class="hrms-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="payment-confirm-title"
+    >
+      <header class="dialog-heading">
+        <div>
+          <p class="hrms-eyebrow">VÉRIFICATION AVANT PAIEMENT</p>
+          <h2 id="payment-confirm-title">
+            {{ getPayAmount(worker) > 0 ? 'Confirmer le paiement' : 'Clôturer la semaine' }}
+          </h2>
+        </div>
+        <button
+          class="icon-button"
+          type="button"
+          aria-label="Fermer"
+          (click)="closePaymentConfirmation()"
+        >
+          ×
+        </button>
+      </header>
+      <p class="dialog-description">
+        Vérifiez le récapitulatif de {{ worker.name }} avant de confirmer.
+      </p>
+      <div class="confirmation-breakdown">
+        <div>
+          <span>Salaire acquis cette semaine</span
+          ><strong>{{ formatAmount(getEarnedPay(worker)) }}</strong>
+        </div>
+        <div>
+          <span>Solde actuel des avances</span
+          ><strong>{{ formatAmount(getAdvanceBalance(worker)) }}</strong>
+        </div>
+        <div>
+          <label class="deduction-input">
+          <span>Montant à déduire maintenant (maximum {{ formatAmount(getMaximumDeduction(worker)) }})</span>
+          <input
+            type="number"
+            min="0"
+            [max]="getMaximumDeduction(worker)"
+            step="0.001"
+            [value]="paymentDeduction()"
+            (input)="setPaymentDeduction($event)"
+          />
+          </label>
+        </div>
+        <div class="confirmation-total">
+          <span>Montant à remettre maintenant</span
+          ><strong>{{ formatAmount(getPayAmount(worker)) }}</strong>
+        </div>
+        <div>
+          <span>Solde d’avance à reporter</span
+          ><strong>{{ formatAmount(getCarryOut(worker)) }}</strong>
+        </div>
+      </div>
+      @if (paymentError()) {
+        <p class="form-error" role="alert">{{ paymentError() }}</p>
+      }
+      <p class="dialog-description">
+        Le règlement de cette semaine sera verrouillé pour éviter une modification accidentelle.
+      </p>
+      <footer class="dialog-actions">
+        <button
+          class="hrms-button hrms-button-secondary"
+          type="button"
+          (click)="closePaymentConfirmation()"
+        >
+          Retour
+        </button>
+        <button class="hrms-button hrms-button-primary" type="button" (click)="confirmPayment()">
+          {{
+            getPayAmount(worker) > 0
+              ? 'Confirmer et enregistrer le paiement'
+              : 'Clôturer et reporter le solde'
+          }}
+        </button>
+      </footer>
+    </section>
+  </div>
+}
+
+@if (deleteCandidate(); as worker) {
+  <div class="dialog-layer">
+    <button
+      class="dialog-backdrop"
+      type="button"
+      aria-label="Annuler la suppression"
+      (click)="closeDeleteConfirmation()"
+    ></button>
+    <section
+      class="hrms-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="delete-worker-title"
+    >
+      <header class="dialog-heading">
+        <div>
+          <p class="hrms-eyebrow">GESTION DE LA FICHE</p>
+          <h2 id="delete-worker-title">Supprimer {{ worker.name }} ?</h2>
+        </div>
+        <button
+          class="icon-button"
+          type="button"
+          aria-label="Fermer"
+          (click)="closeDeleteConfirmation()"
+        >
+          ×
+        </button>
+      </header>
+      @if (hasWorkerHistory(worker)) {
+        <p class="dialog-description">
+          Cette fiche contient des présences ou des mouvements de paie. Pour conserver cet
+          historique, retirez la personne de l’équipe au lieu de supprimer sa fiche.
+        </p>
+        <footer class="dialog-actions">
+          <button
+            class="hrms-button hrms-button-secondary"
+            type="button"
+            (click)="closeDeleteConfirmation()"
+          >
+            Annuler
+          </button>
+          <button
+            class="hrms-button hrms-button-primary"
+            type="button"
+            (click)="archiveWorker(worker.id); closeDeleteConfirmation()"
+          >
+            Retirer en conservant l’historique
+          </button>
+        </footer>
+      } @else {
+        <p class="dialog-description">
+          Cette fiche n’a pas encore d’historique. Cette action est définitive.
+        </p>
+        <footer class="dialog-actions">
+          <button
+            class="hrms-button hrms-button-secondary"
+            type="button"
+            (click)="closeDeleteConfirmation()"
+          >
+            Annuler
+          </button>
+          <button class="hrms-button delete-confirm-button" type="button" (click)="confirmDelete()">
+            Supprimer définitivement
+          </button>
+        </footer>
+      }
+      @if (deleteError()) {
+        <p class="form-error" role="alert">{{ deleteError() }}</p>
+      }
+    </section>
+  </div>
+}
+
+@if (auditDialogOpen()) {
+  <div class="dialog-layer">
+    <button
+      class="dialog-backdrop"
+      type="button"
+      aria-label="Fermer l’historique"
+      (click)="closeAuditHistory()"
+    ></button>
+    <section class="hrms-dialog" role="dialog" aria-modal="true" aria-labelledby="audit-title">
+      <header class="dialog-heading">
+        <div>
+          <p class="hrms-eyebrow">JOURNAL IMMUTABLE</p>
+          <h2 id="audit-title">{{ auditTitle() }}</h2>
+        </div>
+        <button class="icon-button" type="button" aria-label="Fermer" (click)="closeAuditHistory()">
+          ×
+        </button>
+      </header>
+      @if (auditLoading()) {
+        <p role="status">Chargement de l’historique…</p>
+      } @else if (auditError()) {
+        <p class="form-error" role="alert">{{ auditError() }}</p>
+      } @else if (auditRecords().length > 0) {
+        <ol class="audit-history-list">
+          @for (entry of auditRecords(); track entry.id) {
+            <li>
+              <strong>{{ entry.action }}</strong>
+              <span>{{ entry.actor }} · {{ entry.actorEmail }} · {{ entry.occurredAt }}</span>
+              @if (entry.beforeData) { <pre>Avant : {{ entry.beforeData }}</pre> }
+              @if (entry.afterData) { <pre>Après : {{ entry.afterData }}</pre> }
+            </li>
+          }
+        </ol>
+      } @else {
+        <p>Aucun événement enregistré pour cet élément.</p>
+      }
+    </section>
+  </div>
+}

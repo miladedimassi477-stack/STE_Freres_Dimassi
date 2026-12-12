@@ -1,0 +1,1162 @@
+<div class="dashboard-content">
+  <section id="overview" class="welcome-card" aria-labelledby="home-title">
+    <div class="welcome-intro">
+      <div class="welcome-copy">
+        <p class="eyebrow"><span></span> VOTRE ESPACE DE TRAVAIL</p>
+        <h1 id="home-title">
+          Bienvenue,
+          <span class="welcome-user-name">{{ auth.user()?.displayName || 'Utilisateur' }}</span
+          >.
+        </h1>
+        <p>
+          Retrouvez simplement les services STE FRERES DIMASSI DE CONSTRUCTION METALLIQUE depuis le
+          menu de navigation.
+        </p>
+        <div class="welcome-footnote">
+          <span class="welcome-check" aria-hidden="true">✓</span>
+          Votre espace personnel est prêt.
+        </div>
+      </div>
+      <figure class="welcome-portrait">
+        <span class="welcome-portrait-frame">
+          <img src="/pictures/bab-mouhamed.jpg" alt="Portrait souvenir" />
+        </span>
+        <figcaption>yarhem lousif</figcaption>
+      </figure>
+    </div>
+    <section class="quick-finance-actions" aria-label="Actions financières rapides">
+      <div class="quick-finance-buttons">
+        <button
+          type="button"
+          class="quick-finance-button quick-finance-expense"
+          (click)="openMovementForm('OUTFLOW')"
+        >
+          <span class="quick-finance-button-icon" aria-hidden="true">↘</span>
+          <span><strong>Ajouter une dépense</strong><small>Enregistrer un achat ou un frais</small></span>
+          <span class="quick-finance-arrow" aria-hidden="true">→</span>
+        </button>
+        <button
+          type="button"
+          class="quick-finance-button quick-finance-income"
+          (click)="openMovementForm('INFLOW')"
+        >
+          <span class="quick-finance-button-icon" aria-hidden="true">↗</span>
+          <span><strong>Ajouter une entrée</strong><small>Enregistrer un montant reçu</small></span>
+          <span class="quick-finance-arrow" aria-hidden="true">→</span>
+        </button>
+      </div>
+    </section>
+    <div class="welcome-orbit orbit-one" aria-hidden="true"></div>
+    <div class="welcome-orbit orbit-two" aria-hidden="true"></div>
+  </section>
+
+  <section class="services-overview" aria-labelledby="services-title">
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow">VUE D’ENSEMBLE</p>
+        <h2 id="services-title">Analyses des services</h2>
+      </div>
+      <span class="overview-caption">
+        Ouvrez une carte pour consulter les finances, les équipes, ISUZU, Plateau Spécial ou les achats.
+      </span>
+    </div>
+    <div class="analytics-grid">
+      <details
+        id="company-finance-analytics"
+        class="analytics-card company-finance-overview-card"
+        aria-labelledby="company-finance-card-title"
+      >
+        <summary class="analytics-card-header">
+          <span class="analytics-icon finance-card-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M4 5.5h15a1 1 0 0 1 1 1V19H5a2 2 0 0 1-2-2V6.5a1 1 0 0 1 1-1Z"></path>
+              <path d="M3 9h17m-5 5h2m-13-8V4h13v2"></path>
+            </svg>
+          </span>
+          <div>
+            <p class="analytics-category">GESTION DE L’ENTREPRISE</p>
+            <h3 id="company-finance-card-title">Finances de l’entreprise</h3>
+          </div>
+          <span class="data-badge">
+            {{ hrmsLoading() ? 'Chargement' : hrmsError() ? 'Indisponible' : 'Données chargées' }}
+          </span>
+        </summary>
+
+        @if (hrmsLoading()) {
+          <div class="hrms-analytics-state" role="status">Chargement du bilan financier…</div>
+        } @else if (hrmsError()) {
+          <div class="hrms-analytics-state hrms-analytics-error" role="alert">
+            <span>{{ hrmsError() }}</span>
+            <button type="button" class="hrms-retry-button" (click)="loadMonth()">
+              Réessayer
+            </button>
+          </div>
+        } @else if (hrmsStats(); as stats) {
+          <div class="hrms-month-selector">
+            <label>
+              <span>Mois analysé</span>
+              <input
+                type="month"
+                [value]="selectedMonth()"
+                [max]="maxMonth"
+                (change)="changeMonth($event)"
+              />
+            </label>
+            <span class="hrms-month-caption">{{ monthLabel() }}</span>
+          </div>
+          <section id="company-finance-report" class="company-finance-panel" aria-labelledby="company-finance-title">
+            <header class="company-finance-heading">
+              <div>
+                <p class="finance-eyebrow">BILAN FINANCIER · {{ monthLabel() }}</p>
+                <h4 id="company-finance-title">Résumé du mois</h4>
+                <p>Comparez les dépenses et les entrées, puis consultez le détail de chaque mouvement.</p>
+              </div>
+            </header>
+
+            @if (movementFeedback()) {
+              <p class="finance-feedback" role="status">{{ movementFeedback() }}</p>
+            }
+
+            <div class="finance-highlight-grid">
+              <article class="finance-highlight finance-spent">
+                <span class="finance-icon" aria-hidden="true">↘</span>
+                <div>
+                  <span>Dépenses ce mois</span>
+                  <strong>{{ formatAmount(stats.totalCashOutflow) }}</strong>
+                  <small>Salaires, avances et autres frais</small>
+                </div>
+              </article>
+              <article class="finance-highlight finance-income">
+                <span class="finance-icon" aria-hidden="true">↗</span>
+                <div>
+                  <span>Argent reçu ce mois</span>
+                  <strong>{{ formatAmount(stats.totalCashInflow) }}</strong>
+                  <small>Entrées enregistrées</small>
+                </div>
+              </article>
+              <article
+                class="finance-highlight finance-net"
+                [class.finance-net-negative]="stats.netCashMovement < 0"
+              >
+                <span class="finance-icon" aria-hidden="true">＝</span>
+                <div>
+                  <span>Net des mouvements</span>
+                  <strong>{{ formatAmount(stats.netCashMovement) }}</strong>
+                  <small>Entrées moins dépenses</small>
+                </div>
+              </article>
+            </div>
+
+            <div class="finance-breakdown">
+              <section class="finance-cost-card" aria-labelledby="finance-cost-title">
+                <header>
+                  <span class="finance-section-icon finance-cost-icon" aria-hidden="true">↘</span>
+                  <div>
+                    <h5 id="finance-cost-title">Où l’argent est dépensé</h5>
+                    <span>Sorties de trésorerie du mois</span>
+                  </div>
+                </header>
+                <div class="finance-cost-line">
+                  <span><i class="finance-dot finance-dot-wages"></i> Salaires remis</span>
+                  <strong>{{ formatAmount(stats.payrollCashPaid) }}</strong>
+                </div>
+                <div class="finance-cost-line">
+                  <span><i class="finance-dot finance-dot-advances"></i> Avances salariés</span>
+                  <strong>{{ formatAmount(stats.advancesPaid) }}</strong>
+                </div>
+                <div class="finance-cost-line">
+                  <span><i class="finance-dot finance-dot-other"></i> Autres dépenses</span>
+                  <strong>{{ formatAmount(stats.otherCashOutflow) }}</strong>
+                </div>
+                <div class="finance-cost-total">
+                  <span>Total dépensé</span>
+                  <strong>{{ formatAmount(stats.totalCashOutflow) }}</strong>
+                </div>
+              </section>
+
+              <section class="finance-ledger-card" aria-labelledby="finance-ledger-title">
+                <header class="finance-ledger-heading">
+                  <div>
+                    <h5 id="finance-ledger-title">Détail des entrées et sorties</h5>
+                    <span>Chaque ligne indique la raison et le montant.</span>
+                  </div>
+                  <div class="finance-report-actions">
+                    <span class="finance-entry-count">{{ filteredTransactions().length }} mouvement(s)</span>
+                    <button type="button" class="text-button" (click)="exportFinanceCsv()">Exporter CSV</button>
+                    <button type="button" class="text-button" (click)="printFinanceReport()">Imprimer</button>
+                  </div>
+                </header>
+                <div class="finance-ledger-filter">
+                  <label for="finance-week-filter">Filtrer par semaine</label>
+                  <select
+                    id="finance-week-filter"
+                    [value]="selectedFinanceWeek()"
+                    (change)="changeFinanceWeek($event)"
+                  >
+                    <option value="ALL">Tout le mois</option>
+                    @for (week of stats.weeks; track week.weekStart) {
+                      <option [value]="week.weekStart">
+                        {{ formatFinanceWeek(week.weekStart) }}
+                      </option>
+                    }
+                  </select>
+                </div>
+                @if (filteredTransactions().length > 0) {
+                  <ol class="finance-transaction-list">
+                    @for (transaction of filteredTransactions(); track transaction.id) {
+                      <li
+                        class="finance-transaction"
+                        [class.finance-transaction-income]="transaction.direction === 'INFLOW'"
+                        [class.finance-transaction-expense]="transaction.direction === 'OUTFLOW'"
+                      >
+                        <span class="finance-transaction-icon" aria-hidden="true">
+                          {{ transaction.direction === 'INFLOW' ? '↗' : '↘' }}
+                        </span>
+                        <div class="finance-transaction-description">
+                          <strong>{{ transaction.category }}</strong>
+                          <span>{{ transaction.description }}</span>
+                        </div>
+                        <time [attr.datetime]="transaction.occurredOn">
+                          {{ formatDate(transaction.occurredOn) }}
+                        </time>
+                        <strong class="finance-transaction-amount">
+                          {{ transaction.direction === 'INFLOW' ? '+' : '−' }}
+                          {{ formatAmount(transaction.amount) }}
+                        </strong>
+                        <button
+                          class="text-button"
+                          type="button"
+                          (click)="openAuditHistory(transaction)"
+                        >
+                          Historique
+                        </button>
+                      </li>
+                    }
+                  </ol>
+                } @else {
+                  <p class="finance-empty-message">
+                    Aucun mouvement financier enregistré sur cette période.
+                  </p>
+                }
+              </section>
+            </div>
+
+          </section>
+        }
+        <section class="annual-finance-panel" aria-labelledby="annual-finance-title">
+          <header class="annual-finance-heading">
+            <div>
+              <p class="finance-eyebrow">ANALYSE ANNUELLE · FINANCES</p>
+              <h4 id="annual-finance-title">Performance annuelle</h4>
+              <p>Suivez les entrées, les sorties et le résultat de l’entreprise par mois.</p>
+            </div>
+            <label class="annual-year-picker" for="annual-finance-year">
+              <span>Année analysée</span>
+              <input
+                id="annual-finance-year"
+                type="number"
+                min="2000"
+                [max]="maxYear"
+                [value]="annualYear()"
+                (change)="changeAnnualYear($event)"
+              />
+            </label>
+          </header>
+
+          @if (annualLoading()) {
+            <div class="annual-finance-state" role="status">Chargement des statistiques annuelles…</div>
+          } @else if (annualError()) {
+            <div class="annual-finance-state annual-finance-error" role="alert">
+              <span>{{ annualError() }}</span>
+              <button type="button" class="hrms-retry-button" (click)="loadAnnualStats()">
+                Réessayer
+              </button>
+            </div>
+          } @else if (annualStats(); as annual) {
+            <div class="annual-highlight-grid">
+              <article class="annual-highlight annual-highlight-income">
+                <span>Entrées enregistrées</span>
+                <strong>{{ formatAmount(annual.totalInflow) }}</strong>
+                <small>Moyenne mensuelle · {{ formatAmount(annual.averageMonthlyInflow) }}</small>
+              </article>
+              <article class="annual-highlight annual-highlight-expense">
+                <span>Sorties totales</span>
+                <strong>{{ formatAmount(annual.totalOutflow) }}</strong>
+                <small>Moyenne mensuelle · {{ formatAmount(annual.averageMonthlyOutflow) }}</small>
+              </article>
+              <article
+                class="annual-highlight annual-highlight-net"
+                [class.annual-net-negative]="annual.netCashMovement < 0"
+              >
+                <span>Résultat net</span>
+                <strong>{{ formatAmount(annual.netCashMovement) }}</strong>
+                <small>Entrées moins sorties</small>
+              </article>
+              <article class="annual-highlight annual-highlight-count">
+                <span>Mouvements enregistrés</span>
+                <strong>{{ annual.transactionCount }}</strong>
+                <small>Salaires, avances et autres mouvements</small>
+              </article>
+            </div>
+
+            <div class="annual-summary-grid">
+              <section class="annual-breakdown" aria-labelledby="annual-cost-title">
+                <h5 id="annual-cost-title">Composition des sorties</h5>
+                <div><span>Salaires versés</span><strong>{{ formatAmount(annual.payrollPaid) }}</strong></div>
+                <div><span>Avances salariés</span><strong>{{ formatAmount(annual.advancesPaid) }}</strong></div>
+                <div><span>Autres dépenses</span><strong>{{ formatAmount(annual.otherExpenses) }}</strong></div>
+              </section>
+              <section class="annual-highlights" aria-labelledby="annual-highlights-title">
+                <h5 id="annual-highlights-title">Repères de l’année</h5>
+                @if (annual.bestIncomeMonth; as bestIncomeMonth) {
+                  <div>
+                    <span>Mois avec le plus d’entrées</span>
+                    <strong>{{ bestIncomeMonth.label }} · {{ formatAmount(bestIncomeMonth.inflow) }}</strong>
+                  </div>
+                } @else {
+                  <div><span>Mois avec le plus d’entrées</span><strong>Pas encore de données</strong></div>
+                }
+                @if (annual.highestExpenseMonth; as highestExpenseMonth) {
+                  <div>
+                    <span>Mois avec le plus de sorties</span>
+                    <strong>{{ highestExpenseMonth.label }} · {{ formatAmount(highestExpenseMonth.outflow) }}</strong>
+                  </div>
+                } @else {
+                  <div><span>Mois avec le plus de sorties</span><strong>Pas encore de données</strong></div>
+                }
+              </section>
+            </div>
+
+            <section class="annual-chart-section" aria-labelledby="annual-chart-title">
+              <header>
+                <div>
+                  <h5 id="annual-chart-title">Entrées et sorties par mois</h5>
+                  <span>Comparaison des flux enregistrés en {{ annual.year }}.</span>
+                </div>
+                <div class="annual-chart-legend" aria-label="Légende du graphique">
+                  <span class="annual-legend-income">Entrées</span>
+                  <span class="annual-legend-expense">Sorties</span>
+                </div>
+              </header>
+              <div
+                class="annual-chart-scroll"
+                role="group"
+                aria-label="Graphique mensuel des entrées et sorties"
+              >
+                <div class="annual-chart">
+                  @for (month of annual.months; track month.key) {
+                    <div class="annual-chart-month" [attr.aria-label]="annualMonthDescription(month)">
+                      <div class="annual-chart-bars" aria-hidden="true">
+                        <span
+                          class="annual-chart-bar annual-chart-bar-income"
+                          [style.height.%]="annualBarHeight(month.inflow, annual.chartMaximum)"
+                          [attr.title]="'Entrées : ' + formatAmount(month.inflow)"
+                        ></span>
+                        <span
+                          class="annual-chart-bar annual-chart-bar-expense"
+                          [style.height.%]="annualBarHeight(month.outflow, annual.chartMaximum)"
+                          [attr.title]="'Sorties : ' + formatAmount(month.outflow)"
+                        ></span>
+                      </div>
+                      <span class="annual-chart-month-label">{{ month.label }}</span>
+                      <span
+                        class="annual-chart-month-net"
+                        [class.annual-chart-month-net-negative]="month.net < 0"
+                      >
+                        {{ month.net > 0 ? '+' : '' }}{{ formatAmount(month.net) }}
+                      </span>
+                    </div>
+                  }
+                </div>
+              </div>
+            </section>
+
+            <details class="annual-monthly-details">
+              <summary>Voir les chiffres détaillés par mois</summary>
+              <div class="annual-monthly-table-scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">Mois</th>
+                      <th scope="col">Entrées</th>
+                      <th scope="col">Sorties</th>
+                      <th scope="col">Net</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (month of annual.months; track month.key) {
+                      <tr>
+                        <th scope="row">{{ month.label }}</th>
+                        <td>{{ formatAmount(month.inflow) }}</td>
+                        <td>{{ formatAmount(month.outflow) }}</td>
+                        <td [class.annual-table-net-negative]="month.net < 0">
+                          {{ formatAmount(month.net) }}
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </details>
+          }
+        </section>
+      </details>
+
+      <details
+        id="hrms-analytics"
+        class="analytics-card hrms-overview-card"
+        aria-labelledby="hrms-title"
+      >
+        <summary class="analytics-card-header">
+          <span class="analytics-icon hrms-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <circle cx="9" cy="8" r="3"></circle>
+              <path
+                d="M3.5 19a5.5 5.5 0 0 1 11 0m2-11a3 3 0 0 1 0 5.8M17 15a4.5 4.5 0 0 1 3.5 4"
+              ></path>
+            </svg>
+          </span>
+          <div>
+            <p class="analytics-category">RESSOURCES HUMAINES</p>
+            <h3 id="hrms-title">HRMS Management</h3>
+          </div>
+          <span class="data-badge">
+            {{ hrmsLoading() ? 'Chargement' : hrmsError() ? 'Indisponible' : 'Données chargées' }}
+          </span>
+        </summary>
+
+        @if (hrmsLoading()) {
+          <div class="hrms-analytics-state" role="status">Chargement des statistiques HRMS…</div>
+        } @else if (hrmsError()) {
+          <div class="hrms-analytics-state hrms-analytics-error" role="alert">
+            <span>{{ hrmsError() }}</span>
+            <button type="button" class="hrms-retry-button" (click)="loadMonth()">
+              Réessayer
+            </button>
+          </div>
+        } @else if (hrmsStats(); as stats) {
+          <section class="hrms-monthly-summary" aria-labelledby="hrms-monthly-title">
+            <header class="hrms-monthly-heading">
+              <div>
+                <p class="finance-eyebrow">DÉTAILS DES RESSOURCES HUMAINES</p>
+                <h4 id="hrms-monthly-title">Présence et paie des travailleurs</h4>
+              </div>
+              <span>{{ monthLabel() }}</span>
+            </header>
+            <div class="metric-grid hrms-metric-grid">
+              <div class="metric-tile">
+                <span>Effectif actif actuel</span><strong>{{ stats.activeWorkerCount }}</strong>
+              </div>
+              <div class="metric-tile">
+                <span>Présence globale</span><strong>{{ formatRate(stats.attendanceRate) }}</strong>
+              </div>
+              <div class="metric-tile hrms-average-advance">
+                <span>Avance moyenne / semaine</span>
+                <strong>{{ formatAmount(stats.averageAdvancePerWeek) }}</strong>
+              </div>
+              <div class="metric-tile hrms-wages-paid">
+                <span>Salaires payés</span><strong>{{ formatAmount(stats.payrollCashPaid) }}</strong>
+              </div>
+              <div class="metric-tile hrms-carry-over">
+                <span>Paie reportée au mois suivant</span>
+                <strong>{{ formatAmount(stats.payrollCarryOver) }}</strong>
+              </div>
+              <div class="metric-tile">
+                <span>Avances à récupérer (tous mois)</span>
+                <strong>{{ formatAmount(stats.outstandingAdvanceBalance) }}</strong>
+              </div>
+            </div>
+            <div class="hrms-secondary-metrics" aria-label="Détails de présence et de paie">
+              <span>Présences saisies <strong>{{ stats.attendanceRecords }}</strong></span>
+              <span>Journées complètes <strong>{{ stats.fullDays }}</strong></span>
+              <span>Demi-journées <strong>{{ stats.halfDays }}</strong></span>
+              <span>Absences <strong>{{ stats.absentDays }}</strong></span>
+              <span>Avances remises <strong>{{ formatAmount(stats.advancesPaid) }}</strong></span>
+              <span>Avances déduites des paies <strong>{{ formatAmount(stats.advanceDeducted) }}</strong></span>
+              <span>Règlements <strong>{{ stats.paymentCount }}</strong></span>
+            </div>
+
+            <div class="hrms-analytics-details">
+              <section class="hrms-weekly-panel" aria-labelledby="hrms-weekly-title">
+                <header class="hrms-detail-heading">
+                  <h5 id="hrms-weekly-title">Activité par semaine</h5>
+                  <span>Présence, entrées et sorties</span>
+                </header>
+                @if (stats.attendanceRecords > 0 || stats.advanceCount > 0 || stats.paymentCount > 0 || stats.transactions.length > 0) {
+                  <div class="hrms-weekly-list">
+                    @for (week of stats.weeks; track week.weekStart) {
+                      <article class="hrms-week-row">
+                        <strong class="hrms-week-label">Semaine du {{ formatDate(week.weekStart) }}</strong>
+                        <div class="hrms-week-meter">
+                          <span>Présence</span>
+                          <div
+                            class="hrms-meter-track"
+                            role="progressbar"
+                            [attr.aria-label]="'Présence saisie, semaine du ' + formatDate(week.weekStart)"
+                            [attr.aria-valuenow]="week.attendanceRate ?? 0"
+                            aria-valuemin="0"
+                            aria-valuemax="100"
+                          >
+                            <span [style.width.%]="week.attendanceRate ?? 0"></span>
+                          </div>
+                          <strong>{{ formatRate(week.attendanceRate) }}</strong>
+                        </div>
+                        <div class="hrms-week-meter">
+                          <span>Dépenses</span>
+                          <div
+                            class="hrms-meter-track hrms-outflow-track"
+                            role="progressbar"
+                            [attr.aria-label]="'Dépenses de l’entreprise, semaine du ' + formatDate(week.weekStart)"
+                            [attr.aria-valuenow]="week.outflowWidth"
+                            aria-valuemin="0"
+                            aria-valuemax="100"
+                          >
+                            <span [style.width.%]="week.outflowWidth"></span>
+                          </div>
+                          <strong>{{ formatAmount(week.totalCashOutflow) }}</strong>
+                        </div>
+                        <div class="hrms-week-payroll">
+                          <span>
+                            <strong>Salaires payés aux travailleurs</strong>
+                            <small>Argent réellement remis pendant cette semaine</small>
+                          </span>
+                          <strong>{{ formatAmount(week.payrollCashPaid) }}</strong>
+                        </div>
+                        <div class="hrms-week-breakdown">
+                          <span>Entrées {{ formatAmount(week.cashInflow) }}</span>
+                          <span>Avances {{ formatAmount(week.advancesPaid) }}</span>
+                          <span>Autres frais {{ formatAmount(week.otherCashOutflow) }}</span>
+                          <span>
+                            {{ week.fullDays }} journées complètes · {{ week.halfDays }} demi-journées
+                            · {{ week.absentDays }} absences
+                          </span>
+                        </div>
+                      </article>
+                    }
+                  </div>
+                } @else {
+                  <p class="hrms-empty-message">Aucune activité HRMS enregistrée ce mois-ci.</p>
+                }
+              </section>
+
+              <section class="hrms-worker-panel" aria-labelledby="hrms-workers-title">
+                <header class="hrms-detail-heading">
+                  <h5 id="hrms-workers-title">Présence par travailleur</h5>
+                  <span>{{ stats.workers.length }} personnes</span>
+                </header>
+                @if (stats.workers.length > 0) {
+                  <div class="hrms-worker-table-wrap">
+                    <table class="hrms-worker-table">
+                      <thead>
+                        <tr>
+                          <th scope="col">Travailleur</th>
+                          <th scope="col">Présence du mois</th>
+                          <th scope="col">Jours travaillés</th>
+                          <th scope="col">Absences</th>
+                          <th scope="col">Avances</th>
+                          <th scope="col">Salaires remis</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (worker of stats.workers; track worker.workerId) {
+                          <tr [class.hrms-worker-inactive]="!worker.active">
+                            <th scope="row">
+                              <strong>{{ worker.name }}</strong>
+                              <small>{{ worker.role }} · {{ worker.active ? 'Actif' : 'Archivé' }}</small>
+                            </th>
+                            <td>
+                              <strong class="worker-attendance-rate">{{ formatRate(worker.attendanceRate) }}</strong>
+                              <small>{{ worker.attendanceRecords }} jour(s) saisi(s)</small>
+                            </td>
+                            <td>
+                              {{ formatDays(worker.attendedDayEquivalents) }} j
+                              <small>{{ worker.fullDays }} complètes · {{ worker.halfDays }} demi-journées</small>
+                            </td>
+                            <td>{{ worker.absentDays }}</td>
+                            <td>
+                              {{ formatAmount(worker.advancesPaid) }}
+                              <small>{{ worker.advanceCount }} avance(s)</small>
+                            </td>
+                            <td>
+                              {{ formatAmount(worker.payrollCashPaid) }}
+                              <small>{{ worker.paymentCount }} règlement(s)</small>
+                            </td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                } @else {
+                  <p class="hrms-empty-message">Aucun travailleur enregistré.</p>
+                }
+              </section>
+            </div>
+            <p class="hrms-data-footnote">
+              Le taux individuel correspond aux journées travaillées (une demi-journée vaut 0,5)
+              divisées par les journées de présence effectivement saisies. L’avance moyenne
+              hebdomadaire divise le total du mois par le nombre de semaines du mois. La paie
+              reportée est le solde de salaire à régler plus tard; les avances à récupérer sont
+              affichées séparément. Les montants ne portent pas de devise configurée.
+            </p>
+          </section>
+        }
+      </details>
+
+      <details
+        id="isuzu-analytics"
+        class="analytics-card isuzu-home-card"
+        aria-labelledby="isuzu-title"
+      >
+        <summary class="analytics-card-header">
+          <span class="analytics-icon isuzu-icon" aria-hidden="true">▰</span>
+          <div>
+            <p class="analytics-category">GESTION DES VÉHICULES</p>
+            <h3 id="isuzu-title">ISUZU</h3>
+          </div>
+          <span class="data-badge">Voir les indicateurs</span>
+        </summary>
+        <app-isuzu class="isuzu-home-dashboard" [analyticsOnly]="true"></app-isuzu>
+      </details>
+
+      <details
+        id="plateau-special-analytics"
+        class="analytics-card plateau-overview-card"
+        aria-labelledby="plateau-analytics-title"
+      >
+        <summary class="analytics-card-header">
+          <span class="analytics-icon plateau-analytics-icon" aria-hidden="true">⚒</span>
+          <div>
+            <p class="analytics-category">ATELIER &amp; FABRICATION</p>
+            <h3 id="plateau-analytics-title">Plateau Spécial</h3>
+          </div>
+          <span class="data-badge">
+            {{ plateauLoading() ? 'Chargement' : plateauError() ? 'Indisponible' : 'Données chargées' }}
+          </span>
+        </summary>
+
+        @if (plateauLoading()) {
+          <div class="plateau-analytics-state" role="status">
+            Chargement des indicateurs Plateau Spécial…
+          </div>
+        } @else if (plateauError()) {
+          <div class="plateau-analytics-state plateau-analytics-error" role="alert">
+            <span>{{ plateauError() }}</span>
+            <button type="button" class="hrms-retry-button" (click)="loadPlateauDashboard()">
+              Réessayer
+            </button>
+          </div>
+        } @else if (plateauDashboard(); as data) {
+          <div class="plateau-overview-metrics">
+            <article class="plateau-overview-metric plateau-total-metric">
+              <span aria-hidden="true">▰</span>
+              <div>
+                <small>Dossiers suivis</small>
+                <strong>{{ data.summary.totalCount }}</strong>
+              </div>
+            </article>
+            <article class="plateau-overview-metric plateau-progress-metric">
+              <span aria-hidden="true">⚒</span>
+              <div>
+                <small>En fabrication</small>
+                <strong>{{ data.summary.inProgressCount }}</strong>
+              </div>
+            </article>
+            <article class="plateau-overview-metric plateau-unpaid-metric">
+              <span aria-hidden="true">↗</span>
+              <div>
+                <small>À encaisser</small>
+                <strong>{{ formatAmount(data.summary.deliveredUnpaidAmount) }} <i>DT</i></strong>
+                <small>{{ data.summary.deliveredUnpaidCount }} après livraison</small>
+              </div>
+            </article>
+            <article class="plateau-overview-metric plateau-paid-metric">
+              <span aria-hidden="true">✓</span>
+              <div>
+                <small>Dossiers réglés</small>
+                <strong>{{ data.summary.paidCount }}</strong>
+              </div>
+            </article>
+          </div>
+
+          <section class="plateau-status-analysis" aria-labelledby="plateau-status-title">
+            <header>
+              <div>
+                <p class="analytics-category">ÉTAT DE L’ATELIER</p>
+                <h4 id="plateau-status-title">Répartition des dossiers</h4>
+              </div>
+              <span>{{ data.summary.totalCount }} au total</span>
+            </header>
+            <div
+              class="home-plateau-status-bar"
+              role="img"
+              [attr.aria-label]="
+                'Répartition : ' +
+                data.summary.inProgressCount +
+                ' en fabrication, ' +
+                data.summary.deliveredUnpaidCount +
+                ' à encaisser, ' +
+                data.summary.paidCount +
+                ' réglés'
+              "
+            >
+              <span
+                class="home-plateau-status-segment home-plateau-status-fabrication"
+                [style.width.%]="plateauStatusWidth(data.summary.inProgressCount)"
+              ></span>
+              <span
+                class="home-plateau-status-segment home-plateau-status-unpaid"
+                [style.width.%]="plateauStatusWidth(data.summary.deliveredUnpaidCount)"
+              ></span>
+              <span
+                class="home-plateau-status-segment home-plateau-status-paid"
+                [style.width.%]="plateauStatusWidth(data.summary.paidCount)"
+              ></span>
+            </div>
+            <div class="home-plateau-status-legend">
+              <span>
+                <i class="home-plateau-status-dot home-plateau-status-fabrication"></i>
+                Fabrication <strong>{{ data.summary.inProgressCount }}</strong>
+              </span>
+              <span>
+                <i class="home-plateau-status-dot home-plateau-status-unpaid"></i>
+                À encaisser <strong>{{ data.summary.deliveredUnpaidCount }}</strong>
+              </span>
+              <span>
+                <i class="home-plateau-status-dot home-plateau-status-paid"></i>
+                Réglés <strong>{{ data.summary.paidCount }}</strong>
+              </span>
+            </div>
+          </section>
+
+          <section class="home-plateau-activity" aria-labelledby="plateau-activity-title">
+            <header>
+              <div>
+                <p class="analytics-category">SUIVI DES DOSSIERS</p>
+                <h4 id="plateau-activity-title">Dossiers récemment enregistrés</h4>
+              </div>
+              <span>{{ data.carriers.length }} dossier(s)</span>
+            </header>
+            @if (recentPlateauCarriers().length > 0) {
+              <ol class="home-plateau-activity-list">
+                @for (carrier of recentPlateauCarriers(); track carrier.id) {
+                  <li
+                    class="home-plateau-activity-item"
+                    [class.home-plateau-activity-in-progress]="carrier.status === 'IN_PROGRESS'"
+                    [class.home-plateau-activity-delivered]="carrier.status === 'DELIVERED'"
+                    [class.home-plateau-activity-paid]="carrier.status === 'PAID'"
+                  >
+                    <span class="home-plateau-activity-icon" aria-hidden="true">
+                      {{ carrier.status === 'PAID' ? '✓' : carrier.status === 'DELIVERED' ? '↗' : '⚒' }}
+                    </span>
+                    <div class="home-plateau-activity-copy">
+                      <strong>{{ carrier.reference }} · {{ carrier.clientName }}</strong>
+                      <span>{{ carrier.description }} · {{ formatDate(carrier.createdOn) }}</span>
+                    </div>
+                    <span class="home-plateau-activity-status">
+                      {{ plateauStatusLabel(carrier.status) }}
+                    </span>
+                    <strong class="home-plateau-activity-amount">
+                      {{ formatAmount(carrier.amountDue) }} <small>DT</small>
+                    </strong>
+                  </li>
+                }
+              </ol>
+            } @else {
+              <p class="home-plateau-empty">Aucun dossier n’a encore été enregistré.</p>
+            }
+          </section>
+        }
+      </details>
+
+      <details
+        id="tracking-analytics"
+        class="analytics-card tracking-overview-card"
+        aria-labelledby="tracking-title"
+      >
+        <summary class="analytics-card-header">
+          <span class="analytics-icon tracking-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M4 5.5h15a1 1 0 0 1 1 1V19H5a2 2 0 0 1-2-2V6.5a1 1 0 0 1 1-1Z"></path>
+              <path d="M3 9h17m-5 5h2m-13-8V4h13v2"></path>
+            </svg>
+          </span>
+          <div>
+            <p class="analytics-category">ACHATS PARTAGÉS</p>
+            <h3 id="tracking-title">Suivi des dépenses</h3>
+          </div>
+          <span class="data-badge">
+            {{ hrmsLoading() ? 'Chargement' : hrmsError() ? 'Indisponible' : monthLabel() }}
+          </span>
+        </summary>
+        @if (hrmsLoading()) {
+          <div class="home-tracking-state" role="status">Chargement des achats enregistrés…</div>
+        } @else if (hrmsError()) {
+          <div class="home-tracking-state home-tracking-error" role="alert">
+            <span>{{ hrmsError() }}</span>
+            <button type="button" class="hrms-retry-button" (click)="loadMonth()">Réessayer</button>
+          </div>
+        } @else if (trackingPeriodStats(); as tracking) {
+          <section class="home-tracking-content">
+            <header class="home-tracking-heading">
+              <div>
+                <p class="home-tracking-eyebrow">ANALYSE DES ACHATS · {{ monthLabel() }}</p>
+                <h4>{{ trackingView() === 'MONTH' ? 'Les dépenses suivies ce mois' : 'Les dépenses suivies cette semaine' }}</h4>
+                <p>Montants saisis manuellement, par membre et par catégorie — hors paies et avances HRMS.</p>
+              </div>
+              <div class="home-tracking-controls">
+                <label class="home-tracking-month-picker">
+                  <span>Mois</span>
+                  <input
+                    type="month"
+                    [value]="selectedMonth()"
+                    [max]="maxMonth"
+                    (change)="changeMonth($event)"
+                  />
+                </label>
+                <div class="home-tracking-view-toggle" role="group" aria-label="Période des dépenses">
+                  <button
+                    type="button"
+                    [class.home-tracking-view-active]="trackingView() === 'MONTH'"
+                    [attr.aria-pressed]="trackingView() === 'MONTH'"
+                    (click)="setTrackingView('MONTH')"
+                  >Par mois</button>
+                  <button
+                    type="button"
+                    [class.home-tracking-view-active]="trackingView() === 'WEEK'"
+                    [attr.aria-pressed]="trackingView() === 'WEEK'"
+                    (click)="setTrackingView('WEEK')"
+                  >Par semaine</button>
+                </div>
+                @if (trackingView() === 'WEEK') {
+                  <label class="home-tracking-week-picker">
+                    <span>Semaine</span>
+                    <select
+                      [value]="selectedTrackingWeek() || trackingWeekStart()"
+                      (change)="changeTrackingWeek($event)"
+                    >
+                      @for (week of hrmsStats()?.tracking?.weeks ?? []; track week.weekStart) {
+                        <option [value]="week.weekStart">Du {{ formatDate(week.weekStart) }}</option>
+                      }
+                    </select>
+                  </label>
+                }
+              </div>
+            </header>
+
+            <div class="home-tracking-metrics" aria-label="Résumé des achats de la période">
+              <article class="home-tracking-metric home-tracking-total">
+                <span class="home-tracking-metric-icon" aria-hidden="true">↘</span>
+                <div>
+                  <span>Dépenses {{ trackingView() === 'MONTH' ? 'du mois' : 'de la semaine' }}</span>
+                  <strong>{{ formatAmount(tracking.totalSpend) }}</strong>
+                  <small>{{ trackingView() === 'MONTH' ? 'Achats enregistrés ce mois' : 'Achats enregistrés cette semaine' }}</small>
+                </div>
+              </article>
+              <article class="home-tracking-metric">
+                <span class="home-tracking-metric-icon" aria-hidden="true">▤</span>
+                <div>
+                  <span>Achats suivis</span>
+                  <strong>{{ tracking.purchaseCount }}</strong>
+                  <small>Articles documentés</small>
+                </div>
+              </article>
+              <article class="home-tracking-metric">
+                <span class="home-tracking-metric-icon" aria-hidden="true">◎</span>
+                <div>
+                  <span>Membres contributeurs</span>
+                  <strong>{{ tracking.contributorCount }}</strong>
+                  <small>Personnes ayant enregistré un achat</small>
+                </div>
+              </article>
+              <article class="home-tracking-metric">
+                <span class="home-tracking-metric-icon" aria-hidden="true">◷</span>
+                <div>
+                  <span>Moyenne par achat</span>
+                  <strong>{{ formatAmount(tracking.averageSpend) }}</strong>
+                  <small>{{ trackingView() === 'MONTH' ? 'Montant moyen du mois' : 'Montant moyen de la semaine' }}</small>
+                </div>
+              </article>
+            </div>
+
+            <div class="home-tracking-breakdowns">
+              <section class="home-tracking-panel" aria-labelledby="tracking-members-title">
+                <header class="home-tracking-panel-heading">
+                  <div>
+                    <p class="home-tracking-eyebrow">RESPONSABILITÉ</p>
+                    <h5 id="tracking-members-title">Dépenses par membre</h5>
+                  </div>
+                  <span>{{ tracking.members.length }} membre(s)</span>
+                </header>
+                @if (tracking.members.length > 0) {
+                  <div class="home-tracking-breakdown-list">
+                    @for (member of tracking.members; track member.name) {
+                      <div class="home-tracking-breakdown-row">
+                        <span class="home-tracking-avatar" aria-hidden="true">
+                          {{ member.name.charAt(0).toUpperCase() }}
+                        </span>
+                        <div class="home-tracking-breakdown-copy">
+                          <div>
+                            <strong>{{ member.name }}</strong>
+                            <small>{{ member.count }} achat(s)</small>
+                          </div>
+                          <span class="home-tracking-bar" aria-hidden="true">
+                            <i [style.width.%]="member.width"></i>
+                          </span>
+                        </div>
+                        <strong class="home-tracking-breakdown-amount">{{ formatAmount(member.amount) }}</strong>
+                      </div>
+                    }
+                  </div>
+                } @else {
+                  <p class="home-tracking-empty">Aucune dépense enregistrée pour cette période.</p>
+                }
+              </section>
+
+              <section class="home-tracking-panel" aria-labelledby="tracking-categories-title">
+                <header class="home-tracking-panel-heading">
+                  <div>
+                    <p class="home-tracking-eyebrow">POSTES DE DÉPENSE</p>
+                    <h5 id="tracking-categories-title">Répartition par catégorie</h5>
+                  </div>
+                  <span>{{ tracking.categories.length }} catégorie(s)</span>
+                </header>
+                @if (tracking.categories.length > 0) {
+                  <div class="home-tracking-breakdown-list">
+                    @for (category of tracking.categories; track category.name) {
+                      <div class="home-tracking-breakdown-row">
+                        <span class="home-tracking-category-dot" aria-hidden="true"></span>
+                        <div class="home-tracking-breakdown-copy">
+                          <div>
+                            <strong>{{ category.name }}</strong>
+                            <small>{{ category.count }} achat(s)</small>
+                          </div>
+                          <span class="home-tracking-bar" aria-hidden="true">
+                            <i [style.width.%]="category.width"></i>
+                          </span>
+                        </div>
+                        <strong class="home-tracking-breakdown-amount">{{ formatAmount(category.amount) }}</strong>
+                      </div>
+                    }
+                  </div>
+                } @else {
+                  <p class="home-tracking-empty">Aucune catégorie enregistrée pour cette période.</p>
+                }
+              </section>
+            </div>
+
+            <section class="home-tracking-panel home-tracking-weekly" aria-labelledby="tracking-weekly-title">
+              <header class="home-tracking-panel-heading">
+                <div>
+                  <p class="home-tracking-eyebrow">{{ trackingView() === 'MONTH' ? 'RYTHME DES ACHATS' : 'PÉRIODE ANALYSÉE' }}</p>
+                  <h5 id="tracking-weekly-title">{{ trackingView() === 'MONTH' ? 'Dépenses par semaine' : 'Détail de la semaine' }}</h5>
+                </div>
+                <span>{{ trackingView() === 'MONTH' ? 'Montants du mois sélectionné' : 'Données filtrées sur la semaine choisie' }}</span>
+              </header>
+              @if (trackingView() === 'MONTH' && tracking.purchaseCount > 0) {
+                <div class="home-tracking-weeks">
+                  @for (week of hrmsStats()?.tracking?.weeks ?? []; track week.weekStart) {
+                    <div class="home-tracking-week">
+                      <span>Semaine du {{ formatDate(week.weekStart) }}</span>
+                      <div class="home-tracking-bar" role="img" [attr.aria-label]="'Dépenses : ' + formatAmount(week.totalSpend)">
+                        <i [style.width.%]="week.width"></i>
+                      </div>
+                      <strong>{{ formatAmount(week.totalSpend) }}</strong>
+                    </div>
+                  }
+                </div>
+              } @else if (trackingView() === 'WEEK') {
+                <div class="home-tracking-selected-week">
+                  <span class="home-tracking-week-icon" aria-hidden="true">◷</span>
+                  <div>
+                    <strong>Semaine du {{ formatDate(trackingWeekStart()) }}</strong>
+                    <span>{{ tracking.purchaseCount }} achat(s) · {{ tracking.contributorCount }} membre(s) · moyenne de {{ formatAmount(tracking.averageSpend) }} par achat</span>
+                  </div>
+                  <strong>{{ formatAmount(tracking.totalSpend) }}</strong>
+                </div>
+              } @else {
+                <p class="home-tracking-empty">Aucun achat enregistré pour cette période.</p>
+              }
+            </section>
+
+            <section class="home-tracking-panel home-tracking-recent" aria-labelledby="tracking-recent-title">
+              <header class="home-tracking-panel-heading">
+                <div>
+                  <p class="home-tracking-eyebrow">TRACE DES ENREGISTREMENTS</p>
+                  <h5 id="tracking-recent-title">Dépenses récentes</h5>
+                </div>
+                <span>Qui l’a enregistrée et pour quoi</span>
+              </header>
+              @if (tracking.recentExpenses.length > 0) {
+                <ol class="home-tracking-recent-list">
+                  @for (expense of tracking.recentExpenses; track expense.id) {
+                    <li class="home-tracking-recent-item">
+                      <span class="home-tracking-recent-avatar" aria-hidden="true">
+                        {{ (expense.createdBy || 'U').charAt(0).toUpperCase() }}
+                      </span>
+                      <div class="home-tracking-recent-description">
+                        <strong>{{ expense.description?.trim() || expense.category }}</strong>
+                        <span>{{ expense.category }} · {{ formatDate(expense.occurredOn) }}</span>
+                      </div>
+                      <span class="home-tracking-recorded-by">Par <strong>{{ expense.createdBy || 'Utilisateur inconnu' }}</strong></span>
+                      <strong class="home-tracking-recent-amount">{{ formatAmount(expense.amount) }}</strong>
+                    </li>
+                  }
+                </ol>
+              } @else {
+                <p class="home-tracking-empty">Aucune dépense à afficher pour ce mois.</p>
+              }
+            </section>
+          </section>
+        }
+      </details>
+    </div>
+  </section>
+
+  <dialog
+    #movementDialog
+    class="money-movement-dialog"
+    aria-labelledby="movement-dialog-title"
+    (click)="closeMovementDialogOnBackdrop($event)"
+    (close)="handleMovementDialogClose()"
+  >
+    <form
+      class="money-movement-form"
+      [class.money-movement-form-income]="movementDraft().direction === 'INFLOW'"
+      [class.money-movement-form-expense]="movementDraft().direction === 'OUTFLOW'"
+      (submit)="saveMovement($event)"
+    >
+      <header>
+        <div>
+          <p class="finance-eyebrow">NOUVEAU MOUVEMENT</p>
+          <h5 id="movement-dialog-title">
+            {{ movementDraft().direction === 'INFLOW' ? 'Enregistrer une entrée' : 'Enregistrer une dépense' }}
+          </h5>
+        </div>
+        <button
+          type="button"
+          class="finance-close-button"
+          aria-label="Fermer le formulaire"
+          (click)="closeMovementForm()"
+        >
+          ×
+        </button>
+      </header>
+      <div class="money-movement-fields">
+        <label>
+          <span>Type de mouvement</span>
+          <select
+            [value]="movementDraft().direction"
+            (change)="updateMovementDirection($event)"
+          >
+            <option value="INFLOW">Argent reçu</option>
+            <option value="OUTFLOW">Argent dépensé</option>
+          </select>
+        </label>
+        <label>
+          <span>Catégorie</span>
+          <input
+            type="text"
+            maxlength="50"
+            required
+            autofocus
+            [value]="movementDraft().category"
+            (input)="updateMovementText('category', $event)"
+            placeholder="Ex. vente, carburant, réparation"
+          />
+        </label>
+        <label>
+          <span>Montant</span>
+          <input
+            type="number"
+            min="0.001"
+            step="0.001"
+            required
+            [value]="movementDraft().amount"
+            (input)="updateMovementText('amount', $event)"
+          />
+        </label>
+        <label>
+          <span>Date du mouvement</span>
+          <input
+            type="date"
+            required
+            [min]="selectedMonthStart()"
+            [max]="selectedMonthEnd()"
+            [value]="movementDraft().occurredOn"
+            (input)="updateMovementText('occurredOn', $event)"
+          />
+        </label>
+        <label class="money-movement-description">
+          <span>Détail utile (facultatif)</span>
+          <input
+            type="text"
+            maxlength="160"
+            [value]="movementDraft().description"
+            (input)="updateMovementText('description', $event)"
+            placeholder="Ex. vente client, facture, achat de fournitures"
+          />
+        </label>
+      </div>
+      @if (movementError()) {
+        <p class="finance-form-error" role="alert">{{ movementError() }}</p>
+      }
+      <footer>
+        <span>Le mouvement sera comptabilisé immédiatement. La devise n’est pas configurée.</span>
+        <div>
+          <button
+            type="button"
+            class="finance-cancel-button"
+            (click)="closeMovementForm()"
+          >
+            Annuler
+          </button>
+          <button
+            type="submit"
+            class="finance-save-button"
+            [disabled]="movementSubmitting()"
+          >
+            {{ movementSubmitting() ? 'Enregistrement…' : 'Enregistrer' }}
+          </button>
+        </div>
+
+        @if (auditDialogOpen()) {
+          <div class="dialog-layer">
+            <button
+              class="dialog-backdrop"
+              type="button"
+              aria-label="Fermer l’historique"
+              (click)="closeAuditHistory()"
+            ></button>
+            <section class="hrms-dialog" role="dialog" aria-modal="true" aria-labelledby="finance-audit-title">
+              <header class="dialog-heading">
+                <div>
+                  <p class="finance-eyebrow">JOURNAL IMMUTABLE</p>
+                  <h2 id="finance-audit-title">{{ auditTitle() }}</h2>
+                </div>
+                <button class="icon-button" type="button" aria-label="Fermer" (click)="closeAuditHistory()">×</button>
+              </header>
+              @if (auditLoading()) {
+                <p role="status">Chargement de l’historique…</p>
+              } @else if (auditError()) {
+                <p class="finance-form-error" role="alert">{{ auditError() }}</p>
+              } @else if (auditRecords().length > 0) {
+                <ol class="audit-history-list">
+                  @for (entry of auditRecords(); track entry.id) {
+                    <li>
+                      <strong>{{ entry.action }}</strong>
+                      <span>{{ entry.actor }} · {{ entry.actorEmail }} · {{ entry.occurredAt }}</span>
+                      @if (entry.beforeData) { <pre>Avant : {{ entry.beforeData }}</pre> }
+                      @if (entry.afterData) { <pre>Après : {{ entry.afterData }}</pre> }
+                    </li>
+                  }
+                </ol>
+              } @else {
+                <p>Aucun événement enregistré pour cet élément.</p>
+              }
+            </section>
+          </div>
+        }
+      </footer>
+    </form>
+  </dialog>
+</div>
