@@ -1,10 +1,15 @@
 package com.stedimassi.workspace.hrms;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -34,6 +39,8 @@ class HrmsServiceTest {
     private final PayrollSettlementRepository settlements = mock(PayrollSettlementRepository.class);
     private final PayrollDeductionRepository deductions = mock(PayrollDeductionRepository.class);
     private final CompanyMoneyMovementRepository movements = mock(CompanyMoneyMovementRepository.class);
+    private final CompanyMoneyReimbursementRepository reimbursements =
+            mock(CompanyMoneyReimbursementRepository.class);
     private final AppUserRepository users = mock(AppUserRepository.class);
     private final BusinessAuditService audit = mock(BusinessAuditService.class);
     private final HrmsService service = new HrmsService(
@@ -43,6 +50,7 @@ class HrmsServiceTest {
             settlements,
             deductions,
             movements,
+            reimbursements,
             users,
             audit
     );
@@ -206,21 +214,35 @@ class HrmsServiceTest {
     void createsAndListsCompanyIncomeMovements() {
         AppUser administrator = user();
         LocalDate occurredOn = LocalDate.of(2026, 12, 8);
+        CompanyMoneyMovement priorExpense = new CompanyMoneyMovement(
+                CashDirection.OUTFLOW,
+                "Carburant",
+                null,
+                null,
+                new BigDecimal("75.000"),
+                occurredOn.minusMonths(1),
+                "Plein antérieur",
+                administrator
+        );
+        priorExpense.markReimbursed(occurredOn, administrator);
         when(movements.save(any(CompanyMoneyMovement.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
-        when(movements.findAllByOccurredOnBetweenOrderByOccurredOnDescCreatedAtDesc(
+        when(movements.findAllRelevantForDateRange(
                 occurredOn.minusDays(1),
                 occurredOn
-        )).thenReturn(List.of(new CompanyMoneyMovement(
-                CashDirection.INFLOW,
-                "Vente de pièces",
-                null,
-                null,
-                new BigDecimal("125.500"),
-                occurredOn,
-                "Vente comptoir",
-                administrator
-        )));
+        )).thenReturn(List.of(
+                new CompanyMoneyMovement(
+                        CashDirection.INFLOW,
+                        "Vente de pièces",
+                        null,
+                        null,
+                        new BigDecimal("125.500"),
+                        occurredOn,
+                        "Vente comptoir",
+                        administrator
+                ),
+                priorExpense
+        ));
 
         var created = service.createMoneyMovement(new MoneyMovementRequest(
                 CashDirection.INFLOW,
@@ -234,8 +256,11 @@ class HrmsServiceTest {
         assertEquals(CashDirection.INFLOW, created.direction());
         assertEquals("Vente de pièces", created.category());
         assertEquals("Vente comptoir", created.description());
+        assertEquals(2, listed.size());
+        assertEquals(occurredOn.minusMonths(1), listed.get(1).occurredOn());
+        assertEquals(occurredOn, listed.get(1).reimbursedOn());
         assertEquals("Sami", created.createdBy());
-        assertEquals(1, listed.size());
+        assertEquals(2, listed.size());
         assertEquals(new BigDecimal("125.500"), listed.getFirst().amount());
     }
 
@@ -262,6 +287,181 @@ class HrmsServiceTest {
     }
 
     @Test
+    void recordsPartialReimbursementAndReturnsTheRemainingBalance() {
+        AppUser administrator = user();
+        CompanyMoneyMovement firstMovement = new CompanyMoneyMovement(
+                CashDirection.OUTFLOW,
+                "Carburant",
+                null,
+                null,
+                new BigDecimal("68.000"),
+                WEEK_START,
+                "Plein de carburant",
+                administrator
+        );
+        CompanyMoneyMovement secondMovement = new CompanyMoneyMovement(
+                CashDirection.OUTFLOW,
+                "Fournitures",
+                null,
+                null,
+                new BigDecimal("32.000"),
+                WEEK_START.minusDays(2),
+                "Visserie",
+                administrator
+        );
+        when(movements
+                .findAllByCreatedBy_IdAndDirectionOrderByOccurredOnAscCreatedAtAsc(
+                        USER_ID,
+                        CashDirection.OUTFLOW
+                ))
+                .thenReturn(List.of(firstMovement, secondMovement));
+        when(reimbursements.sumAmountsByMemberId(USER_ID)).thenReturn(new BigDecimal("0.000"));
+        when(reimbursements.save(any(CompanyMoneyReimbursement.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        var reimbursed = service.reimburseMyOutstandingExpenses(
+                USER_ID,
+                new BigDecimal("40.000")
+        );
+
+        assertEquals("Sami", reimbursed.memberName());
+        assertEquals(new BigDecimal("40.000"), reimbursed.amount());
+        assertEquals(new BigDecimal("60.000"), reimbursed.remainingAmount());
+        assertEquals(LocalDate.now(), reimbursed.reimbursedOn());
+        assertEquals("Sami", reimbursed.reimbursedBy());
+        assertNull(firstMovement.getReimbursedOn());
+        assertNull(secondMovement.getReimbursedOn());
+        verify(movements).findAllByCreatedBy_IdAndDirectionOrderByOccurredOnAscCreatedAtAsc(
+                USER_ID,
+                CashDirection.OUTFLOW
+        );
+        verify(reimbursements).save(any(CompanyMoneyReimbursement.class));
+        verify(audit).record(
+                eq("MONEY_REIMBURSEMENT"),
+                isNull(),
+                eq("CREATED"),
+                eq(administrator),
+                isNull(),
+                any()
+        );
+    }
+
+    @Test
+    void rejectsReimbursementAboveTheOutstandingBalance() {
+        AppUser administrator = user();
+        CompanyMoneyMovement movement = new CompanyMoneyMovement(
+                CashDirection.OUTFLOW,
+                "Carburant",
+                null,
+                null,
+                new BigDecimal("100.000"),
+                WEEK_START,
+                "Plein de carburant",
+                administrator
+        );
+        when(movements.findAllByCreatedBy_IdAndDirectionOrderByOccurredOnAscCreatedAtAsc(
+                USER_ID,
+                CashDirection.OUTFLOW
+        )).thenReturn(List.of(movement));
+        when(reimbursements.sumAmountsByMemberId(USER_ID)).thenReturn(new BigDecimal("75.000"));
+
+        ResponseStatusException error = assertThrows(
+                ResponseStatusException.class,
+                () -> service.reimburseMyOutstandingExpenses(USER_ID, new BigDecimal("25.001"))
+        );
+
+        assertEquals(HttpStatus.BAD_REQUEST, error.getStatusCode());
+        verify(reimbursements, never()).save(any(CompanyMoneyReimbursement.class));
+    }
+
+    @Test
+    void doesNotConfirmAnEmptyReimbursement() {
+        user();
+        when(movements
+                .findAllByCreatedBy_IdAndDirectionOrderByOccurredOnAscCreatedAtAsc(
+                        USER_ID,
+                        CashDirection.OUTFLOW
+                ))
+                .thenReturn(List.of());
+        when(reimbursements.sumAmountsByMemberId(USER_ID)).thenReturn(new BigDecimal("0.000"));
+
+        ResponseStatusException error = assertThrows(
+                ResponseStatusException.class,
+                () -> service.reimburseMyOutstandingExpenses(USER_ID, new BigDecimal("10.000"))
+        );
+
+        assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
+        verify(reimbursements, never()).save(any(CompanyMoneyReimbursement.class));
+    }
+
+    @Test
+    void trackingOverviewExcludesSystemManagedExpenses() {
+        AppUser administrator = user();
+        CompanyMoneyMovement manualExpense = new CompanyMoneyMovement(
+                CashDirection.OUTFLOW,
+                "Carburant",
+                null,
+                null,
+                new BigDecimal("68.000"),
+                WEEK_START,
+                "Plein de carburant",
+                administrator
+        );
+        CompanyMoneyMovement managedExpense = new CompanyMoneyMovement(
+                CashDirection.OUTFLOW,
+                CompanyMoneyMovement.PLATEAU_CARRIER_PAYMENT_CATEGORY,
+                null,
+                null,
+                new BigDecimal("300.000"),
+                WEEK_START,
+                "Paiement transporteur",
+                administrator
+        );
+        when(movements.findAllByDirectionOrderByOccurredOnDescCreatedAtDesc(CashDirection.OUTFLOW))
+                .thenReturn(List.of(manualExpense, managedExpense));
+
+        var tracked = service.getTrackableMoneyMovements();
+
+        assertEquals(1, tracked.size());
+        assertEquals("Carburant", tracked.getFirst().category());
+    }
+
+    @Test
+    void doesNotAllowAReimbursedExpenseToBeEdited() {
+        AppUser administrator = user();
+        CompanyMoneyMovement movement = new CompanyMoneyMovement(
+                CashDirection.OUTFLOW,
+                "Carburant",
+                null,
+                null,
+                new BigDecimal("68.000"),
+                WEEK_START,
+                "Plein de carburant",
+                administrator
+        );
+        movement.markReimbursed(WEEK_START, administrator);
+        when(movements.findByIdForUpdateWithAdvance(42L)).thenReturn(Optional.of(movement));
+
+        ResponseStatusException error = assertThrows(
+                ResponseStatusException.class,
+                () -> service.updateMoneyMovement(
+                        42L,
+                        new MoneyMovementRequest(
+                                CashDirection.OUTFLOW,
+                                "Carburant",
+                                new BigDecimal("75.000"),
+                                WEEK_START,
+                                "Montant modifié"
+                        ),
+                        USER_ID
+                )
+        );
+
+        assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
+        verify(movements, never()).save(any(CompanyMoneyMovement.class));
+    }
+
+    @Test
     void rejectsInvalidCompanyMovementDateRange() {
         LocalDate from = LocalDate.of(2026, 12, 9);
         ResponseStatusException error = assertThrows(
@@ -271,7 +471,7 @@ class HrmsServiceTest {
 
         assertEquals(HttpStatus.BAD_REQUEST, error.getStatusCode());
         verify(movements, never())
-                .findAllByOccurredOnBetweenOrderByOccurredOnDescCreatedAtDesc(any(), any());
+                .findAllRelevantForDateRange(any(), any());
     }
 
     private HrmsWorker worker() {

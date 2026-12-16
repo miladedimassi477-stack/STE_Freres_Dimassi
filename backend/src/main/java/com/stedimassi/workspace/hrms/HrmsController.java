@@ -9,7 +9,10 @@ import com.stedimassi.workspace.hrms.HrmsDtos.AdvanceResponse;
 import com.stedimassi.workspace.hrms.HrmsDtos.AuditResponse;
 import com.stedimassi.workspace.hrms.HrmsDtos.AttendanceRequest;
 import com.stedimassi.workspace.hrms.HrmsDtos.MoneyMovementRequest;
+import com.stedimassi.workspace.hrms.HrmsDtos.MoneyMovementReimbursementRequest;
+import com.stedimassi.workspace.hrms.HrmsDtos.MoneyMovementReimbursementResponse;
 import com.stedimassi.workspace.hrms.HrmsDtos.MoneyMovementResponse;
+import com.stedimassi.workspace.hrms.HrmsDtos.MoneyReimbursementEventResponse;
 import com.stedimassi.workspace.hrms.HrmsDtos.PayRequest;
 import com.stedimassi.workspace.hrms.HrmsDtos.PaymentResponse;
 import com.stedimassi.workspace.hrms.HrmsDtos.PayrollResponse;
@@ -176,6 +179,22 @@ public class HrmsController {
         return hrms.getMoneyMovements(from, to);
     }
 
+    @GetMapping("/money-movements/tracking")
+    public List<MoneyMovementResponse> getTrackableMoneyMovements(HttpSession session) {
+        SessionAuthentication.requireUserId(session);
+        return hrms.getTrackableMoneyMovements();
+    }
+
+    @GetMapping("/money-movements/reimbursements")
+    public List<MoneyReimbursementEventResponse> getMoneyReimbursements(
+            @RequestParam(required = false) LocalDate from,
+            @RequestParam(required = false) LocalDate to,
+            HttpSession session
+    ) {
+        SessionAuthentication.requireUserId(session);
+        return hrms.getMoneyReimbursements(from, to);
+    }
+
     @PostMapping("/money-movements")
     @ResponseStatus(HttpStatus.CREATED)
     public MoneyMovementResponse createMoneyMovement(
@@ -194,6 +213,15 @@ public class HrmsController {
     ) {
         Long userId = SessionAuthentication.requireUserId(session);
         return hrms.updateMoneyMovement(movementId, request, userId);
+    }
+
+    @PatchMapping("/money-movements/reimburse-self")
+    public MoneyMovementReimbursementResponse reimburseMyOutstandingExpenses(
+            @Valid @RequestBody MoneyMovementReimbursementRequest request,
+            HttpSession session
+    ) {
+        Long userId = SessionAuthentication.requireUserId(session);
+        return hrms.reimburseMyOutstandingExpenses(userId, request.amount());
     }
 
     @GetMapping("/audit")

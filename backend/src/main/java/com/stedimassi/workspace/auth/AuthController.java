@@ -6,6 +6,9 @@ import com.stedimassi.workspace.alerts.SystemAlertService;
 import com.stedimassi.workspace.security.SessionAuthentication;
 import com.stedimassi.workspace.user.AppUser;
 import com.stedimassi.workspace.user.AppUserRepository;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
@@ -46,6 +49,10 @@ public class AuthController {
     }
 
     @PostMapping("/login")
+    @Operation(description = """
+            Sign in before calling protected operations. Swagger UI retains the session cookie when
+            requests use the same host.
+            """)
     public UserIdentity signIn(
             @Valid @RequestBody SignInRequest request,
             HttpServletRequest servletRequest
@@ -66,7 +73,11 @@ public class AuthController {
     }
 
     @GetMapping("/csrf")
-    public CsrfResponse csrfToken(CsrfToken csrfToken) {
+    @Operation(description = """
+            Execute this once before signing in from Swagger UI. It initializes the CSRF cookie used
+            automatically for write requests.
+            """)
+    public CsrfResponse csrfToken(@Parameter(hidden = true) CsrfToken csrfToken) {
         return new CsrfResponse(csrfToken.getToken());
     }
 
@@ -77,7 +88,10 @@ public class AuthController {
         session.invalidate();
     }
 
-    public record SignInRequest(@NotBlank @Email String email, @NotBlank String password) {
+    public record SignInRequest(
+            @NotBlank @Email @Schema(example = "sami@stedimassi.local") String email,
+            @NotBlank @Schema(example = "sami123", format = "password") String password
+    ) {
     }
 
     public record CsrfResponse(String token) {

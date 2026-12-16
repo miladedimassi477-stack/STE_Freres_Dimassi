@@ -15,6 +15,9 @@ import {
   IsuzuInvoice,
   IsuzuVehicle,
 } from './isuzu-api.service';
+import { COMPANY_BILLING_DEFAULTS } from '../company-billing-defaults';
+import { CLIENT_BILLING_DEFAULTS } from '../client-billing-defaults';
+import { amountToFrenchWords as toFrenchAmountInWords } from '../amount-to-words';
 import { downloadCsv, printReport } from '../report-export';
 
 interface VehicleDraft {
@@ -61,6 +64,7 @@ interface InvoiceDraft {
   sellerPhone: string;
   sellerEmail: string;
   sellerTaxId: string;
+  sellerRib: string;
   invoiceNumber: string;
   invoiceDate: string;
   preparedBy: string;
@@ -71,10 +75,21 @@ interface InvoiceDraft {
   clientCity: string;
   clientCountry: string;
   clientTaxId: string;
+  clientPhone: string;
+  clientFax: string;
+  clientEmail: string;
+  fodecRate: string;
   fiscalStamp: string;
   items: InvoiceItemDraft[];
-  amountInWords: string;
   notes: string;
+}
+
+interface MonthlyConfirmedOut {
+  month: string;
+  label: string;
+  fullLabel: string;
+  count: number;
+  width: number;
 }
 
 @Component({
@@ -92,6 +107,7 @@ export class Isuzu {
   protected readonly maxMonth = this.monthKey(new Date());
   protected readonly maxDate = this.today();
   protected readonly dashboard = signal<IsuzuDashboard | null>(null);
+  protected readonly vehicleSearch = signal('');
   protected readonly loading = signal(true);
   protected readonly error = signal('');
   protected readonly feedback = signal('');
@@ -111,6 +127,10 @@ export class Isuzu {
   protected readonly selectedInvoiceVehicleIds = signal<number[]>([]);
   protected readonly invoice = signal(false);
   protected readonly invoiceDraft = signal<InvoiceDraft>(this.createEmptyInvoiceDraft());
+  protected readonly invoicePaid = computed(() => {
+    const items = this.invoiceDraft().items;
+    return items.length > 0 && items.every((item) => Boolean(item.paidOn));
+  });
   protected readonly invoiceLoading = signal(false);
   protected readonly invoiceError = signal('');
   protected readonly invoiceTotals = computed(() => {
@@ -119,54 +139,108 @@ export class Isuzu {
       const parsed = Number(value);
       return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
     };
+    const round = (value: number): number =>
+      Math.round((value + Number.EPSILON) * 1000) / 1000;
     const taxGroups = new Map<number, { rate: number; base: number; tax: number }>();
     let gross = 0;
     let discount = 0;
     let netBeforeTax = 0;
+    let fodec = 0;
     let tax = 0;
+    const fodecRate = number(draft.fodecRate);
     const lines = draft.items.map((item) => {
       const quantity = number(item.quantity);
       const unitPrice = number(item.unitPrice);
       const vatRate = number(item.vatRate);
       const discountRate = number(item.discountRate);
-      const lineGross = quantity * unitPrice;
-      const lineDiscount = lineGross * (discountRate / 100);
-      const lineNet = Math.max(0, lineGross - lineDiscount);
-      const lineTax = lineNet * (vatRate / 100);
-      gross += lineGross;
-      discount += lineDiscount;
-      netBeforeTax += lineNet;
-      tax += lineTax;
+      const lineGross = round(quantity * unitPrice);
+      const lineDiscount = round(lineGross * (discountRate / 100));
+      const lineNet = round(Math.max(0, lineGross - lineDiscount));
+      const lineFodec = round(lineNet * (fodecRate / 100));
+      const lineTaxBase = round(lineNet + lineFodec);
+      const lineTax = round(lineTaxBase * (vatRate / 100));
+      gross = round(gross + lineGross);
+      discount = round(discount + lineDiscount);
+      netBeforeTax = round(netBeforeTax + lineNet);
+      fodec = round(fodec + lineFodec);
+      tax = round(tax + lineTax);
 
       const group = taxGroups.get(vatRate) ?? { rate: vatRate, base: 0, tax: 0 };
-      group.base += lineNet;
-      group.tax += lineTax;
+      group.base = round(group.base + lineTaxBase);
+      group.tax = round(group.tax + lineTax);
       taxGroups.set(vatRate, group);
 
+      const discountedUnitPrice = round(unitPrice * (1 - discountRate / 100));
+      const unitFodec = round(discountedUnitPrice * (fodecRate / 100));
       return {
         gross: lineGross,
         discount: lineDiscount,
+        fodec: lineFodec,
         netBeforeTax: lineNet,
         tax: lineTax,
         unitPrice,
-        unitPriceWithTax: unitPrice * (1 + vatRate / 100),
+        unitPriceWithTax: round((discountedUnitPrice + unitFodec) * (1 + vatRate / 100)),
       };
     });
     const fiscalStamp = number(draft.fiscalStamp);
+    const totalHtva = round(netBeforeTax + fodec);
+    const totalTtc = round(totalHtva + tax);
 
     return {
       lines,
       gross,
       discount,
       netBeforeTax,
+      fodec,
+      fodecRate,
+      totalHtva,
       tax,
       taxBreakdown: [...taxGroups.values()].sort((left, right) => left.rate - right.rate),
       fiscalStamp,
-      totalDue: netBeforeTax + tax + fiscalStamp,
+      totalTtc,
+      totalDue: round(totalTtc + fiscalStamp),
     };
   });
+  protected readonly amountToFrenchWords = toFrenchAmountInWords;
   protected readonly monthLabel = computed(() => this.formatMonth(this.selectedMonth()));
   protected readonly vehicles = computed(() => this.dashboard()?.vehicles ?? []);
+  protected readonly monthlyConfirmedOut = computed<MonthlyConfirmedOut[]>(() => {
+    const [year, monthNumber] = this.selectedMonth().split('-').map(Number);
+    const selectedDate = new Date(year, monthNumber - 1, 1, 12);
+    const vehicles = this.vehicles();
+    const months = Array.from({ length: 12 }, (_, index) => {
+      const date = new Date(
+        selectedDate.getFullYear(),
+        selectedDate.getMonth() - (11 - index),
+        1,
+        12,
+      );
+      const month = this.monthKey(date);
+      return {
+        month,
+        label: new Intl.DateTimeFormat('fr-FR', { month: 'short', year: '2-digit' })
+          .format(date)
+          .replace(/\.$/, ''),
+        fullLabel: this.formatMonth(month),
+        count: vehicles.filter((vehicle) => vehicle.deliveredOn?.startsWith(month)).length,
+      };
+    });
+    const largestMonthlyCount = Math.max(0, ...months.map((month) => month.count));
+
+    return months.map((month) => ({
+      ...month,
+      width: largestMonthlyCount ? (month.count / largestMonthlyCount) * 100 : 0,
+    }));
+  });
+  protected readonly hasMonthlyConfirmedOut = computed(() =>
+    this.monthlyConfirmedOut().some((month) => month.count > 0),
+  );
+  protected readonly filteredVehicles = computed(() => {
+    const query = this.vehicleSearch().trim().toLocaleLowerCase();
+    return this.vehicles().filter((vehicle) =>
+      vehicle.reference.toLocaleLowerCase().includes(query),
+    );
+  });
   protected readonly checks = computed(() => this.dashboard()?.checks ?? []);
   protected readonly unpaidVehicles = computed(() =>
     this.vehicles().filter((vehicle) => vehicle.status === 'DELIVERED'),
@@ -174,12 +248,16 @@ export class Isuzu {
   protected readonly paidVehicles = computed(() =>
     this.vehicles().filter((vehicle) => vehicle.status === 'PAID'),
   );
-  protected readonly selectedPaidVehicles = computed(() => {
+  protected readonly selectedInvoiceVehicles = computed(() => {
     const selectedIds = new Set(this.selectedInvoiceVehicleIds());
-    return this.paidVehicles().filter((vehicle) => selectedIds.has(vehicle.id));
+    return this.vehicles().filter(
+      (vehicle) =>
+        (vehicle.status === 'DELIVERED' || vehicle.status === 'PAID') &&
+        selectedIds.has(vehicle.id),
+    );
   });
-  protected readonly selectedPaidTotal = computed(() =>
-    this.selectedPaidVehicles().reduce((total, vehicle) => total + vehicle.amountDue, 0),
+  protected readonly selectedInvoiceTotal = computed(() =>
+    this.selectedInvoiceVehicles().reduce((total, vehicle) => total + vehicle.amountDue, 0),
   );
   protected readonly selectedVehicles = computed(() => {
     const selectedIds = new Set(this.selectedVehicleIds());
@@ -213,10 +291,12 @@ export class Isuzu {
       const dashboard = await this.api.getDashboard(from, to);
       if (sequence === this.loadSequence) {
         this.dashboard.set(dashboard);
-        const paidIds = new Set(
-          dashboard.vehicles.filter((vehicle) => vehicle.status === 'PAID').map((vehicle) => vehicle.id),
+        const eligibleIds = new Set(
+          dashboard.vehicles
+            .filter((vehicle) => vehicle.status === 'DELIVERED' || vehicle.status === 'PAID')
+            .map((vehicle) => vehicle.id),
         );
-        this.selectedInvoiceVehicleIds.update((ids) => ids.filter((id) => paidIds.has(id)));
+        this.selectedInvoiceVehicleIds.update((ids) => ids.filter((id) => eligibleIds.has(id)));
       }
     } catch (error: unknown) {
       if (sequence === this.loadSequence) this.error.set(this.getErrorMessage(error));
@@ -271,6 +351,11 @@ export class Isuzu {
     }
     this.selectedMonth.set(month);
     void this.loadDashboard();
+  }
+
+  protected updateVehicleSearch(event: Event): void {
+    const target = event.target;
+    if (target instanceof HTMLInputElement) this.vehicleSearch.set(target.value);
   }
 
   protected openVehicleForm(): void {
@@ -463,9 +548,9 @@ export class Isuzu {
   }
 
   protected async showSelectedVehiclesInvoice(): Promise<void> {
-    const vehicleIds = this.selectedPaidVehicles().map((vehicle) => vehicle.id);
+    const vehicleIds = this.selectedInvoiceVehicles().map((vehicle) => vehicle.id);
     if (vehicleIds.length < 2) {
-      this.invoiceError.set('Sélectionnez au moins deux véhicules payés pour créer une facture groupée.');
+      this.invoiceError.set('Sélectionnez au moins deux véhicules livrés pour créer un bon groupé.');
       return;
     }
     await this.prepareInvoice(vehicleIds);
@@ -476,12 +561,32 @@ export class Isuzu {
     this.invoiceError.set('');
     this.invoice.set(false);
     try {
-      const bills = await Promise.all(
-        vehicleIds.map(async (vehicleId) => ({
+      const vehiclesById = new Map(this.vehicles().map((vehicle) => [vehicle.id, vehicle]));
+      const bills = vehicleIds.map((vehicleId) => {
+        const vehicle = vehiclesById.get(vehicleId);
+        if (!vehicle || vehicle.status === 'IN_YARD') {
+          throw new Error('Un véhicule sélectionné n’est plus disponible pour le bon de livraison.');
+        }
+
+        const check = this.checks().find((item) => item.id === vehicle.checkId);
+        return {
           vehicleId,
-          bill: await this.api.getInvoice(vehicleId),
-        })),
-      );
+          bill: {
+            companyName: 'STE FRERES DIMASSI DE CONSTRUCTION METALLIQUE',
+            billNumber: `ISUZU-${vehicle.reference}`,
+            vehicleReference: vehicle.reference,
+            description: vehicle.description,
+            tonnage: vehicle.tonnage,
+            vehicleType: vehicle.vehicleType,
+            amount: vehicle.amountDue,
+            paidOn: vehicle.paidOn ?? check?.receivedOn ?? null,
+            checkNumber: vehicle.checkNumber ?? check?.checkNumber ?? null,
+            bankName: check?.bankName ?? null,
+            deliveryDriver: vehicle.deliveryDriver,
+            deliveredOn: vehicle.deliveredOn,
+          },
+        };
+      });
       this.invoiceDraft.set(this.createInvoiceDraft(bills));
       this.invoice.set(true);
       const dialog = this.invoiceDialog?.nativeElement;
@@ -533,18 +638,6 @@ export class Isuzu {
     }));
   }
 
-  protected invoiceItemsPrintHeight(): number {
-    return Math.max(140, 430 - Math.max(0, this.invoiceDraft().items.length - 1) * 18);
-  }
-
-  protected invoicePrintScale(): number {
-    return Math.min(1, 1070 / (620 + this.invoiceDraft().items.length * 30));
-  }
-
-  protected invoicePrintWidth(): string {
-    return `${(100 / this.invoicePrintScale()).toFixed(2)}%`;
-  }
-
   protected printInvoice(): void {
     document.body.classList.add('isuzu-print-mode');
     window.print();
@@ -579,6 +672,13 @@ export class Isuzu {
       .filter((vehicle) => vehicle.deliveredOn !== null && vehicle.deliveredOn <= monthEnd)
       .filter((vehicle) => !vehicle.paidOn || vehicle.paidOn > monthEnd)
       .reduce((total, vehicle) => total + vehicle.amountDue, 0);
+  }
+
+  protected deliveredCount(data: IsuzuDashboard): number {
+    const monthEnd = this.monthBounds(this.selectedMonth()).to;
+    return data.vehicles.filter(
+      (vehicle) => vehicle.deliveredOn !== null && vehicle.deliveredOn <= monthEnd,
+    ).length;
   }
 
   protected formatDate(date: string | null): string {
@@ -628,23 +728,14 @@ export class Isuzu {
   private createEmptyInvoiceDraft(): InvoiceDraft {
     return {
       sellerName: '',
-      sellerAddress: '',
-      sellerPhone: '',
-      sellerEmail: '',
-      sellerTaxId: '',
+      ...COMPANY_BILLING_DEFAULTS,
       invoiceNumber: '',
       invoiceDate: this.today(),
       preparedBy: '',
-      clientCode: '',
-      clientName: '',
-      clientAddress: '',
-      clientPostalCode: '',
-      clientCity: '',
-      clientCountry: '',
-      clientTaxId: '',
+      ...CLIENT_BILLING_DEFAULTS,
+      fodecRate: '1',
       fiscalStamp: '0',
       items: [],
-      amountInWords: '',
       notes: '',
     };
   }
@@ -655,23 +746,15 @@ export class Isuzu {
     const firstBill = invoices[0].bill;
     return {
       sellerName: firstBill.companyName,
-      sellerAddress: '',
-      sellerPhone: '',
-      sellerEmail: '',
-      sellerTaxId: '',
+      ...COMPANY_BILLING_DEFAULTS,
       invoiceNumber:
         invoices.length === 1
           ? firstBill.billNumber
           : `ISUZU-GROUPE-${this.today().replace(/-/g, '')}`,
       invoiceDate: this.today(),
       preparedBy: '',
-      clientCode: '',
-      clientName: '',
-      clientAddress: '',
-      clientPostalCode: '',
-      clientCity: '',
-      clientCountry: '',
-      clientTaxId: '',
+      ...CLIENT_BILLING_DEFAULTS,
+      fodecRate: '1',
       fiscalStamp: '0',
       items: invoices.map(({ vehicleId, bill }) => ({
         vehicleId,
@@ -686,15 +769,14 @@ export class Isuzu {
         quantity: '1',
         unit: 'unité',
         unitPrice: String(bill.amount),
-        vatRate: '0',
+        vatRate: '19',
         discountRate: '0',
         deliveryDriver: bill.deliveryDriver ?? '',
         deliveredOn: bill.deliveredOn ?? '',
-        paidOn: bill.paidOn,
-        checkNumber: bill.checkNumber,
-        bankName: bill.bankName,
+        paidOn: bill.paidOn ?? '',
+        checkNumber: bill.checkNumber ?? '',
+        bankName: bill.bankName ?? '',
       })),
-      amountInWords: '',
       notes: '',
     };
   }

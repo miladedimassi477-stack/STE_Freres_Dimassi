@@ -45,9 +45,9 @@ export interface IsuzuInvoice {
   tonnage: number | null;
   vehicleType: string | null;
   amount: number;
-  paidOn: string;
-  checkNumber: string;
-  bankName: string;
+  paidOn: string | null;
+  checkNumber: string | null;
+  bankName: string | null;
   deliveryDriver: string | null;
   deliveredOn: string | null;
 }

@@ -847,9 +847,17 @@
               <article class="home-tracking-metric home-tracking-total">
                 <span class="home-tracking-metric-icon" aria-hidden="true">↘</span>
                 <div>
-                  <span>Dépenses {{ trackingView() === 'MONTH' ? 'du mois' : 'de la semaine' }}</span>
+                  <span>Dépensé cette période</span>
                   <strong>{{ formatAmount(tracking.totalSpend) }}</strong>
-                  <small>{{ trackingView() === 'MONTH' ? 'Achats enregistrés ce mois' : 'Achats enregistrés cette semaine' }}</small>
+                  <small>Achats regroupés par date d’achat</small>
+                </div>
+              </article>
+              <article class="home-tracking-metric home-tracking-reimbursed">
+                <span class="home-tracking-metric-icon" aria-hidden="true">✓</span>
+                <div>
+                  <span>Remboursements reçus</span>
+                  <strong>{{ formatAmount(tracking.reimbursedSpend) }}</strong>
+                  <small>Règlements enregistrés durant la période</small>
                 </div>
               </article>
               <article class="home-tracking-metric">
@@ -879,32 +887,49 @@
             </div>
 
             <div class="home-tracking-breakdowns">
-              <section class="home-tracking-panel" aria-labelledby="tracking-members-title">
+              <section
+                class="home-tracking-panel home-tracking-members-panel"
+                aria-labelledby="tracking-members-title"
+              >
                 <header class="home-tracking-panel-heading">
                   <div>
                     <p class="home-tracking-eyebrow">RESPONSABILITÉ</p>
                     <h5 id="tracking-members-title">Dépenses par membre</h5>
                   </div>
-                  <span>{{ tracking.members.length }} membre(s)</span>
+                  <span>Soldes et activité de la période</span>
                 </header>
                 @if (tracking.members.length > 0) {
-                  <div class="home-tracking-breakdown-list">
+                  <div class="home-tracking-breakdown-list home-tracking-member-list">
                     @for (member of tracking.members; track member.name) {
-                      <div class="home-tracking-breakdown-row">
-                        <span class="home-tracking-avatar" aria-hidden="true">
-                          {{ member.name.charAt(0).toUpperCase() }}
-                        </span>
-                        <div class="home-tracking-breakdown-copy">
-                          <div>
-                            <strong>{{ member.name }}</strong>
-                            <small>{{ member.count }} achat(s)</small>
-                          </div>
-                          <span class="home-tracking-bar" aria-hidden="true">
-                            <i [style.width.%]="member.width"></i>
+                      <article class="home-tracking-breakdown-row home-tracking-member-breakdown-row">
+                        <header class="home-tracking-member-card-heading">
+                          <span class="home-tracking-avatar" aria-hidden="true">
+                            {{ member.name.charAt(0).toUpperCase() }}
                           </span>
+                          <div>
+                            <small>Compte personnel</small>
+                            <strong class="home-tracking-member-name">{{ member.name }}</strong>
+                          </div>
+                          <span class="home-tracking-member-purchase-count">
+                            {{ member.count }} achat(s)
+                          </span>
+                        </header>
+                        <div class="home-tracking-member-balance">
+                          <small>Reste à recevoir</small>
+                          <strong>{{ formatAmount(member.outstanding) }}</strong>
+                          <span>Solde actuel non remboursé</span>
                         </div>
-                        <strong class="home-tracking-breakdown-amount">{{ formatAmount(member.amount) }}</strong>
-                      </div>
+                        <div class="home-tracking-member-period">
+                          <div>
+                            <small>Dépensé cette période</small>
+                            <strong>{{ formatAmount(member.amount) }}</strong>
+                          </div>
+                          <div>
+                            <small>Remboursé cette période</small>
+                            <strong>{{ formatAmount(member.reimbursed) }}</strong>
+                          </div>
+                        </div>
+                      </article>
                     }
                   </div>
                 } @else {
@@ -916,7 +941,7 @@
                 <header class="home-tracking-panel-heading">
                   <div>
                     <p class="home-tracking-eyebrow">POSTES DE DÉPENSE</p>
-                    <h5 id="tracking-categories-title">Répartition par catégorie</h5>
+                    <h5 id="tracking-categories-title">Dépenses par catégorie</h5>
                   </div>
                   <span>{{ tracking.categories.length }} catégorie(s)</span>
                 </header>
@@ -947,20 +972,50 @@
             <section class="home-tracking-panel home-tracking-weekly" aria-labelledby="tracking-weekly-title">
               <header class="home-tracking-panel-heading">
                 <div>
-                  <p class="home-tracking-eyebrow">{{ trackingView() === 'MONTH' ? 'RYTHME DES ACHATS' : 'PÉRIODE ANALYSÉE' }}</p>
-                  <h5 id="tracking-weekly-title">{{ trackingView() === 'MONTH' ? 'Dépenses par semaine' : 'Détail de la semaine' }}</h5>
+                  <p class="home-tracking-eyebrow">{{ trackingView() === 'MONTH' ? 'SUIVI HEBDOMADAIRE' : 'PÉRIODE ANALYSÉE' }}</p>
+                  <h5 id="tracking-weekly-title">{{ trackingView() === 'MONTH' ? 'Détail de chaque personne, par semaine' : 'Détail de la semaine' }}</h5>
                 </div>
-                <span>{{ trackingView() === 'MONTH' ? 'Montants du mois sélectionné' : 'Données filtrées sur la semaine choisie' }}</span>
+                <span>{{ trackingView() === 'MONTH' ? 'Dépenses par date d’achat et remboursements par date de paiement' : 'Données filtrées sur la semaine choisie' }}</span>
               </header>
-              @if (trackingView() === 'MONTH' && tracking.purchaseCount > 0) {
+              @if (trackingView() === 'MONTH' && (tracking.purchaseCount > 0 || tracking.reimbursedSpend > 0)) {
                 <div class="home-tracking-weeks">
                   @for (week of hrmsStats()?.tracking?.weeks ?? []; track week.weekStart) {
                     <div class="home-tracking-week">
                       <span>Semaine du {{ formatDate(week.weekStart) }}</span>
-                      <div class="home-tracking-bar" role="img" [attr.aria-label]="'Dépenses : ' + formatAmount(week.totalSpend)">
-                        <i [style.width.%]="week.width"></i>
+                      <div class="home-tracking-week-content">
+                        <div class="home-tracking-week-totals">
+                          <span>Total semaine</span>
+                          <strong>{{ formatAmount(week.totalSpend) }} dépensé</strong>
+                          <strong>{{ formatAmount(week.reimbursedSpend) }} remboursé</strong>
+                        </div>
+                        @if (week.members.length > 0) {
+                          <div class="home-tracking-week-members">
+                            @for (member of week.members; track member.name) {
+                              <div class="home-tracking-week-person">
+                                <strong class="home-tracking-week-person-name">{{ member.name }}</strong>
+                                <div class="home-tracking-week-person-metrics">
+                                  <div class="home-tracking-week-person-spend">
+                                    <small>Dépensé</small>
+                                    <span class="home-tracking-bar" aria-hidden="true">
+                                      <i [style.width.%]="member.width"></i>
+                                    </span>
+                                    <strong>{{ formatAmount(member.amount) }}</strong>
+                                  </div>
+                                  <div class="home-tracking-week-person-reimbursement">
+                                    <small>Remboursé</small>
+                                    <span class="home-tracking-bar" aria-hidden="true">
+                                      <i [style.width.%]="member.reimbursedWidth"></i>
+                                    </span>
+                                    <strong>{{ formatAmount(member.reimbursed) }}</strong>
+                                  </div>
+                                </div>
+                              </div>
+                            }
+                          </div>
+                        } @else {
+                          <p class="home-tracking-week-empty">Aucune dépense ni remboursement.</p>
+                        }
                       </div>
-                      <strong>{{ formatAmount(week.totalSpend) }}</strong>
                     </div>
                   }
                 </div>
@@ -969,12 +1024,15 @@
                   <span class="home-tracking-week-icon" aria-hidden="true">◷</span>
                   <div>
                     <strong>Semaine du {{ formatDate(trackingWeekStart()) }}</strong>
-                    <span>{{ tracking.purchaseCount }} achat(s) · {{ tracking.contributorCount }} membre(s) · moyenne de {{ formatAmount(tracking.averageSpend) }} par achat</span>
+                    <span>{{ tracking.purchaseCount }} achat(s) · {{ tracking.contributorCount }} membre(s)</span>
                   </div>
-                  <strong>{{ formatAmount(tracking.totalSpend) }}</strong>
+                  <div class="home-tracking-selected-week-totals">
+                    <strong>{{ formatAmount(tracking.totalSpend) }} dépensé</strong>
+                    <small>Reçu : {{ formatAmount(tracking.reimbursedSpend) }}</small>
+                  </div>
                 </div>
               } @else {
-                <p class="home-tracking-empty">Aucun achat enregistré pour cette période.</p>
+                <p class="home-tracking-empty">Aucune dépense ou remboursement pour cette période.</p>
               }
             </section>
 

@@ -2,11 +2,11 @@
   <header class="isuzu-hero subsystem-hero">
     <div class="isuzu-hero-copy subsystem-hero-copy">
       <p class="isuzu-eyebrow"><span aria-hidden="true">✦</span> ESPACE ISUZU</p>
-      <h2>{{ analyticsOnly ? 'Analyse ISUZU' : 'Véhicules, chèques et factures' }}</h2>
+      <h2>{{ analyticsOnly ? 'Analyse ISUZU' : 'Véhicules, chèques et bons de livraison' }}</h2>
       <p>
         {{
           analyticsOnly
-            ? 'Suivez les montants livrés à encaisser, les encaissements du mois et le total restant dû.'
+            ? 'Suivez les produits en fabrication, livrés, en attente de paiement et leur activité mensuelle.'
             : 'Suivez les véhicules du parc au paiement, puis enregistrez un chèque pour un ou plusieurs véhicules livrés.'
         }}
       </p>
@@ -50,20 +50,46 @@
   }
 
   @if (dashboard(); as data) {
-    <section class="isuzu-kpi-grid" aria-label="Indicateurs ISUZU">
+    <section
+      class="isuzu-kpi-grid"
+      [class.isuzu-kpi-grid-analytics]="analyticsOnly"
+      aria-label="Indicateurs ISUZU"
+    >
+      @if (analyticsOnly) {
+        <h3 class="isuzu-kpi-group-heading">ÉTAT DES PRODUITS</h3>
+      }
       <article class="isuzu-kpi isuzu-kpi-yard">
         <span class="isuzu-kpi-icon" aria-hidden="true">▰</span>
         <div>
-          <span>Dans le parc</span><strong>{{ data.analytics.inYardCount }}</strong
-          ><small>À la fin de {{ monthLabel() }}</small>
+          <span>En fabrication</span><strong>{{ data.analytics.inYardCount }}</strong
+          ><small>Dans le parc à fin {{ monthLabel() }}</small>
         </div>
       </article>
+      @if (analyticsOnly) {
+        <article class="isuzu-kpi isuzu-kpi-products-out">
+          <span class="isuzu-kpi-icon" aria-hidden="true">↗</span>
+          <div>
+            <span>Produits livrés</span><strong>{{ deliveredCount(data) }}</strong
+            ><small>Payés ou non à fin {{ monthLabel() }}</small>
+          </div>
+        </article>
+      }
+      <article class="isuzu-kpi isuzu-kpi-unpaid-products">
+        <span class="isuzu-kpi-icon" aria-hidden="true">!</span>
+        <div>
+          <span>Produits non payés</span>
+          <strong>{{ data.analytics.deliveredUnpaidCount }}</strong>
+          <small>Livrés en attente de règlement</small>
+        </div>
+      </article>
+      @if (analyticsOnly) {
+        <h3 class="isuzu-kpi-group-heading">SUIVI DES PAIEMENTS</h3>
+      }
       <article class="isuzu-kpi isuzu-kpi-delivered">
         <span class="isuzu-kpi-icon" aria-hidden="true">➜</span>
         <div>
-          <span>Livrés · à encaisser</span
-          ><strong>{{ formatAmount(deliveredUnpaidAmount(data)) }}</strong
-          ><small>{{ data.analytics.deliveredUnpaidCount }} véhicule(s) sans chèque</small>
+          <span>En attente de paiement</span
+          ><strong>{{ formatAmount(deliveredUnpaidAmount(data)) }}</strong>
         </div>
       </article>
       <article class="isuzu-kpi isuzu-kpi-collected">
@@ -84,6 +110,49 @@
       </article>
     </section>
 
+    @if (analyticsOnly) {
+      <section class="isuzu-product-frequency" aria-labelledby="isuzu-frequency-title">
+        <header class="isuzu-product-frequency-heading">
+          <div>
+            <p class="isuzu-section-kicker">SORTIES CONFIRMÉES</p>
+            <h3 id="isuzu-frequency-title">Produits confirmés sortis par mois</h3>
+          </div>
+          <span>12 mois jusqu’à {{ monthLabel() }}</span>
+        </header>
+        @if (hasMonthlyConfirmedOut()) {
+          <div class="isuzu-product-frequency-scroll">
+            <table class="isuzu-product-frequency-table">
+              <thead>
+                <tr>
+                  <th scope="col">Mois</th>
+                  <th scope="col">Sorties confirmées</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (activity of monthlyConfirmedOut(); track activity.month) {
+                  <tr [attr.data-month]="activity.month">
+                    <th scope="row" [title]="activity.fullLabel">{{ activity.label }}</th>
+                    <td>
+                      <div class="isuzu-product-frequency-value">
+                        <strong class="isuzu-product-frequency-count">{{ activity.count }}</strong>
+                        <span class="isuzu-product-frequency-bar" aria-hidden="true">
+                          <i [style.width.%]="activity.width"></i>
+                        </span>
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="isuzu-product-frequency-empty">
+            Aucune sortie confirmée pendant ces 12 mois.
+          </p>
+        }
+      </section>
+    }
+
     @if (!analyticsOnly) {
       <div class="isuzu-workspace">
         <section class="isuzu-panel isuzu-vehicle-panel" aria-labelledby="isuzu-vehicles-title">
@@ -99,13 +168,13 @@
               type="button"
               (click)="openVehicleForm()"
             >
-              <span aria-hidden="true">＋</span> Ajouter un véhicule
+              <span aria-hidden="true">＋</span> Ajouter un produit
             </button>
           </header>
 
           @if (vehicleFormOpen()) {
             <form class="isuzu-entry-form" (submit)="saveVehicle($event)">
-              <h4>Nouveau véhicule</h4>
+              <h4>Nouveau produit</h4>
               <div class="isuzu-form-grid">
                 <label>
                   <span>Série</span>
@@ -191,28 +260,43 @@
           </div>
           <div class="isuzu-paid-bulk-actions">
             <span>
-              Sélectionnez les véhicules déjà payés à réunir sur une seule facture.
-              @if (selectedPaidVehicles().length > 0) {
+              Sélectionnez les véhicules livrés à réunir sur un bon de livraison.
+              @if (selectedInvoiceVehicles().length > 0) {
                 <strong
-                  >{{ selectedPaidVehicles().length }} sélectionné(s) ·
-                  {{ formatAmount(selectedPaidTotal()) }}</strong
+                  >{{ selectedInvoiceVehicles().length }} sélectionné(s) ·
+                  {{ formatAmount(selectedInvoiceTotal()) }}</strong
                 >
               }
             </span>
             <button
               class="isuzu-button isuzu-button-primary isuzu-button-invoice-group"
               type="button"
-              [disabled]="selectedPaidVehicles().length < 2 || invoiceLoading()"
+              [disabled]="selectedInvoiceVehicles().length < 2 || invoiceLoading()"
               (click)="showSelectedVehiclesInvoice()"
             >
-              Facturer les véhicules sélectionnés
+              Préparer un bon de livraison groupé
             </button>
+          </div>
+          <div class="isuzu-vehicle-search-row">
+            <label class="isuzu-vehicle-search">
+              <span aria-hidden="true">⌕</span>
+              <input
+                type="search"
+                aria-label="Rechercher un produit par numéro de série"
+                placeholder="Rechercher par numéro de série"
+                [value]="vehicleSearch()"
+                (input)="updateVehicleSearch($event)"
+              />
+            </label>
+            <span class="isuzu-vehicle-search-count">
+              {{ filteredVehicles().length }} véhicule(s)
+            </span>
           </div>
           <div class="isuzu-table-wrap">
             <table class="isuzu-table">
               <thead>
                 <tr>
-                  <th scope="col">Facture groupée</th>
+                  <th scope="col">Bon de livraison groupé</th>
                   <th scope="col">Série</th>
                   <th scope="col">Type / tonnage</th>
                   <th scope="col">État</th>
@@ -222,16 +306,16 @@
                 </tr>
               </thead>
               <tbody>
-                @for (vehicle of data.vehicles; track vehicle.id) {
+                @for (vehicle of filteredVehicles(); track vehicle.id) {
                   <tr>
                     <td>
-                      @if (vehicle.status === 'PAID') {
+                      @if (vehicle.status === 'DELIVERED' || vehicle.status === 'PAID') {
                         <input
                           class="isuzu-invoice-select"
                           type="checkbox"
                           [checked]="selectedInvoiceVehicleIds().includes(vehicle.id)"
                           [attr.aria-label]="
-                            'Inclure ' + vehicle.reference + ' dans la facture groupée'
+                            'Inclure ' + vehicle.reference + ' dans le bon de livraison groupé'
                           "
                           [disabled]="invoiceLoading()"
                           (change)="toggleInvoiceVehicle(vehicle.id, $event)"
@@ -327,14 +411,14 @@
                             Enregistrer la livraison
                           </button>
                         }
-                      } @else if (vehicle.status === 'PAID') {
+                      } @else if (vehicle.status === 'DELIVERED' || vehicle.status === 'PAID') {
                         <button
                           class="isuzu-button isuzu-button-print"
                           type="button"
                           [disabled]="invoiceLoading()"
                           (click)="showInvoice(vehicle)"
                         >
-                          Imprimer la facture
+                          Imprimer le bon de livraison
                         </button>
                       } @else {
                         <span class="isuzu-muted">Disponible pour un chèque</span>
@@ -346,8 +430,16 @@
                     <td colspan="7">
                       <div class="isuzu-empty-state">
                         <span class="isuzu-empty-icon" aria-hidden="true">▱</span>
-                        <strong>Aucun véhicule enregistré</strong>
-                        <small>Ajoutez un véhicule pour commencer le suivi du parc.</small>
+                        <strong>
+                          {{
+                            vehicleSearch().trim()
+                              ? 'Aucun véhicule ne correspond à la recherche'
+                              : 'Aucun véhicule enregistré'
+                          }}
+                        </strong>
+                        @if (!vehicleSearch().trim()) {
+                          <small>Ajoutez un véhicule pour commencer le suivi du parc.</small>
+                        }
                       </div>
                     </td>
                   </tr>
@@ -504,7 +596,7 @@
           <div>
             <p class="isuzu-section-kicker">HISTORIQUE</p>
             <h3 id="isuzu-history-title">Chèques reçus</h3>
-            <p>Chaque chèque reste lié aux véhicules qu’il a réglés et à leurs factures.</p>
+            <p>Chaque chèque reste lié aux véhicules qu’il a réglés et à leurs bons de livraison.</p>
           </div>
         </header>
         <div class="isuzu-table-wrap">
@@ -541,7 +633,7 @@
                     <div class="isuzu-empty-state">
                       <span class="isuzu-empty-icon" aria-hidden="true">▤</span>
                       <strong>Aucun chèque enregistré</strong>
-                      <small>Les chèques et les factures individuelles apparaîtront ici.</small>
+                      <small>Les chèques et les bons de livraison individuels apparaîtront ici.</small>
                     </div>
                   </td>
                 </tr>
@@ -552,7 +644,7 @@
       </section>
 
       @if (invoiceLoading()) {
-        <div class="isuzu-message" role="status">Préparation de la facture…</div>
+        <div class="isuzu-message" role="status">Préparation du bon de livraison…</div>
       }
       @if (invoiceError()) {
         <div class="isuzu-message isuzu-error" role="alert">{{ invoiceError() }}</div>
@@ -565,13 +657,13 @@
         (close)="handleInvoiceDialogClose()"
       >
         @if (invoice()) {
-          <section class="isuzu-invoice-studio" aria-label="Personnalisation de la facture">
+          <section class="isuzu-invoice-studio" aria-label="Personnalisation du bon de livraison">
             <section class="isuzu-panel isuzu-invoice-editor">
               <header class="isuzu-panel-heading">
                 <div>
                   <p class="isuzu-section-kicker">DOCUMENT PERSONNALISABLE</p>
                   <h3 id="isuzu-invoice-dialog-title">
-                    Préparer la facture et le bon de livraison
+                    Préparer le bon de livraison
                   </h3>
                   <p>
                     Les modifications concernent cet aperçu imprimable uniquement. Les données des
@@ -607,31 +699,41 @@
                   /></label>
                   <label
                     >Adresse<input
+                      name="sellerAddress"
                       [value]="invoiceDraft().sellerAddress"
                       (input)="updateInvoiceField('sellerAddress', $event)"
                   /></label>
                   <label
                     >Téléphone<input
+                      name="sellerPhone"
                       [value]="invoiceDraft().sellerPhone"
                       (input)="updateInvoiceField('sellerPhone', $event)"
                   /></label>
                   <label
                     >E-mail<input
+                      name="sellerEmail"
                       type="email"
                       [value]="invoiceDraft().sellerEmail"
                       (input)="updateInvoiceField('sellerEmail', $event)"
                   /></label>
                   <label
                     >Matricule fiscal<input
+                      name="sellerTaxId"
                       [value]="invoiceDraft().sellerTaxId"
                       (input)="updateInvoiceField('sellerTaxId', $event)"
+                  /></label>
+                  <label
+                    >RIB / banque<input
+                      name="sellerRib"
+                      [value]="invoiceDraft().sellerRib"
+                      (input)="updateInvoiceField('sellerRib', $event)"
                   /></label>
                 </fieldset>
 
                 <fieldset>
-                  <legend>Facture et client</legend>
+                  <legend>Bon de livraison et client</legend>
                   <label
-                    >N° facture<input
+                    >N° bon de livraison<input
                       [value]="invoiceDraft().invoiceNumber"
                       (input)="updateInvoiceField('invoiceNumber', $event)"
                   /></label>
@@ -682,6 +784,24 @@
                       [value]="invoiceDraft().clientTaxId"
                       (input)="updateInvoiceField('clientTaxId', $event)"
                   /></label>
+                  <label
+                    >Téléphone client<input
+                      type="tel"
+                      [value]="invoiceDraft().clientPhone"
+                      (input)="updateInvoiceField('clientPhone', $event)"
+                  /></label>
+                  <label
+                    >Fax client<input
+                      type="tel"
+                      [value]="invoiceDraft().clientFax"
+                      (input)="updateInvoiceField('clientFax', $event)"
+                  /></label>
+                  <label
+                    >E-mail client<input
+                      type="email"
+                      [value]="invoiceDraft().clientEmail"
+                      (input)="updateInvoiceField('clientEmail', $event)"
+                  /></label>
                 </fieldset>
 
                 @for (item of invoiceDraft().items; track item.vehicleId; let index = $index) {
@@ -729,8 +849,10 @@
                     /></label>
                     <label
                       >Remise (%)<input
+                        name="discountRate"
                         type="number"
                         min="0"
+                        max="100"
                         step="0.001"
                         [value]="item.discountRate"
                         (input)="updateInvoiceItem(index, 'discountRate', $event)"
@@ -768,6 +890,16 @@
                 <fieldset>
                   <legend>Fiscalité</legend>
                   <label
+                    >FODEC (%)<input
+                      name="fodecRate"
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="0.001"
+                      [value]="invoiceDraft().fodecRate"
+                      (input)="updateInvoiceField('fodecRate', $event)"
+                  /></label>
+                  <label
                     >Timbre fiscal<input
                       name="fiscalStamp"
                       type="number"
@@ -782,9 +914,10 @@
                   <legend>Mentions complémentaires</legend>
                   <label
                     >Montant en toutes lettres<textarea
+                      name="amountInWords"
                       rows="2"
-                      [value]="invoiceDraft().amountInWords"
-                      (input)="updateInvoiceField('amountInWords', $event)"
+                      [value]="amountToFrenchWords(invoiceTotals().totalDue)"
+                      readonly
                     ></textarea>
                   </label>
                   <label
@@ -800,10 +933,6 @@
 
             <article
               class="isuzu-printable-bill"
-              [class.isuzu-printable-bill-grouped]="invoiceDraft().items.length > 1"
-              [style.--invoice-items-print-height]="invoiceItemsPrintHeight() + 'px'"
-              [style.--invoice-print-scale]="invoicePrintScale()"
-              [style.--invoice-print-width]="invoicePrintWidth()"
               aria-labelledby="isuzu-bill-title"
             >
               <header class="invoice-letterhead">
@@ -830,18 +959,24 @@
                   @if (invoiceDraft().sellerTaxId) {
                     <p>Matricule fiscal : {{ invoiceDraft().sellerTaxId }}</p>
                   }
+                  @if (invoiceDraft().sellerRib) {
+                    <p>RIB : {{ invoiceDraft().sellerRib }}</p>
+                  }
                 </div>
                 <div class="invoice-kind">
                   <span>DOCUMENT COMMERCIAL</span>
-                  <strong>FACTURE</strong>
-                  <small>Bon de livraison</small>
+                  <strong>BON DE LIVRAISON</strong>
+                  <small>
+                    {{ invoicePaid() ? 'RÉGLÉ' : 'À ENCAISSER' }}
+                  </small>
                 </div>
               </header>
 
               <div class="invoice-rule"></div>
               <div class="invoice-meta-row">
                 <div>
-                  <span>Facture N°</span><strong>{{ invoiceDraft().invoiceNumber || '—' }}</strong>
+                  <span>BON DE LIVRAISON N°</span
+                  ><strong>{{ invoiceDraft().invoiceNumber || '—' }}</strong>
                 </div>
                 <div>
                   <span>Date d’émission</span
@@ -854,7 +989,7 @@
 
               <section class="invoice-client-card">
                 <div class="invoice-client-heading">
-                  <span>FACTURÉ À</span>
+                  <span>LIVRÉ À</span>
                   <small>Code client : {{ invoiceDraft().clientCode || '—' }}</small>
                 </div>
                 <h3>{{ invoiceDraft().clientName || 'Client à renseigner' }}</h3>
@@ -873,6 +1008,23 @@
                 @if (invoiceDraft().clientTaxId) {
                   <p>Matricule fiscal : {{ invoiceDraft().clientTaxId }}</p>
                 }
+                @if (
+                  invoiceDraft().clientPhone ||
+                  invoiceDraft().clientFax ||
+                  invoiceDraft().clientEmail
+                ) {
+                  <p class="invoice-client-contact">
+                    @if (invoiceDraft().clientPhone) {
+                      <span>Tél. {{ invoiceDraft().clientPhone }}</span>
+                    }
+                    @if (invoiceDraft().clientFax) {
+                      <span>Fax {{ invoiceDraft().clientFax }}</span>
+                    }
+                    @if (invoiceDraft().clientEmail) {
+                      <span>{{ invoiceDraft().clientEmail }}</span>
+                    }
+                  </p>
+                }
               </section>
 
               <table class="invoice-items">
@@ -883,6 +1035,7 @@
                     <th>Qté</th>
                     <th>Unité</th>
                     <th>P.U. H.T</th>
+                    <th>FODEC</th>
                     <th>TVA %</th>
                     <th>P.U. TTC</th>
                     <th>Rem. %</th>
@@ -897,6 +1050,7 @@
                       <td>{{ item.quantity || '0' }}</td>
                       <td>{{ item.unit || '—' }}</td>
                       <td>{{ formatAmount(invoiceTotals().lines[index].unitPrice) }}</td>
+                      <td>{{ formatAmount(invoiceTotals().lines[index].fodec) }}</td>
                       <td>{{ item.vatRate || '0' }}</td>
                       <td>{{ formatAmount(invoiceTotals().lines[index].unitPriceWithTax) }}</td>
                       <td>{{ item.discountRate || '0' }}</td>
@@ -932,30 +1086,45 @@
               </table>
 
               <div class="invoice-summary-row">
-                <section class="invoice-tax-summary">
-                  <h3>Récapitulatif des taxes</h3>
-                  @for (tax of invoiceTotals().taxBreakdown; track tax.rate) {
+                <div class="invoice-tax-column">
+                  <section class="invoice-tax-summary">
+                    <h3>Récapitulatif des taxes</h3>
+                    @for (tax of invoiceTotals().taxBreakdown; track tax.rate) {
+                      <div>
+                        <span>Base H.T.V.A · TVA {{ tax.rate }} %</span
+                        ><strong>{{ formatAmount(tax.base) }}</strong>
+                      </div>
+                      <div>
+                        <span>Montant TVA · {{ tax.rate }} %</span
+                        ><strong>{{ formatAmount(tax.tax) }}</strong>
+                      </div>
+                    }
                     <div>
-                      <span>Base H.T · TVA {{ tax.rate }} %</span
-                      ><strong>{{ formatAmount(tax.base) }}</strong>
+                      <span>Remise articles</span
+                      ><strong>{{ formatAmount(invoiceTotals().discount) }}</strong>
                     </div>
-                    <div>
-                      <span>Montant TVA · {{ tax.rate }} %</span
-                      ><strong>{{ formatAmount(tax.tax) }}</strong>
-                    </div>
-                  }
-                  <div>
-                    <span>Remise articles</span
-                    ><strong>{{ formatAmount(invoiceTotals().discount) }}</strong>
-                  </div>
-                </section>
+                  </section>
+                  <p class="invoice-signature-text">Signature et cachet</p>
+                </div>
                 <section class="invoice-totals">
                   <div>
                     <span>Total H.T net</span
                     ><strong>{{ formatAmount(invoiceTotals().netBeforeTax) }}</strong>
                   </div>
                   <div>
+                    <span>FODEC · {{ invoiceTotals().fodecRate }} %</span
+                    ><strong>{{ formatAmount(invoiceTotals().fodec) }}</strong>
+                  </div>
+                  <div>
+                    <span>Total H.T.V.A</span
+                    ><strong>{{ formatAmount(invoiceTotals().totalHtva) }}</strong>
+                  </div>
+                  <div>
                     <span>Total TVA</span><strong>{{ formatAmount(invoiceTotals().tax) }}</strong>
+                  </div>
+                  <div>
+                    <span>Total T.T.C</span
+                    ><strong>{{ formatAmount(invoiceTotals().totalTtc) }}</strong>
                   </div>
                   <div>
                     <span>Timbre fiscal</span
@@ -969,8 +1138,8 @@
               </div>
 
               <section class="invoice-amount-words">
-                <span>Arrêtée la présente facture à la somme de</span>
-                <strong>{{ invoiceDraft().amountInWords || '—' }}</strong>
+                <span>Arrêté le présent bon de livraison à la somme de</span>
+                <strong>{{ amountToFrenchWords(invoiceTotals().totalDue) }}</strong>
               </section>
 
               @if (invoiceDraft().notes) {
@@ -980,13 +1149,8 @@
                 </section>
               }
 
-              <footer class="invoice-signatures">
-                <div><span>Notes</span></div>
-                <div><span>Signature client</span></div>
-                <div><span>Signature &amp; cachet</span></div>
-              </footer>
               <div class="invoice-page-number">
-                STE FRERES DIMASSI DE CONSTRUCTION METALLIQUE · FACTURE &amp; BON DE LIVRAISON ·
+                STE FRERES DIMASSI DE CONSTRUCTION METALLIQUE · BON DE LIVRAISON ·
                 1 / 1
               </div>
             </article>

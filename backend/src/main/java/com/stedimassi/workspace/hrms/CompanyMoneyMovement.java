@@ -77,6 +77,13 @@ public class CompanyMoneyMovement {
     @Column(name = "review_note", length = 500)
     private String reviewNote;
 
+    @Column(name = "reimbursed_on")
+    private LocalDate reimbursedOn;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "reimbursed_by_user_id")
+    private AppUser reimbursedBy;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -148,6 +155,11 @@ public class CompanyMoneyMovement {
         reviewNote = null;
     }
 
+    public void markReimbursed(LocalDate reimbursedOn, AppUser reimbursedBy) {
+        this.reimbursedOn = reimbursedOn;
+        this.reimbursedBy = reimbursedBy;
+    }
+
     @PrePersist
     void setCreatedAt() {
         if (createdAt == null) {
@@ -209,5 +221,13 @@ public class CompanyMoneyMovement {
 
     public String getReviewNote() {
         return reviewNote;
+    }
+
+    public LocalDate getReimbursedOn() {
+        return reimbursedOn;
+    }
+
+    public AppUser getReimbursedBy() {
+        return reimbursedBy;
     }
 }

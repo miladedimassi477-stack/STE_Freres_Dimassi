@@ -241,6 +241,50 @@
   cursor: not-allowed;
 }
 
+.isuzu-vehicle-search-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 22px 10px;
+}
+
+.isuzu-vehicle-search {
+  display: flex;
+  width: min(100%, 340px);
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid #dce5e9;
+  border-radius: 9px;
+  color: #197391;
+  background: #fff;
+}
+
+.isuzu-vehicle-search:focus-within {
+  border-color: #65a9bd;
+  box-shadow: 0 0 0 3px rgb(25 115 145 / 10%);
+}
+
+.isuzu-vehicle-search input {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  color: #394d58;
+  background: transparent;
+  font: inherit;
+  font-size: 10px;
+}
+
+.isuzu-vehicle-search-count {
+  color: #819099;
+  font-size: 9px;
+  white-space: nowrap;
+}
+
 .isuzu-status-legend {
   display: flex;
   flex-wrap: wrap;
@@ -522,6 +566,11 @@
 
   .isuzu-panel-heading > .isuzu-button {
     width: 100%;
+  }
+
+  .isuzu-vehicle-search-row {
+    margin-right: 14px;
+    margin-left: 14px;
   }
 
   .isuzu-form-grid {

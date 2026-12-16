@@ -60,6 +60,47 @@ describe('PlateauSpecial', () => {
     expect(element.textContent).not.toContain('PS-2026-014');
   });
 
+  it('searches Plateau dossiers by owner name or phone digits', async () => {
+    const owners = [
+      carrier({
+        id: 2,
+        reference: 'PS-2026-002',
+        clientName: 'Maha Ben Salem',
+        clientPhone: '+216 25 123 456',
+      }),
+      carrier({
+        id: 3,
+        reference: 'PS-2026-003',
+        clientName: 'Ali Trabelsi',
+        clientPhone: '98 765 432',
+      }),
+    ];
+    api.getDashboard.mockResolvedValue(dashboardWith(owners));
+    const element = fixture.nativeElement as HTMLElement;
+    element.querySelector<HTMLButtonElement>('.plateau-table-footer button')!.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const search = element.querySelector<HTMLInputElement>('.plateau-search input')!;
+    search.value = 'maha';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+    expect(element.querySelectorAll('.plateau-table tbody tr')).toHaveLength(1);
+    expect(element.querySelector('.plateau-table tbody')?.textContent).toContain('PS-2026-002');
+
+    search.value = '25123456';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+    expect(element.querySelectorAll('.plateau-table tbody tr')).toHaveLength(1);
+    expect(element.querySelector('.plateau-table tbody')?.textContent).toContain('PS-2026-002');
+
+    search.value = '987654';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+    expect(element.querySelectorAll('.plateau-table tbody tr')).toHaveLength(1);
+    expect(element.querySelector('.plateau-table tbody')?.textContent).toContain('PS-2026-003');
+  });
+
   it('creates a carrier dossier using the filled form and refreshes the dashboard', async () => {
     const element = fixture.nativeElement as HTMLElement;
     element.querySelector<HTMLButtonElement>('[aria-controls="carrier-dialog"]')!.click();
@@ -124,6 +165,40 @@ describe('PlateauSpecial', () => {
     expect(api.getCarrierDevis).toHaveBeenCalledWith(7);
     expect(carrierDevisDialog.showModal).toHaveBeenCalledOnce();
     expect(carrierDevisDialog.textContent).toContain('DEVIS ACQUITTÉ');
+    expect(carrierDevisDialog.textContent).toContain('DEVIS N°');
+    expect(
+      carrierDevisDialog.querySelector<HTMLInputElement>('[name="carrierSellerAddress"]')?.value,
+    ).toBe('Rue Khaireddine Bacha, Moknine 5050');
+    expect(
+      carrierDevisDialog.querySelector<HTMLInputElement>('[name="carrierSellerTaxId"]')?.value,
+    ).toBe('1684241Z/AM/000');
+    expect(
+      carrierDevisDialog.querySelector<HTMLInputElement>('[name="carrierSellerRib"]')?.value,
+    ).toBe('24024067011251230141');
+    expect(
+      carrierDevisDialog.querySelector<HTMLInputElement>('[name="carrierSellerPhone"]')?.value,
+    ).toBe('24465039/73476153');
+    expect(
+      carrierDevisDialog.querySelector<HTMLInputElement>('[name="carrierSellerEmail"]')?.value,
+    ).toBe('sidloucif2050@gmail.com');
+    expect(
+      carrierDevisDialog.querySelector<HTMLInputElement>('[name="carrierClientName"]')?.value,
+    ).toBe('I.M.M');
+    expect(
+      carrierDevisDialog.querySelector<HTMLInputElement>('[name="carrierClientTaxId"]')?.value,
+    ).toBe('0014159/X/A/M/000');
+    expect(
+      carrierDevisDialog.querySelector<HTMLInputElement>('[name="carrierClientPhone"]')?.value,
+    ).toBe('71940514');
+    expect(
+      carrierDevisDialog.querySelector<HTMLInputElement>('[name="carrierClientPostalCode"]')?.value,
+    ).toBe('2035');
+    expect(
+      carrierDevisDialog.querySelector<HTMLInputElement>('[name="carrierClientFax"]')?.value,
+    ).toBe('71941393');
+    expect(
+      carrierDevisDialog.querySelector<HTMLInputElement>('[name="carrierClientEmail"]')?.value,
+    ).toBe('contact-afrique-auto@gent.tn');
     expect(carrierDevisDialog.querySelector('[name="carrierSellerAddress"]')).not.toBeNull();
     expect(carrierDevisDialog.querySelector('[name="carrierClientTaxId"]')).not.toBeNull();
     expect(carrierDevisDialog.querySelector('[name="carrierFodecRate"]')).not.toBeNull();
@@ -138,6 +213,14 @@ describe('PlateauSpecial', () => {
     setField(carrierDevisDialog, 'carrierNotes', 'Garantie un an');
     fixture.detectChanges();
     expect(
+      carrierDevisDialog.querySelector<HTMLInputElement>('[name="carrierItemTotalBeforeTax"]')
+        ?.value,
+    ).toBe(
+      new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(
+        1000,
+      ),
+    );
+    expect(
       carrierDevisDialog.querySelector<HTMLInputElement>('[name="carrierTotalVat"]')?.value,
     ).toBe(
       new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(
@@ -151,6 +234,9 @@ describe('PlateauSpecial', () => {
         1201.9,
       ),
     );
+    expect(
+      carrierDevisDialog.querySelector<HTMLTextAreaElement>('[name="carrierAmountInWords"]')?.value,
+    ).toBe('Mille deux cent un dinars tunisiens et neuf cents millimes');
     carrierDevisDialog.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
     await fixture.whenStable();
 
@@ -169,6 +255,13 @@ describe('PlateauSpecial', () => {
     setField(devisDialog, 'itemDescription', 'Fabrication métallique');
     setField(devisDialog, 'itemUnitPrice', '1000');
     fixture.detectChanges();
+    expect(
+      devisDialog.querySelector<HTMLInputElement>('[name="itemTotalBeforeTax"]')?.value,
+    ).toBe(
+      new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(
+        1000,
+      ),
+    );
 
     devisDialog.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
     await fixture.whenStable();
@@ -181,7 +274,11 @@ describe('PlateauSpecial', () => {
         itemDescription: 'Fabrication métallique',
         unitPrice: 1000,
         devisDate: expect.any(String),
+        amountInWords: 'Mille deux cent un dinars tunisiens et neuf cents millimes',
       }),
+    );
+    expect(devisDialog.querySelector<HTMLTextAreaElement>('[name="amountInWords"]')?.value).toBe(
+      'Mille deux cent un dinars tunisiens et neuf cents millimes',
     );
     expect(print).toHaveBeenCalledOnce();
     expect(document.body.classList.contains('plateau-devis-print-mode')).toBe(true);
@@ -215,7 +312,38 @@ describe('PlateauSpecial', () => {
 
     expect(devisDialog.showModal).toHaveBeenCalledOnce();
     expect(devisDialog.querySelector('[name="devisNumber"]')).not.toBeNull();
+    expect(devisDialog.textContent).toContain('DEVIS N°');
+    expect(devisDialog.querySelector<HTMLInputElement>('[name="sellerAddress"]')?.value).toBe(
+      'Rue Khaireddine Bacha, Moknine 5050',
+    );
+    expect(devisDialog.querySelector<HTMLInputElement>('[name="sellerTaxId"]')?.value).toBe(
+      '1684241Z/AM/000',
+    );
+    expect(devisDialog.querySelector<HTMLInputElement>('[name="sellerRib"]')?.value).toBe(
+      '24024067011251230141',
+    );
+    expect(devisDialog.querySelector<HTMLInputElement>('[name="sellerPhone"]')?.value).toBe(
+      '24465039/73476153',
+    );
+    expect(devisDialog.querySelector<HTMLInputElement>('[name="sellerEmail"]')?.value).toBe(
+      'sidloucif2050@gmail.com',
+    );
     expect(devisDialog.querySelector('[name="devisClientName"]')).not.toBeNull();
+    expect(
+      devisDialog.querySelector<HTMLInputElement>('[name="devisClientName"]')?.value,
+    ).toBe('I.M.M');
+    expect(
+      devisDialog.querySelector<HTMLInputElement>('[name="devisClientTaxId"]')?.value,
+    ).toBe('0014159/X/A/M/000');
+    expect(
+      devisDialog.querySelector<HTMLInputElement>('[name="devisClientEmail"]')?.value,
+    ).toBe('contact-afrique-auto@gent.tn');
+    expect(
+      devisDialog.querySelector<HTMLInputElement>('[name="devisClientCity"]')?.value,
+    ).toBe('Tunis');
+    expect(
+      devisDialog.querySelector<HTMLInputElement>('[name="devisClientFax"]')?.value,
+    ).toBe('71941393');
     expect(devisDialog.querySelector('[name="itemDescription"]')).not.toBeNull();
     expect(devisDialog.querySelector('[name="fodecRate"]')).not.toBeNull();
     expect(devisDialog.querySelector('[name="vatRate"]')).not.toBeNull();

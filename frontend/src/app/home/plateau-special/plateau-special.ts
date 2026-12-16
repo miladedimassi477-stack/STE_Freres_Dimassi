@@ -20,6 +20,9 @@ import {
   PlateauPaymentMethod,
   PlateauSpecialApi,
 } from './plateau-special-api.service';
+import { COMPANY_BILLING_DEFAULTS } from '../company-billing-defaults';
+import { CLIENT_BILLING_DEFAULTS } from '../client-billing-defaults';
+import { amountToFrenchWords as toFrenchAmountInWords } from '../amount-to-words';
 
 interface CarrierDraft {
   clientName: string;
@@ -44,18 +47,26 @@ interface GeneralDevisDraft {
   devisNumber: string;
   devisDate: string;
   sellerAddress: string;
+  sellerPhone: string;
+  sellerEmail: string;
   sellerTaxId: string;
   sellerRib: string;
+  clientCode: string;
   clientName: string;
   clientTaxId: string;
   clientAddress: string;
+  clientPostalCode: string;
+  clientCity: string;
+  clientCountry: string;
+  clientPhone: string;
+  clientFax: string;
+  clientEmail: string;
   itemReference: string;
   itemDescription: string;
   quantity: number;
   unitPrice: number;
   fodecRate: number;
   vatRate: number;
-  amountInWords: string;
   notes: string;
 }
 
@@ -69,7 +80,6 @@ interface DevisTotals {
 
 interface CarrierDevisDraft extends GeneralDevisDraft {
   companyName: string;
-  clientPhone: string;
   destination: string;
 }
 
@@ -100,6 +110,9 @@ export class PlateauSpecial implements OnInit {
   protected readonly devisError = signal('');
   protected readonly carrierDevis = signal<CarrierDevis | null>(null);
   protected readonly savedGeneralDevis = signal<GeneralDevis | null>(null);
+  protected readonly amountToFrenchWords = toFrenchAmountInWords;
+  protected readonly companyName = 'STE FRERES DIMASSI DE CONSTRUCTION METALLIQUE';
+  protected readonly companyBillingDefaults = COMPANY_BILLING_DEFAULTS;
   protected readonly searchText = signal('');
   protected readonly filter = signal<CarrierFilter>('ALL');
   protected readonly filteredCarriers = computed(() => {
@@ -107,8 +120,14 @@ export class PlateauSpecial implements OnInit {
     return (this.dashboard()?.carriers ?? []).filter((carrier) => {
       const matchesStatus = this.filter() === 'ALL' || carrier.status === this.filter();
       const searchable =
-        `${carrier.reference} ${carrier.clientName} ${carrier.destination ?? ''}`.toLocaleLowerCase();
-      return matchesStatus && (!query || searchable.includes(query));
+        `${carrier.reference} ${carrier.clientName} ${carrier.clientPhone ?? ''} ${carrier.destination ?? ''}`.toLocaleLowerCase();
+      const phoneQuery = query.replace(/\D/g, '');
+      const phoneDigits = (carrier.clientPhone ?? '').replace(/\D/g, '');
+      const matchesSearch =
+        !query ||
+        searchable.includes(query) ||
+        (phoneQuery.length > 0 && phoneDigits.includes(phoneQuery));
+      return matchesStatus && matchesSearch;
     });
   });
 
@@ -441,7 +460,7 @@ export class PlateauSpecial implements OnInit {
       unitPrice: draft.unitPrice,
       fodecRate: draft.fodecRate,
       vatRate: draft.vatRate,
-      amountInWords: this.normalize(draft.amountInWords),
+      amountInWords: toFrenchAmountInWords(this.quoteTotals().totalTtc),
       notes: this.normalize(draft.notes),
     };
   }
@@ -467,21 +486,15 @@ export class PlateauSpecial implements OnInit {
       companyName: devis.companyName,
       devisNumber: devis.invoiceNumber,
       devisDate: devis.paidOn,
-      sellerAddress: 'Rue Khaïreddine Racha, Moknine 5050',
-      sellerTaxId: '16842412/A/M/000',
-      sellerRib: '2402406701125130141',
-      clientName: devis.clientName,
-      clientTaxId: '',
-      clientAddress: devis.destination ?? '',
+      ...COMPANY_BILLING_DEFAULTS,
+      ...CLIENT_BILLING_DEFAULTS,
       itemReference: devis.reference,
       itemDescription: devis.description,
       quantity: 1,
       unitPrice: devis.amount,
       fodecRate,
       vatRate,
-      amountInWords: '',
       notes: '',
-      clientPhone: devis.clientPhone ?? '',
       destination: devis.destination ?? '',
     };
   }
@@ -510,19 +523,14 @@ export class PlateauSpecial implements OnInit {
     return {
       devisNumber: '',
       devisDate: this.todayDate,
-      sellerAddress: 'Rue Khaïreddine Racha, Moknine 5050',
-      sellerTaxId: '16842412/A/M/000',
-      sellerRib: '2402406701125130141',
-      clientName: '',
-      clientTaxId: '',
-      clientAddress: '',
+      ...COMPANY_BILLING_DEFAULTS,
+      ...CLIENT_BILLING_DEFAULTS,
       itemReference: '',
       itemDescription: '',
       quantity: 1,
       unitPrice: 0,
       fodecRate: 1,
       vatRate: 19,
-      amountInWords: '',
       notes: '',
     };
   }

@@ -21,7 +21,9 @@ describe('service routes', () => {
     expect(harness.routeNativeElement?.textContent).toContain('Gestion de l’équipe');
 
     await harness.navigateByUrl('/home/isuzu');
-    expect(harness.routeNativeElement?.textContent).toContain('Véhicules, chèques et factures');
+    expect(harness.routeNativeElement?.textContent).toContain(
+      'Véhicules, chèques et bons de livraison',
+    );
 
     await harness.navigateByUrl('/home/plateau-special');
     expect(harness.routeNativeElement?.textContent).toContain('Porteurs spéciaux');

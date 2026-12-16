@@ -48,7 +48,7 @@
 
       <div class="services-heading">
         <p class="nav-section-label">VOS SERVICES</p>
-        <span class="service-count" aria-label="3 services">3</span>
+        <span class="service-count" aria-label="4 services">4</span>
       </div>
 
       <div class="service-list">
@@ -110,6 +110,24 @@
             <small>Porteurs &amp; devis</small>
           </span>
           <span class="service-status">Atelier</span>
+        </a>
+        <a
+          class="service-link"
+          routerLink="/home/tracking-system"
+          aria-label="Ouvrir le suivi des dépenses"
+          (click)="closeSidebar()"
+        >
+          <span class="service-symbol" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M4 5.5h15a1 1 0 0 1 1 1V19H5a2 2 0 0 1-2-2V6.5a1 1 0 0 1 1-1Z"></path>
+              <path d="M3 9h17m-5 5h2m-13-8V4h13v2"></path>
+            </svg>
+          </span>
+          <span class="service-copy">
+            <strong>Suivi des dépenses</strong>
+            <small>Dépenses &amp; remboursements</small>
+          </span>
+          <span class="service-status">Finance</span>
         </a>
       </div>
     </nav>

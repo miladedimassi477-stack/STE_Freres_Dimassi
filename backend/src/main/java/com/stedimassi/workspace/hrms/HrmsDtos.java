@@ -144,7 +144,33 @@ public final class HrmsDtos {
             String approvedBy,
             Instant approvedAt,
             String reviewNote,
-            Long advanceId
+            Long advanceId,
+            LocalDate reimbursedOn,
+            String reimbursedBy
+    ) {
+    }
+
+    public record MoneyMovementReimbursementRequest(
+            @NotNull @DecimalMin("0.001") @Digits(integer = 10, fraction = 3) BigDecimal amount
+    ) {
+    }
+
+    public record MoneyMovementReimbursementResponse(
+            Long id,
+            String memberName,
+            BigDecimal amount,
+            BigDecimal remainingAmount,
+            LocalDate reimbursedOn,
+            String reimbursedBy
+    ) {
+    }
+
+    public record MoneyReimbursementEventResponse(
+            Long id,
+            String memberName,
+            BigDecimal amount,
+            LocalDate reimbursedOn,
+            String reimbursedBy
     ) {
     }
 

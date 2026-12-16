@@ -20,6 +20,12 @@ Open `http://localhost:4200/login`. The API is available locally on port `8081`;
 
 Swagger UI is available at `http://localhost:4200/swagger-ui/index.html`, with the OpenAPI document at `http://localhost:4200/v3/api-docs`. When running the API directly, use the same paths on port `8081`.
 
+To try an authenticated API operation in Swagger UI:
+
+1. Execute `GET /api/auth/csrf` to initialize the CSRF cookie.
+2. Execute `POST /api/auth/login` with the example request body shown in Swagger UI. The example credentials work only with the local demo database.
+3. Execute an API operation such as `GET /api/hrms/workers`, supplying its required query parameters. Swagger UI keeps the session cookie and automatically sends the CSRF header for write operations.
+
 If these ports are already in use, change `FRONTEND_HOST_PORT` and `API_HOST_PORT` in `.env`.
 
 The schema includes `sami@stedimassi.local` / `sami123` and `zied@stedimassi.local` / `zied123` for local testing only. Change these before using real company data. Configure `APP_CORS_ALLOWED_ORIGINS` in `.env` if the frontend is served from another origin. This setup is intended for local use; use HTTPS and deployment-specific secrets outside development.

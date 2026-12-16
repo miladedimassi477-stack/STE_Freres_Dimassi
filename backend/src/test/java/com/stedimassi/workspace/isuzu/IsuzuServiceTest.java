@@ -1,6 +1,7 @@
 package com.stedimassi.workspace.isuzu;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -187,7 +188,7 @@ class IsuzuServiceTest {
     }
 
     @Test
-    void refusesToReturnAnInvoiceBeforeVehiclePayment() {
+    void refusesToReturnADeliveryNoteBeforeVehicleDelivery() {
         IsuzuVehicle vehicle = new IsuzuVehicle("ISZ-401", "Plateforme", new BigDecimal("200.000"), DATE, user());
         when(vehicles.findById(4L)).thenReturn(Optional.of(vehicle));
 
@@ -197,6 +198,22 @@ class IsuzuServiceTest {
         );
 
         assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
+    }
+
+    @Test
+    void returnsADeliveryNoteForAnUnpaidDeliveredVehicle() {
+        IsuzuVehicle vehicle = deliveredVehicle("ISZ-403", "200.000");
+        when(vehicles.findById(4L)).thenReturn(Optional.of(vehicle));
+
+        var bill = service.getInvoice(4L);
+
+        assertEquals("ISUZU-ISZ-403", bill.billNumber());
+        assertEquals("ISZ-403", bill.vehicleReference());
+        assertEquals(new BigDecimal("200.000"), bill.amount());
+        assertEquals(DATE.minusDays(1), bill.deliveredOn());
+        assertNull(bill.paidOn());
+        assertNull(bill.checkNumber());
+        assertNull(bill.bankName());
     }
 
     @Test

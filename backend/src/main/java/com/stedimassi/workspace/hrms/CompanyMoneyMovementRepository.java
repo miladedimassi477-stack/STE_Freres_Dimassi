@@ -4,13 +4,31 @@ import java.time.LocalDate;
 import java.util.List;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 public interface CompanyMoneyMovementRepository extends JpaRepository<CompanyMoneyMovement, Long> {
     List<CompanyMoneyMovement> findAllByCategoryOrderByOccurredOnDescCreatedAtDesc(String category);
 
-    List<CompanyMoneyMovement> findAllByOccurredOnBetweenOrderByOccurredOnDescCreatedAtDesc(
-            LocalDate from,
-            LocalDate to
+    @Query("""
+            select movement from CompanyMoneyMovement movement
+            where movement.occurredOn between :from and :to
+                or movement.reimbursedOn between :from and :to
+            order by movement.occurredOn desc, movement.createdAt desc
+            """)
+    List<CompanyMoneyMovement> findAllRelevantForDateRange(
+            @Param("from") LocalDate from,
+            @Param("to") LocalDate to
+    );
+
+    List<CompanyMoneyMovement> findAllByDirectionOrderByOccurredOnDescCreatedAtDesc(
+            CashDirection direction
+    );
+
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    List<CompanyMoneyMovement> findAllByCreatedBy_IdAndDirectionOrderByOccurredOnAscCreatedAtAsc(
+            Long userId,
+            CashDirection direction
     );
 
     java.util.Optional<CompanyMoneyMovement> findByAdvance_Id(Long advanceId);

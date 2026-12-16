@@ -3163,6 +3163,25 @@
   gap: 11px;
 }
 
+.isuzu-home-card .isuzu-page.isuzu-analytics-only .isuzu-kpi-grid-analytics {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.isuzu-home-card .isuzu-page.isuzu-analytics-only .isuzu-kpi-group-heading {
+  grid-column: 1 / -1;
+  margin: 3px 0 -3px;
+  padding-bottom: 7px;
+  border-bottom: 1px solid rgb(38 48 59 / 9%);
+  color: #78838b;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+
+.isuzu-home-card .isuzu-page.isuzu-analytics-only .isuzu-kpi-group-heading:not(:first-child) {
+  margin-top: 6px;
+}
+
 .isuzu-home-card .isuzu-page.isuzu-analytics-only .isuzu-kpi {
   position: relative;
   overflow: hidden;
@@ -3201,16 +3220,24 @@
   transform: scale(1.35);
 }
 
-.isuzu-home-card .isuzu-page.isuzu-analytics-only .isuzu-kpi:nth-child(2) {
+.isuzu-home-card .isuzu-page.isuzu-analytics-only .isuzu-kpi:nth-of-type(2) {
   animation-delay: 80ms;
 }
 
-.isuzu-home-card .isuzu-page.isuzu-analytics-only .isuzu-kpi:nth-child(3) {
+.isuzu-home-card .isuzu-page.isuzu-analytics-only .isuzu-kpi:nth-of-type(3) {
   animation-delay: 160ms;
 }
 
-.isuzu-home-card .isuzu-page.isuzu-analytics-only .isuzu-kpi:nth-child(4) {
+.isuzu-home-card .isuzu-page.isuzu-analytics-only .isuzu-kpi:nth-of-type(4) {
   animation-delay: 240ms;
+}
+
+.isuzu-home-card .isuzu-page.isuzu-analytics-only .isuzu-kpi:nth-of-type(5) {
+  animation-delay: 320ms;
+}
+
+.isuzu-home-card .isuzu-page.isuzu-analytics-only .isuzu-kpi:nth-of-type(6) {
+  animation-delay: 400ms;
 }
 
 .isuzu-home-card .isuzu-page.isuzu-analytics-only .isuzu-kpi-icon {
@@ -3257,6 +3284,22 @@
   background: rgb(190 178 148 / 15%);
 }
 
+.isuzu-home-card .isuzu-page.isuzu-analytics-only .isuzu-kpi-unpaid-products .isuzu-kpi-icon {
+  border-color: rgb(177 112 86 / 20%);
+  color: #9a654f;
+  background: rgb(177 112 86 / 10%);
+}
+
+.isuzu-home-card .isuzu-page.isuzu-analytics-only .isuzu-kpi-unpaid-products > div > strong {
+  color: #9a654f;
+}
+
+.isuzu-home-card .isuzu-page.isuzu-analytics-only .isuzu-kpi-products-out .isuzu-kpi-icon {
+  border-color: rgb(77 129 149 / 20%);
+  color: #416f83;
+  background: rgb(77 129 149 / 10%);
+}
+
 .isuzu-home-card .isuzu-page.isuzu-analytics-only .isuzu-kpi-collected .isuzu-kpi-icon {
   border-color: rgb(183 161 109 / 20%);
   color: #88744b;
@@ -3267,6 +3310,139 @@
   border-color: rgb(177 112 86 / 16%);
   color: #9a654f;
   background: rgb(177 112 86 / 9%);
+}
+
+.isuzu-product-frequency {
+  overflow: hidden;
+  border: 1px solid #e1e9ec;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #fff, #f8fafb);
+  box-shadow: 0 6px 18px rgb(34 57 65 / 5%);
+}
+
+.isuzu-product-frequency-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 15px 17px 12px;
+  border-bottom: 1px solid #e8edef;
+}
+
+.isuzu-product-frequency-heading .isuzu-section-kicker {
+  margin-bottom: 4px;
+  color: #728c96;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+
+.isuzu-product-frequency-heading h3 {
+  margin: 0;
+  color: #263f4c;
+  font-size: 14px;
+  font-weight: 750;
+}
+
+.isuzu-product-frequency-heading > span {
+  color: #78878d;
+  font-size: 9px;
+  white-space: nowrap;
+}
+
+.isuzu-product-frequency-scroll {
+  overflow-x: auto;
+  padding: 0 14px 10px;
+}
+
+.isuzu-product-frequency-table {
+  width: 100%;
+  min-width: 380px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.isuzu-product-frequency-table th,
+.isuzu-product-frequency-table td {
+  padding: 7px 8px;
+  border-bottom: 1px solid #edf1f2;
+}
+
+.isuzu-product-frequency-table thead th {
+  color: #73838a;
+  font-size: 8px;
+  font-weight: 750;
+}
+
+.isuzu-product-frequency-table tbody th {
+  color: #465e68;
+  font-size: 9px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.isuzu-product-frequency-table tbody tr:last-child th,
+.isuzu-product-frequency-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.isuzu-product-frequency-value {
+  display: grid;
+  grid-template-columns: 24px minmax(36px, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+
+.isuzu-product-frequency-value strong {
+  color: #3c4e56;
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.isuzu-product-frequency-bar {
+  display: block;
+  height: 5px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: #eaf0f2;
+}
+
+.isuzu-product-frequency-bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #4f8eab;
+}
+
+.isuzu-product-frequency-empty {
+  margin: 0;
+  padding: 18px;
+  color: #74838a;
+  font-size: 10px;
+}
+
+@media (max-width: 1100px) {
+  .isuzu-home-card .isuzu-page.isuzu-analytics-only .isuzu-kpi-grid-analytics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .isuzu-home-card .isuzu-page.isuzu-analytics-only .isuzu-kpi-grid-analytics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 440px) {
+  .isuzu-home-card .isuzu-page.isuzu-analytics-only .isuzu-kpi-grid-analytics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .isuzu-product-frequency-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
 }
 
 @keyframes isuzu-card-in {
@@ -3887,25 +4063,38 @@
   font-size: 17px;
 }
 
-.home-tracking-selected-week > div {
+.home-tracking-selected-week > div:not(.home-tracking-selected-week-totals) {
   display: grid;
   flex: 1;
   gap: 4px;
 }
 
-.home-tracking-selected-week > div strong {
+.home-tracking-selected-week > div:not(.home-tracking-selected-week-totals) strong {
   color: #484b4d;
   font-size: 10px;
 }
 
-.home-tracking-selected-week > div span {
+.home-tracking-selected-week > div:not(.home-tracking-selected-week-totals) span {
   color: #818588;
   font-size: 9px;
 }
 
-.home-tracking-selected-week > strong {
+.home-tracking-selected-week-totals {
+  display: grid;
+  flex: 0 0 auto;
+  gap: 4px;
+  text-align: right;
+}
+
+.home-tracking-selected-week-totals strong {
   color: #984b43;
-  font-size: 13px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.home-tracking-selected-week-totals small {
+  color: #68796d;
+  font-size: 9px;
   white-space: nowrap;
 }
 
@@ -3983,7 +4172,7 @@
     align-items: flex-start;
   }
 
-  .home-tracking-selected-week > strong {
+  .home-tracking-selected-week-totals strong {
     font-size: 11px;
   }
 }
@@ -4003,12 +4192,12 @@
   overflow: hidden;
   isolation: isolate;
   padding: clamp(20px, 3vw, 34px);
-  border-color: #e6e1d7;
+  border-color: #d7e2e6;
   color: #fff;
   background:
-    radial-gradient(circle at 84% 12%, rgb(190 160 108 / 26%), transparent 28%),
-    linear-gradient(120deg, #263945, #394a49 68%, #5d6252);
-  box-shadow: 0 10px 28px rgb(46 49 43 / 5%);
+    radial-gradient(circle at 88% 8%, rgb(109 184 197 / 18%), transparent 30%),
+    linear-gradient(120deg, #193442, #244b5a 68%, #315c65);
+  box-shadow: 0 12px 30px rgb(25 52 66 / 12%);
 }
 
 .isuzu-page:not(.isuzu-analytics-only) .isuzu-hero-copy,
@@ -4018,14 +4207,14 @@
 }
 
 .isuzu-page:not(.isuzu-analytics-only) .isuzu-eyebrow {
-  color: #e4c995;
+  color: #a9d8e1;
 }
 
 .isuzu-page:not(.isuzu-analytics-only) .isuzu-eyebrow > span {
   width: auto;
   height: auto;
   border-radius: 0;
-  color: #e4c995;
+  color: #a9d8e1;
   background: none;
   box-shadow: none;
   animation: none;
@@ -4034,10 +4223,10 @@
 .isuzu-page:not(.isuzu-analytics-only) .isuzu-hero h2 {
   max-width: 700px;
   color: #fff;
-  font-family: Georgia, 'Times New Roman', serif;
-  font-size: clamp(27px, 4vw, 38px);
-  font-weight: 600;
-  letter-spacing: -0.03em;
+  font-family: inherit;
+  font-size: clamp(25px, 3.2vw, 34px);
+  font-weight: 750;
+  letter-spacing: -0.035em;
   line-height: 1.1;
   text-wrap: balance;
 }
@@ -4045,13 +4234,13 @@
 .isuzu-page:not(.isuzu-analytics-only) .isuzu-hero-copy > p:last-child {
   max-width: 620px;
   margin: 9px 0 0;
-  color: #e0e3db;
+  color: #d8e6e9;
   font-size: 12px;
   line-height: 1.6;
 }
 
 .isuzu-page:not(.isuzu-analytics-only) .isuzu-month-picker {
-  color: #e5e3db;
+  color: #e5eff2;
 }
 
 .isuzu-page:not(.isuzu-analytics-only) .isuzu-month-picker input {
@@ -4062,12 +4251,12 @@
 }
 
 .isuzu-page:not(.isuzu-analytics-only) .isuzu-month-picker input:focus-visible {
-  outline: 2px solid rgb(228 201 149 / 65%);
+  outline: 2px solid rgb(135 206 220 / 75%);
   outline-offset: 2px;
 }
 
 .isuzu-page:not(.isuzu-analytics-only) .isuzu-month-picker small {
-  color: #d7d4cb;
+  color: #c9dce1;
 }
 
 .isuzu-paid-bulk-actions {
@@ -4391,45 +4580,28 @@
 .invoice-items {
   width: 100%;
   border-collapse: collapse;
-  table-layout: fixed;
+  table-layout: auto;
   font-size: 8px;
 }
 
 .invoice-items th,
 .invoice-items td {
-  padding: 7px 4px;
+  padding: 6px 5px;
   border: 1px solid #d9dedb;
-  text-align: right;
+  text-align: left;
   overflow-wrap: anywhere;
-  font-variant-numeric: tabular-nums;
 }
 
 .invoice-items th {
-  color: #fff;
-  background: #304b52;
+  color: #304b52;
+  background: #f3f1eb;
   font-size: 7px;
   font-weight: 700;
-  text-align: center;
-}
-
-.invoice-items td:nth-child(1),
-.invoice-items td:nth-child(2) {
-  text-align: left;
 }
 
 .invoice-items td:nth-child(2) {
   white-space: normal;
 }
-
-.invoice-items th:nth-child(1) { width: 10%; }
-.invoice-items th:nth-child(2) { width: 23%; }
-.invoice-items th:nth-child(3) { width: 7%; }
-.invoice-items th:nth-child(4) { width: 7%; }
-.invoice-items th:nth-child(5) { width: 11%; }
-.invoice-items th:nth-child(6) { width: 6%; }
-.invoice-items th:nth-child(7) { width: 11%; }
-.invoice-items th:nth-child(8) { width: 7%; }
-.invoice-items th:nth-child(9) { width: 18%; }
 
 .invoice-delivery-table {
   width: 100%;
@@ -4472,10 +4644,20 @@
 }
 
 .invoice-tax-summary {
-  max-width: 300px;
   border: 1px solid #e0ddd4;
   border-radius: 8px;
   overflow: hidden;
+}
+
+.invoice-tax-column {
+  max-width: 300px;
+}
+
+.invoice-signature-text {
+  margin: 16px 0 0;
+  color: #34474b;
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .invoice-tax-summary h3 {
@@ -4564,32 +4746,6 @@
 .invoice-notes p {
   margin: 4px 0 0;
   white-space: pre-wrap;
-}
-
-.invoice-signatures {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  margin-top: 16px;
-}
-
-.invoice-signatures > div {
-  min-height: 68px;
-  padding: 0 8px 8px;
-  border: 1px solid #dcd8ce;
-  border-radius: 8px;
-  text-align: center;
-}
-
-.invoice-signatures span {
-  display: inline-block;
-  position: relative;
-  top: -7px;
-  padding: 0 8px;
-  color: #596965;
-  background: #fff;
-  font-size: 8px;
-  font-style: italic;
 }
 
 .invoice-page-number {
@@ -4684,17 +4840,101 @@
   body.isuzu-print-mode .isuzu-printable-bill {
     position: absolute !important;
     inset: 0 auto auto 0;
-    width: var(--invoice-print-width, 100%);
-    zoom: var(--invoice-print-scale, 1);
+    width: 100%;
     max-width: none;
     margin: 0;
     padding: 0;
     border: 0;
     border-radius: 0;
+    color: #111;
     background: #fff;
     box-shadow: none;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
     break-inside: avoid;
     page-break-inside: avoid;
+  }
+
+  body.isuzu-print-mode .invoice-letterhead > img {
+    filter: grayscale(1);
+  }
+
+  body.isuzu-print-mode .invoice-seller h2,
+  body.isuzu-print-mode .invoice-kind,
+  body.isuzu-print-mode .invoice-kind strong,
+  body.isuzu-print-mode .invoice-meta-row strong,
+  body.isuzu-print-mode .invoice-client-card h3,
+  body.isuzu-print-mode .invoice-tax-summary strong,
+  body.isuzu-print-mode .invoice-totals strong {
+    color: #111;
+  }
+
+  body.isuzu-print-mode .invoice-seller p,
+  body.isuzu-print-mode .invoice-meta-row span,
+  body.isuzu-print-mode .invoice-client-heading,
+  body.isuzu-print-mode .invoice-client-heading small,
+  body.isuzu-print-mode .invoice-client-card p,
+  body.isuzu-print-mode .invoice-tax-summary span,
+  body.isuzu-print-mode .invoice-totals span,
+  body.isuzu-print-mode .invoice-signature-text,
+  body.isuzu-print-mode .invoice-amount-words span,
+  body.isuzu-print-mode .invoice-amount-words strong,
+  body.isuzu-print-mode .invoice-notes,
+  body.isuzu-print-mode .invoice-page-number {
+    color: #222 !important;
+  }
+
+  body.isuzu-print-mode .invoice-overline {
+    color: #333 !important;
+  }
+
+  body.isuzu-print-mode .invoice-rule {
+    background: #111;
+  }
+
+  body.isuzu-print-mode .invoice-meta-row > div,
+  body.isuzu-print-mode .invoice-client-card,
+  body.isuzu-print-mode .invoice-totals,
+  body.isuzu-print-mode .invoice-amount-words {
+    border-color: #555;
+    background: #fff;
+  }
+
+  body.isuzu-print-mode .invoice-items th,
+  body.isuzu-print-mode .invoice-delivery-table th,
+  body.isuzu-print-mode .invoice-tax-summary h3 {
+    color: #111;
+    background: #e8e8e8;
+  }
+
+  body.isuzu-print-mode .invoice-items th,
+  body.isuzu-print-mode .invoice-items td,
+  body.isuzu-print-mode .invoice-delivery-table th,
+  body.isuzu-print-mode .invoice-delivery-table td,
+  body.isuzu-print-mode .invoice-tax-summary,
+  body.isuzu-print-mode .invoice-totals {
+    border-color: #555;
+  }
+
+  body.isuzu-print-mode .invoice-tax-summary > div,
+  body.isuzu-print-mode .invoice-totals > div {
+    border-top-color: #777;
+    background: #fff;
+  }
+
+  body.isuzu-print-mode .invoice-grand-total {
+    color: #111;
+    background: #e8e8e8;
+  }
+
+  body.isuzu-print-mode .invoice-grand-total span,
+  body.isuzu-print-mode .invoice-grand-total strong {
+    color: #111;
+  }
+
+  body.isuzu-print-mode .invoice-amount-words {
+    border-left-color: #111;
+    background: #f2f2f2;
   }
 
   body.isuzu-print-mode .invoice-letterhead {
@@ -4719,46 +4959,38 @@
   }
 
   body.isuzu-print-mode .invoice-rule {
-    margin: 15px 0 12px;
+    margin: 12px 0 9px;
   }
 
   body.isuzu-print-mode .invoice-meta-row {
     gap: 10px;
-    margin-bottom: 12px;
+    margin-bottom: 10px;
   }
 
   body.isuzu-print-mode .invoice-meta-row > div {
-    padding: 8px 10px;
+    padding: 7px 9px;
     font-size: 9px;
   }
 
   body.isuzu-print-mode .invoice-client-card {
-    min-height: 82px;
-    margin-bottom: 14px;
-    padding: 10px 13px;
+    min-height: 76px;
+    margin-bottom: 12px;
+    padding: 9px 11px;
   }
 
   body.isuzu-print-mode .invoice-client-card h3 {
-    margin: 8px 0 4px;
+    margin: 7px 0 4px;
     font-size: 12px;
   }
 
   body.isuzu-print-mode .invoice-client-card p {
-    margin-top: 3px;
+    margin-top: 2px;
     font-size: 9px;
     line-height: 1.4;
   }
 
   body.isuzu-print-mode .invoice-items {
-    height: var(--invoice-items-print-height, 430px);
     font-size: 8px;
-  }
-
-  body.isuzu-print-mode .invoice-items th,
-  body.isuzu-print-mode .invoice-items td,
-  body.isuzu-print-mode .invoice-delivery-table th,
-  body.isuzu-print-mode .invoice-delivery-table td {
-    padding: 7px 4px;
   }
 
   body.isuzu-print-mode .invoice-items td {
@@ -4766,65 +4998,47 @@
   }
 
   body.isuzu-print-mode .invoice-delivery-table {
-    margin-top: 12px;
+    margin-top: 10px;
     font-size: 8px;
   }
 
+  body.isuzu-print-mode .invoice-items th,
+  body.isuzu-print-mode .invoice-items td,
   body.isuzu-print-mode .invoice-delivery-table th,
   body.isuzu-print-mode .invoice-delivery-table td {
-    padding: 6px 5px;
-  }
-
-  body.isuzu-print-mode .isuzu-printable-bill-grouped .invoice-items {
-    font-size: 7px;
-  }
-
-  body.isuzu-print-mode .isuzu-printable-bill-grouped .invoice-items th,
-  body.isuzu-print-mode .isuzu-printable-bill-grouped .invoice-items td,
-  body.isuzu-print-mode .isuzu-printable-bill-grouped .invoice-delivery-table th,
-  body.isuzu-print-mode .isuzu-printable-bill-grouped .invoice-delivery-table td {
-    padding: 2px 3px;
-  }
-
-  body.isuzu-print-mode .isuzu-printable-bill-grouped .invoice-delivery-table {
-    font-size: 7px;
+    padding: 5px 4px;
   }
 
   body.isuzu-print-mode .invoice-summary-row {
-    gap: 16px;
-    margin-top: 14px;
+    gap: 14px;
+    margin-top: 12px;
   }
 
   body.isuzu-print-mode .invoice-tax-summary h3,
   body.isuzu-print-mode .invoice-tax-summary > div,
   body.isuzu-print-mode .invoice-totals > div {
-    padding: 8px 10px;
+    padding: 7px 8px;
     font-size: 9px;
+  }
+
+  body.isuzu-print-mode .invoice-signature-text {
+    margin-top: 12px;
+    font-size: 12px;
   }
 
   body.isuzu-print-mode .invoice-amount-words {
-    gap: 5px;
-    margin-top: 12px;
-    padding: 10px 11px;
+    gap: 4px;
+    margin-top: 10px;
+    padding: 9px 10px;
   }
 
   body.isuzu-print-mode .invoice-notes {
-    margin-top: 9px;
+    margin-top: 8px;
     font-size: 9px;
   }
 
-  body.isuzu-print-mode .invoice-signatures {
-    gap: 12px;
-    margin-top: 16px;
-  }
-
-  body.isuzu-print-mode .invoice-signatures > div {
-    min-height: 88px;
-    padding: 0 8px 8px;
-  }
-
   body.isuzu-print-mode .invoice-page-number {
-    margin-top: 10px;
+    margin-top: 8px;
   }
 
   body.isuzu-print-mode .invoice-letterhead,
@@ -4834,7 +5048,6 @@
   body.isuzu-print-mode .invoice-delivery-table,
   body.isuzu-print-mode .invoice-summary-row,
   body.isuzu-print-mode .invoice-amount-words,
-  body.isuzu-print-mode .invoice-signatures,
   body.isuzu-print-mode .invoice-page-number {
     break-inside: avoid;
     page-break-inside: avoid;
@@ -4988,6 +5201,480 @@
   background: #f0faf4;
 }
 
+.tracking-total-due {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 22px;
+  border: 1px solid #e6e5dc;
+  border-radius: 15px;
+  background: linear-gradient(110deg, #f7f5eb, #fffdfa);
+}
+
+.tracking-total-due > div {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+
+.tracking-total-due-icon {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border-radius: 12px;
+  color: #61745f;
+  background: #e9eee4;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.tracking-total-due h2 {
+  margin: 4px 0 0;
+  color: #30453b;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 24px;
+  font-weight: 500;
+}
+
+.tracking-total-due > span {
+  color: #75817c;
+  font-size: 10px;
+}
+
+.tracking-member-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.tracking-member-card {
+  display: grid;
+  min-width: 0;
+  gap: 18px;
+  padding: 21px;
+  border: 1px solid #e7e5df;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 10px 24px rgb(43 53 47 / 5%);
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.tracking-member-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 28px rgb(43 53 47 / 9%);
+}
+
+.tracking-member-card-sami {
+  border-top: 3px solid #5b9c76;
+}
+
+.tracking-member-card-zied {
+  border-top: 3px solid #6688a1;
+}
+
+.tracking-member-card-heading {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 12px;
+}
+
+.tracking-member-card-avatar {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 14px;
+  color: #3c7455;
+  background: #e9f3eb;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.tracking-member-card-zied .tracking-member-card-avatar {
+  color: #4c708a;
+  background: #eaf1f6;
+}
+
+.tracking-member-card-heading > div {
+  min-width: 0;
+  flex: 1;
+}
+
+.tracking-member-card-heading h3 {
+  margin: 4px 0 0;
+  color: #293d37;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 22px;
+  font-weight: 500;
+}
+
+.tracking-member-account-badge {
+  flex: 0 0 auto;
+  padding: 6px 9px;
+  border-radius: 999px;
+  color: #64746c;
+  background: #f2f4ef;
+  font-size: 8px;
+  font-weight: 750;
+}
+
+.tracking-member-totals {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.tracking-member-totals > div {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  border-radius: 11px;
+  background: #f8f8f5;
+}
+
+.tracking-member-totals dt,
+.tracking-member-due > span {
+  color: #79837d;
+  font-size: 9px;
+  font-weight: 650;
+}
+
+.tracking-member-totals dd {
+  margin: 0;
+  color: #384b42;
+  font-size: 16px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.tracking-member-due {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 2px;
+}
+
+.tracking-member-due > span {
+  color: #596b60;
+  font-size: 11px;
+}
+
+.tracking-member-due > strong {
+  color: #a84737;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: clamp(22px, 3vw, 29px);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+
+.tracking-member-card-footer {
+  display: grid;
+  min-height: 52px;
+  align-content: end;
+  gap: 7px;
+  padding-top: 13px;
+  border-top: 1px solid #eeede8;
+}
+
+.tracking-member-card .tracking-reimburse-button {
+  min-height: 42px;
+  color: #fff;
+  background: linear-gradient(135deg, #548869, #39724f);
+  font-size: 10px;
+}
+
+.tracking-member-card .tracking-reimburse-button:hover:not(:disabled) {
+  border-color: #326347;
+  background: linear-gradient(135deg, #477b5c, #2f6544);
+}
+
+.tracking-member-card .tracking-reimburse-button:focus-visible {
+  outline-color: #57936e;
+}
+
+.tracking-reimbursement-amount {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(96px, 0.55fr);
+  align-items: center;
+  gap: 10px;
+}
+
+.tracking-reimbursement-amount > span {
+  display: grid;
+  gap: 4px;
+  color: #596b60;
+  font-size: 10px;
+  font-weight: 750;
+}
+
+.tracking-reimbursement-amount > span small {
+  color: #7d8781;
+  font-size: 9px;
+  font-weight: 500;
+}
+
+.tracking-reimbursement-amount input {
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 10px;
+  border: 1px solid #d6ddd4;
+  border-radius: 8px;
+  color: #34483b;
+  background: #fff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.tracking-reimbursement-amount input:focus {
+  border-color: #57936e;
+  outline: 3px solid rgb(87 147 110 / 14%);
+}
+
+.tracking-member-card-footer > small,
+.tracking-member-owner-note {
+  color: #7d8781;
+  font-size: 9px;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.tracking-member-settled {
+  color: #39724f;
+  font-size: 10px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.tracking-member-totals {
+  grid-template-columns: 1fr;
+}
+
+.tracking-reimbursement-history {
+  display: grid;
+  gap: 8px;
+}
+
+.tracking-reimbursement-history h4 {
+  margin: 0;
+  color: #586860;
+  font-size: 10px;
+}
+
+.tracking-reimbursement-history ul {
+  display: grid;
+  max-height: 132px;
+  gap: 6px;
+  overflow: auto;
+  margin: 0;
+  padding: 0 3px 0 0;
+  list-style: none;
+}
+
+.tracking-reimbursement-history li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  color: #6f7a73;
+  background: #f7f8f4;
+  font-size: 9px;
+}
+
+.tracking-reimbursement-history time {
+  font-weight: 700;
+}
+
+.tracking-reimbursement-history strong {
+  color: #39724f;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.tracking-reimbursement-history > p {
+  margin: 0;
+  color: #8a938e;
+  font-size: 9px;
+}
+
+.tracking-expense-history {
+  overflow: hidden;
+  border: 1px solid #e7e5df;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgb(43 53 47 / 4%);
+}
+
+.tracking-expense-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 20px;
+  border-bottom: 1px solid #eeede8;
+}
+
+.tracking-expense-heading h2 {
+  margin: 4px 0;
+  color: #293d37;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 19px;
+  font-weight: 500;
+}
+
+.tracking-expense-heading p:last-child {
+  margin: 0;
+  color: #75817c;
+  font-size: 10px;
+}
+
+.tracking-expense-heading > span {
+  flex: 0 0 auto;
+  padding: 7px 10px;
+  border-radius: 999px;
+  color: #67776d;
+  background: #f2f4ef;
+  font-size: 9px;
+  font-weight: 750;
+}
+
+.tracking-expense-filters {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr 1fr 1fr auto;
+  align-items: end;
+  gap: 10px;
+  padding: 14px 18px;
+  border-bottom: 1px solid #eeede8;
+  background: #fbfaf7;
+}
+
+.tracking-expense-filters label {
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+}
+
+.tracking-expense-filters label > span {
+  color: #6f7a73;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.tracking-expense-filters select,
+.tracking-expense-filters input {
+  width: 100%;
+  min-height: 36px;
+  padding: 7px 9px;
+  border: 1px solid #dedfd8;
+  border-radius: 8px;
+  color: #3c4c43;
+  background: #fff;
+  font: inherit;
+  font-size: 10px;
+}
+
+.tracking-filter-reset {
+  min-height: 36px;
+  padding: 7px 10px;
+  border: 1px solid #d6ddd4;
+  border-radius: 8px;
+  color: #51685a;
+  background: #fff;
+  font: inherit;
+  font-size: 9px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tracking-filter-reset:hover {
+  background: #f0f5ef;
+}
+
+.tracking-filter-error {
+  margin: 0;
+  padding: 9px 18px;
+  color: #a14236;
+  background: #fff4f0;
+  font-size: 9px;
+}
+
+.tracking-expense-table-wrap {
+  overflow-x: auto;
+}
+
+.tracking-expense-table-wrap table {
+  width: 100%;
+  min-width: 740px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.tracking-expense-table-wrap th {
+  padding: 10px 12px;
+  color: #89918c;
+  background: #fbfaf7;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.tracking-expense-table-wrap td {
+  padding: 10px 12px;
+  border-top: 1px solid #f0efea;
+  color: #65726b;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.tracking-expense-table-wrap td:nth-child(3) {
+  white-space: normal;
+}
+
+.tracking-expense-table-wrap td:nth-child(3) strong,
+.tracking-expense-table-wrap td:nth-child(3) small {
+  display: block;
+}
+
+.tracking-expense-table-wrap td:nth-child(3) strong {
+  color: #43544c;
+  font-size: 10px;
+}
+
+.tracking-expense-table-wrap td:nth-child(3) small {
+  margin-top: 3px;
+  color: #8b948f;
+  font-size: 8px;
+}
+
+.tracking-expense-amount {
+  color: #a84737;
+}
+
+.tracking-pending-status {
+  color: #987139;
+  font-size: 9px;
+  font-weight: 750;
+}
+
+.tracking-empty-filter {
+  padding: 26px !important;
+  color: #838d86 !important;
+  text-align: center;
+}
+
 .tracking-message button {
   padding: 5px 8px;
   border: 1px solid currentColor;
@@ -5067,6 +5754,12 @@
   font-size: 8px;
 }
 
+.tracking-breakdown-copy .tracking-reimbursement-breakdown {
+  color: #737f78;
+  font-size: 8px;
+  line-height: 1.45;
+}
+
 .tracking-breakdown-bar {
   display: block;
   height: 5px;
@@ -5143,6 +5836,54 @@
 .tracking-purchase-amount {
   color: #a84737;
   white-space: nowrap;
+}
+
+.tracking-reimbursement-cell {
+  min-width: 142px;
+}
+
+.tracking-reimbursed-status {
+  display: inline-flex;
+  padding: 6px 8px;
+  border: 1px solid #cfe5d6;
+  border-radius: 999px;
+  color: #2e704d;
+  background: #f0faf3;
+  font-size: 8px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.tracking-reimburse-button {
+  min-height: 30px;
+  padding: 6px 9px;
+  border: 1px solid #c9d8cd;
+  border-radius: 8px;
+  color: #326347;
+  background: #f4faf5;
+  font: inherit;
+  font-size: 8px;
+  font-weight: 750;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease;
+}
+
+.tracking-reimburse-button:hover:not(:disabled) {
+  border-color: #9dc3a8;
+  background: #e8f5eb;
+}
+
+.tracking-reimburse-button:focus-visible {
+  outline: 2px solid #6f9c7d;
+  outline-offset: 2px;
+}
+
+.tracking-reimburse-button:disabled {
+  opacity: 0.6;
+  cursor: wait;
 }
 
 .tracking-floating-add {
@@ -5299,6 +6040,32 @@
   }
 }
 
+@media (max-width: 720px) {
+  .tracking-member-cards {
+    grid-template-columns: 1fr;
+  }
+
+  .tracking-expense-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .tracking-total-due {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 460px) {
+  .tracking-expense-filters {
+    grid-template-columns: 1fr;
+  }
+
+  .tracking-expense-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
 .isuzu-page:not(.isuzu-analytics-only) .isuzu-workspace {
   grid-template-columns: minmax(0, 1fr);
   gap: 20px;
@@ -5307,19 +6074,19 @@
 .isuzu-page:not(.isuzu-analytics-only) .isuzu-vehicle-panel {
   overflow: hidden;
   padding: 0;
-  border-color: #cadde5;
-  background: linear-gradient(155deg, #fff 0%, #fbfdfe 100%);
-  box-shadow: 0 17px 38px rgb(22 66 83 / 10%);
+  border-color: #d8e3e7;
+  background: #fff;
+  box-shadow: 0 10px 26px rgb(22 66 83 / 7%);
 }
 
 .isuzu-page:not(.isuzu-analytics-only) .isuzu-vehicle-panel .isuzu-panel-heading {
   gap: 15px;
   margin: 0;
   padding: 21px 23px;
-  border-bottom: 1px solid #e1edf0;
+  border-bottom: 1px solid #e3ecef;
   background:
-    radial-gradient(ellipse at 92% 10%, rgb(91 183 211 / 13%), transparent 32%),
-    linear-gradient(115deg, #eff8fb, #fff 68%, #f8f4ea);
+    radial-gradient(ellipse at 92% 10%, rgb(91 183 211 / 10%), transparent 32%),
+    linear-gradient(115deg, #f1f8fa, #fff 72%, #f7fafb);
 }
 
 .isuzu-page:not(.isuzu-analytics-only) .isuzu-vehicle-panel .isuzu-heading-icon {
@@ -5338,7 +6105,7 @@
 .isuzu-page:not(.isuzu-analytics-only) .isuzu-vehicle-panel .isuzu-panel-heading h3 {
   margin-bottom: 5px;
   color: #173d51;
-  font-size: clamp(23px, 2.5vw, 31px);
+  font-size: clamp(21px, 2.2vw, 27px);
   font-weight: 750;
   letter-spacing: -0.035em;
 }
@@ -5373,14 +6140,14 @@
 }
 
 .isuzu-page:not(.isuzu-analytics-only) .isuzu-vehicle-panel .isuzu-table th {
-  padding: 12px 12px;
+  padding: 12px 11px;
   color: #58717d;
   background: #f5f9fa;
   font-size: 9px;
 }
 
 .isuzu-page:not(.isuzu-analytics-only) .isuzu-vehicle-panel .isuzu-table td {
-  padding: 14px 12px;
+  padding: 12px 11px;
   font-size: 10px;
 }
 
@@ -5502,7 +6269,7 @@
 
 .home-tracking-metrics {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
 }
 
@@ -5560,6 +6327,11 @@
   color: #984b43;
 }
 
+.home-tracking-reimbursed .home-tracking-metric-icon {
+  color: #36704c;
+  background: #e8f4eb;
+}
+
 .home-tracking-metric small {
   color: #8b8e90;
   font-size: 9px;
@@ -5568,7 +6340,7 @@
 
 .home-tracking-breakdowns {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
 
@@ -5601,11 +6373,67 @@
   gap: 12px;
 }
 
+.home-tracking-member-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
 .home-tracking-breakdown-row {
   display: grid;
   grid-template-columns: 28px minmax(0, 1fr) auto;
   align-items: center;
   gap: 10px;
+}
+
+.home-tracking-member-breakdown-row {
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 0;
+  padding: 18px;
+  border: 1px solid #e6ece4;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #fff 5%, #f8fbf7 100%);
+  box-shadow: 0 8px 24px rgb(52 73 55 / 7%);
+}
+
+.home-tracking-member-card-heading {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.home-tracking-member-card-heading .home-tracking-avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  font-size: 16px;
+}
+
+.home-tracking-member-card-heading > div {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+
+.home-tracking-member-card-heading > div > small {
+  color: #78827a;
+  font-size: 8px;
+  font-weight: 750;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.home-tracking-member-name {
+  color: #293d30 !important;
+  font-size: 17px !important;
+  font-weight: 800 !important;
+}
+
+.home-tracking-member-purchase-count {
+  margin-left: auto;
+  color: #7b837d;
+  font-size: 9px;
+  white-space: nowrap;
 }
 
 .home-tracking-avatar,
@@ -5650,6 +6478,82 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 8px;
+}
+
+.home-tracking-breakdown-copy > .home-tracking-member-bar-row {
+  display: grid;
+  grid-template-columns: 96px minmax(30px, 1fr) 68px;
+  align-items: center;
+  gap: 8px;
+}
+
+.home-tracking-member-bar-row > small {
+  white-space: nowrap;
+}
+
+.home-tracking-member-bar-row > strong {
+  text-align: right;
+}
+
+.home-tracking-member-balance {
+  display: grid;
+  gap: 4px;
+  margin-top: 16px;
+  padding: 14px 16px;
+  border: 1px solid #dfeadd;
+  border-radius: 11px;
+  background: linear-gradient(115deg, #eff6ed, #e6f0e5);
+}
+
+.home-tracking-member-balance small {
+  color: #647a65;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.home-tracking-member-balance strong {
+  color: #2e5939;
+  font-size: clamp(24px, 3vw, 32px);
+  font-weight: 850;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+}
+
+.home-tracking-member-balance > span {
+  color: #718174;
+  font-size: 9px;
+}
+
+.home-tracking-member-period {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.home-tracking-member-period > div {
+  display: grid;
+  gap: 5px;
+  padding: 10px 0 0;
+  border-top: 1px solid #e9ede7;
+}
+
+.home-tracking-member-period small {
+  color: #79827b;
+  font-size: 9px;
+}
+
+.home-tracking-member-period strong {
+  color: #434d46;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.home-tracking-member-paid-row .home-tracking-bar i,
+.home-tracking-week-paid .home-tracking-bar i {
+  background: linear-gradient(90deg, #56856a, #8cb59a);
 }
 
 .home-tracking-breakdown-copy strong {
@@ -5703,22 +6607,91 @@
 
 .home-tracking-week {
   display: grid;
-  grid-template-columns: 105px minmax(70px, 1fr) 78px;
-  align-items: center;
+  grid-template-columns: 105px minmax(0, 1fr);
+  align-items: start;
   gap: 12px;
 }
 
 .home-tracking-week > span {
+  padding-top: 10px;
   color: #6f7477;
   font-size: 9px;
   font-weight: 650;
 }
 
-.home-tracking-week > strong {
+.home-tracking-week-content,
+.home-tracking-week-members {
+  display: grid;
+  gap: 6px;
+}
+
+.home-tracking-week-totals {
+  display: grid;
+  grid-template-columns: minmax(70px, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 9px;
+  border-radius: 7px;
+  background: #f5f6f4;
+}
+
+.home-tracking-week-totals span,
+.home-tracking-week-person-metrics small {
+  color: #858b88;
+  font-size: 8px;
+}
+
+.home-tracking-week-totals strong {
   color: #4a4b4c;
-  font-size: 10px;
+  font-size: 9px;
   text-align: right;
   white-space: nowrap;
+}
+
+.home-tracking-week-person {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  border: 1px solid #eeefec;
+  border-radius: 7px;
+}
+
+.home-tracking-week-person-name {
+  color: #444c47;
+  font-size: 9px;
+}
+
+.home-tracking-week-person-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.home-tracking-week-person-metrics > div {
+  display: grid;
+  grid-template-columns: 48px minmax(24px, 1fr) 58px;
+  align-items: center;
+  gap: 6px;
+}
+
+.home-tracking-week-person-metrics strong {
+  color: #4a4b4c;
+  font-size: 9px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.home-tracking-week-person-reimbursement .home-tracking-bar i {
+  background: linear-gradient(90deg, #56856a, #8cb59a);
+}
+
+.home-tracking-week-empty {
+  margin: 0;
+  padding: 8px 9px;
+  color: #858b88;
+  font-size: 8px;
 }
 
 .home-tracking-recent-list {
@@ -5763,6 +6736,16 @@
   font-size: 9px;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.home-tracking-repayment-status {
+  color: #8b6a2f;
+  font-size: 8px;
+  font-weight: 700;
+}
+
+.home-tracking-repayment-paid {
+  color: #36704c;
 }
 
 .home-tracking-recorded-by {
@@ -5875,9 +6858,37 @@
     flex-direction: column;
   }
 
+  .home-tracking-member-list {
+    grid-template-columns: 1fr;
+  }
+
   .home-tracking-week {
-    grid-template-columns: 80px minmax(50px, 1fr) 65px;
+    grid-template-columns: 80px minmax(0, 1fr);
     gap: 8px;
+  }
+
+  .home-tracking-week-totals {
+    grid-template-columns: 1fr;
+    gap: 3px;
+  }
+
+  .home-tracking-week-totals strong {
+    text-align: left;
+  }
+
+  .home-tracking-week-person {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+
+  .home-tracking-week-person-metrics {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+
+  .home-tracking-week-person-metrics > div {
+    grid-template-columns: 55px minmax(24px, 1fr) 54px;
+    gap: 5px;
   }
 
   .home-tracking-panel {
@@ -5984,4 +6995,277 @@
   color: #39434a;
   background: #fcfbf7;
   box-shadow: 0 22px 65px rgb(18 28 37 / 25%);
+}
+
+.isuzu-page:not(.isuzu-analytics-only) .isuzu-kpi-grid {
+  gap: 12px;
+}
+
+.isuzu-page:not(.isuzu-analytics-only) .isuzu-kpi {
+  position: relative;
+  min-height: 102px;
+  align-items: center;
+  gap: 13px;
+  overflow: hidden;
+  padding: 16px;
+  border: 1px solid #e0e8e9;
+  border-radius: 14px;
+  box-shadow: 0 4px 14px rgb(34 57 65 / 5%);
+  transition:
+    transform 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.isuzu-page:not(.isuzu-analytics-only) .isuzu-kpi::before {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: #238aa8;
+  content: '';
+}
+
+.isuzu-page:not(.isuzu-analytics-only) .isuzu-kpi:hover {
+  box-shadow: 0 8px 18px rgb(34 57 65 / 9%);
+  transform: translateY(-1px);
+}
+
+.isuzu-page:not(.isuzu-analytics-only) .isuzu-kpi-icon {
+  width: 40px;
+  height: 40px;
+  border: 1px solid rgb(255 255 255 / 75%);
+  border-radius: 13px;
+  font-size: 17px;
+  box-shadow: 0 3px 9px rgb(30 55 65 / 8%);
+}
+
+.isuzu-page:not(.isuzu-analytics-only) .isuzu-kpi-yard {
+  border-color: #d6e7ec;
+  background: #fff;
+}
+
+.isuzu-page:not(.isuzu-analytics-only) .isuzu-kpi-yard::before {
+  background: #238aa8;
+}
+
+.isuzu-page:not(.isuzu-analytics-only) .isuzu-kpi-delivered {
+  border-color: #eadfc7;
+  background: #fff;
+}
+
+.isuzu-page:not(.isuzu-analytics-only) .isuzu-kpi-delivered::before {
+  background: #d79325;
+}
+
+.isuzu-page:not(.isuzu-analytics-only) .isuzu-kpi-collected {
+  border-color: #d4e6dc;
+  background: #fff;
+}
+
+.isuzu-page:not(.isuzu-analytics-only) .isuzu-kpi-collected::before {
+  background: #24936a;
+}
+
+.isuzu-page:not(.isuzu-analytics-only) .isuzu-kpi-balance {
+  border-color: #ebd9d3;
+  background: #fff;
+}
+
+.isuzu-page:not(.isuzu-analytics-only) .isuzu-kpi-balance::before {
+  background: #c65a43;
+}
+
+.isuzu-page:not(.isuzu-analytics-only) .isuzu-kpi > div > span {
+  color: #415762;
+  font-size: 10px;
+}
+
+.isuzu-page:not(.isuzu-analytics-only) .isuzu-kpi > div > strong {
+  color: #203d4b;
+  font-family: inherit;
+  font-size: clamp(19px, 2vw, 25px);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.isuzu-page:not(.isuzu-analytics-only) .isuzu-kpi > div > small {
+  color: #697f88;
+  font-size: 9px;
+}
+
+.isuzu-page:not(.isuzu-analytics-only) .isuzu-check-panel,
+.isuzu-page:not(.isuzu-analytics-only) .isuzu-check-history {
+  border-color: #dce5e8;
+  border-radius: 14px;
+  box-shadow: 0 7px 20px rgb(35 48 69 / 6%);
+}
+
+.isuzu-page:not(.isuzu-analytics-only) .isuzu-check-panel {
+  border-top: 3px solid #477f91;
+  background: #fff;
+}
+
+.isuzu-page:not(.isuzu-analytics-only) .isuzu-check-history {
+  border-top: 3px solid #638777;
+  background: #fff;
+}
+
+.isuzu-page:not(.isuzu-analytics-only) .isuzu-check-panel .isuzu-purple-icon {
+  color: #356f84;
+  background: #e5f1f4;
+}
+
+.isuzu-page:not(.isuzu-analytics-only) .isuzu-check-panel .isuzu-panel-heading h3,
+.isuzu-page:not(.isuzu-analytics-only) .isuzu-check-history .isuzu-panel-heading h3 {
+  color: #203d4b;
+  font-size: 18px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+
+.isuzu-page:not(.isuzu-analytics-only) .isuzu-check-panel .isuzu-panel-heading,
+.isuzu-page:not(.isuzu-analytics-only) .isuzu-check-history .isuzu-panel-heading {
+  align-items: flex-start;
+  padding-bottom: 13px;
+  border-bottom: 1px solid #e7edef;
+}
+
+.isuzu-page:not(.isuzu-analytics-only) .isuzu-table thead th {
+  color: #405967;
+  background: #f0f5f7;
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+}
+
+.isuzu-page:not(.isuzu-analytics-only) .isuzu-table tbody tr:nth-child(even) {
+  background: #fafcfd;
+}
+
+.isuzu-page:not(.isuzu-analytics-only) .isuzu-table tbody tr:hover {
+  background: #f0f7f9;
+}
+
+.isuzu-page:not(.isuzu-analytics-only) .isuzu-table td strong {
+  color: #213f50;
+  font-weight: 750;
+}
+
+.isuzu-page:not(.isuzu-analytics-only) .isuzu-status {
+  align-items: center;
+  gap: 6px;
+  padding: 6px 9px;
+  border: 1px solid transparent;
+  font-size: 9px;
+}
+
+.isuzu-page:not(.isuzu-analytics-only) .isuzu-status::before {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  content: '';
+}
+
+.isuzu-page:not(.isuzu-analytics-only) .isuzu-status-yard {
+  border-color: #b8e3ee;
+  color: #116984;
+  background: #e5f7fc;
+}
+
+.isuzu-page:not(.isuzu-analytics-only) .isuzu-status-delivered {
+  border-color: #efd59c;
+  color: #8d5b10;
+  background: #fff3d4;
+}
+
+.isuzu-page:not(.isuzu-analytics-only) .isuzu-status-paid {
+  border-color: #b4e1c4;
+  color: #146b49;
+  background: #e4f7eb;
+}
+
+.isuzu-page:not(.isuzu-analytics-only) .isuzu-button {
+  min-height: 38px;
+  border-radius: 9px;
+  transition:
+    transform 150ms ease,
+    box-shadow 150ms ease,
+    filter 150ms ease;
+}
+
+.isuzu-page:not(.isuzu-analytics-only) .isuzu-button:not(:disabled):hover {
+  filter: saturate(1.12);
+  box-shadow: 0 5px 13px rgb(29 55 67 / 15%);
+  transform: translateY(-1px);
+}
+
+.isuzu-page:not(.isuzu-analytics-only) .isuzu-button:focus-visible,
+.isuzu-page:not(.isuzu-analytics-only) .isuzu-allocation-row:focus-within,
+.isuzu-page:not(.isuzu-analytics-only) input:focus-visible {
+  outline: 2px solid #2185a0;
+  outline-offset: 2px;
+}
+
+.isuzu-page:not(.isuzu-analytics-only) .isuzu-button-primary {
+  background: linear-gradient(135deg, #247f96, #1d657a);
+}
+
+.isuzu-page:not(.isuzu-analytics-only) .isuzu-button-check {
+  background: linear-gradient(135deg, #397b90, #2d6478);
+}
+
+.isuzu-page:not(.isuzu-analytics-only) .isuzu-button-print {
+  border: 1px solid #b8e2c7;
+  color: #126a48;
+  background: linear-gradient(135deg, #e8f9ee, #d9f2e2);
+}
+
+.isuzu-page:not(.isuzu-analytics-only) .isuzu-status-legend {
+  border: 1px solid #e1e9ec;
+  background: #f6f9fa;
+}
+
+.isuzu-page:not(.isuzu-analytics-only) .isuzu-paid-bulk-actions {
+  border-color: #dce7ea;
+  background: #f8fafb;
+}
+
+.isuzu-page:not(.isuzu-analytics-only) .isuzu-paid-bulk-actions strong {
+  color: #216d81;
+}
+
+.isuzu-page:not(.isuzu-analytics-only) .isuzu-invoice-select {
+  accent-color: #247f96;
+}
+
+.isuzu-page:not(.isuzu-analytics-only) .isuzu-allocation-row {
+  border-color: #dce5e8;
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease,
+    transform 150ms ease;
+}
+
+.isuzu-page:not(.isuzu-analytics-only) .isuzu-allocation-row:hover {
+  border-color: #b9d5de;
+  background: #f5fafb;
+}
+
+@media (max-width: 700px) {
+  .isuzu-page:not(.isuzu-analytics-only) .isuzu-kpi {
+    min-height: 94px;
+    padding: 12px;
+  }
+
+  .isuzu-page:not(.isuzu-analytics-only) .isuzu-kpi-icon {
+    width: 34px;
+    height: 34px;
+  }
+}
+
+@media (max-width: 440px) {
+  .isuzu-page:not(.isuzu-analytics-only) .isuzu-kpi-grid {
+    grid-template-columns: 1fr;
+  }
 }

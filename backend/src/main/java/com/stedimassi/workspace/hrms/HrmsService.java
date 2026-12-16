@@ -30,6 +30,7 @@ public class HrmsService {
     private final PayrollSettlementRepository settlements;
     private final PayrollDeductionRepository deductions;
     private final CompanyMoneyMovementRepository movements;
+    private final CompanyMoneyReimbursementRepository reimbursements;
     private final AppUserRepository users;
     private final BusinessAuditService audit;
 
@@ -40,6 +41,7 @@ public class HrmsService {
             PayrollSettlementRepository settlements,
             PayrollDeductionRepository deductions,
             CompanyMoneyMovementRepository movements,
+            CompanyMoneyReimbursementRepository reimbursements,
             AppUserRepository users,
             BusinessAuditService audit
     ) {
@@ -49,6 +51,7 @@ public class HrmsService {
         this.settlements = settlements;
         this.deductions = deductions;
         this.movements = movements;
+        this.reimbursements = reimbursements;
         this.users = users;
         this.audit = audit;
     }
@@ -319,10 +322,33 @@ public class HrmsService {
         if (from == null || to == null || from.isAfter(to)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The date range is invalid.");
         }
-        return movements.findAllByOccurredOnBetweenOrderByOccurredOnDescCreatedAtDesc(from, to)
+        return movements.findAllRelevantForDateRange(from, to)
                 .stream()
                 .map(this::toMoneyMovementResponse)
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<MoneyMovementResponse> getTrackableMoneyMovements() {
+        return movements.findAllByDirectionOrderByOccurredOnDescCreatedAtDesc(CashDirection.OUTFLOW)
+                .stream()
+                .filter(this::isTrackableExpense)
+                .map(this::toMoneyMovementResponse)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<MoneyReimbursementEventResponse> getMoneyReimbursements(
+            LocalDate from,
+            LocalDate to
+    ) {
+        if ((from == null) != (to == null) || (from != null && from.isAfter(to))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The date range is invalid.");
+        }
+        List<CompanyMoneyReimbursement> events = from == null
+                ? reimbursements.findAllByOrderByReimbursedOnDescIdDesc()
+                : reimbursements.findAllByReimbursedOnBetweenOrderByReimbursedOnDescIdDesc(from, to);
+        return events.stream().map(this::toMoneyReimbursementEventResponse).toList();
     }
 
     @Transactional(readOnly = true)
@@ -362,6 +388,19 @@ public class HrmsService {
     ) {
         CompanyMoneyMovement movement = findMovementForUpdate(movementId);
         requireManualMovement(movement);
+        if (movement.getReimbursedOn() != null) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "A reimbursed expense cannot be edited."
+            );
+        }
+        if (isTrackableExpense(movement)
+                && reimbursements.sumAmountsByMemberId(movement.getCreatedBy().getId()).compareTo(ZERO) > 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Personal expenses cannot be edited after a reimbursement has been recorded."
+            );
+        }
         requireManualCategory(request.category());
         AppUser editor = findUser(userId);
         MoneyMovementAuditSnapshot before = movementSnapshot(movement);
@@ -382,6 +421,66 @@ public class HrmsService {
                 movementSnapshot(movement)
         );
         return toMoneyMovementResponse(movement);
+    }
+
+    @Transactional
+    public MoneyMovementReimbursementResponse reimburseMyOutstandingExpenses(
+            Long userId,
+            BigDecimal requestedAmount
+    ) {
+        if (requestedAmount == null || requestedAmount.compareTo(ZERO) <= 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "The reimbursement amount must be greater than zero."
+            );
+        }
+        AppUser actor = findUser(userId);
+        List<CompanyMoneyMovement> expenses = movements
+                .findAllByCreatedBy_IdAndDirectionOrderByOccurredOnAscCreatedAtAsc(
+                        userId,
+                        CashDirection.OUTFLOW
+                )
+                .stream()
+                .filter(this::isTrackableExpense)
+                .toList();
+        BigDecimal totalSpent = expenses.stream()
+                .map(CompanyMoneyMovement::getAmount)
+                .reduce(ZERO, BigDecimal::add);
+        BigDecimal totalReimbursed = reimbursements.sumAmountsByMemberId(userId);
+        BigDecimal outstanding = totalSpent.subtract(totalReimbursed);
+        if (outstanding.compareTo(ZERO) <= 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "There are no outstanding personal expenses to reimburse."
+            );
+        }
+        if (requestedAmount.compareTo(outstanding) > 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "The reimbursement amount cannot exceed the outstanding balance."
+            );
+        }
+        LocalDate reimbursedOn = LocalDate.now();
+        CompanyMoneyReimbursement reimbursement = reimbursements.save(
+                new CompanyMoneyReimbursement(actor, requestedAmount, reimbursedOn, actor)
+        );
+        MoneyReimbursementEventResponse event = toMoneyReimbursementEventResponse(reimbursement);
+        audit.record(
+                "MONEY_REIMBURSEMENT",
+                reimbursement.getId(),
+                "CREATED",
+                actor,
+                null,
+                event
+        );
+        return new MoneyMovementReimbursementResponse(
+                reimbursement.getId(),
+                actor.getDisplayName(),
+                requestedAmount,
+                outstanding.subtract(requestedAmount),
+                reimbursedOn,
+                actor.getDisplayName()
+        );
     }
 
     @Transactional
@@ -669,7 +768,23 @@ public class HrmsService {
                 movement.getApprovedBy() == null ? null : movement.getApprovedBy().getDisplayName(),
                 movement.getApprovedAt(),
                 movement.getReviewNote(),
-                movement.getAdvance() == null ? null : movement.getAdvance().getId()
+                movement.getAdvance() == null ? null : movement.getAdvance().getId(),
+                movement.getReimbursedOn(),
+                movement.getReimbursedBy() == null
+                        ? null
+                        : movement.getReimbursedBy().getDisplayName()
+        );
+    }
+
+    private MoneyReimbursementEventResponse toMoneyReimbursementEventResponse(
+            CompanyMoneyReimbursement reimbursement
+    ) {
+        return new MoneyReimbursementEventResponse(
+                reimbursement.getId(),
+                reimbursement.getMember().getDisplayName(),
+                reimbursement.getAmount(),
+                reimbursement.getReimbursedOn(),
+                reimbursement.getReimbursedBy().getDisplayName()
         );
     }
 
@@ -687,6 +802,13 @@ public class HrmsService {
                     "Automatically generated finance records cannot be edited here."
             );
         }
+    }
+
+    private boolean isTrackableExpense(CompanyMoneyMovement movement) {
+        return movement.getDirection() == CashDirection.OUTFLOW
+                && movement.getAdvance() == null
+                && movement.getSettlement() == null
+                && !isManagedCategory(movement.getCategory());
     }
 
     private void requireManualCategory(String category) {
@@ -728,7 +850,11 @@ public class HrmsService {
                 movement.getDescription(),
                 movement.getApprovalStatus(),
                 movement.getWorker() == null ? null : movement.getWorker().getId(),
-                movement.getAdvance() == null ? null : movement.getAdvance().getId()
+                movement.getAdvance() == null ? null : movement.getAdvance().getId(),
+                movement.getReimbursedOn(),
+                movement.getReimbursedBy() == null
+                        ? null
+                        : movement.getReimbursedBy().getDisplayName()
         );
     }
 
@@ -751,7 +877,9 @@ public class HrmsService {
             String description,
             FinanceApprovalStatus approvalStatus,
             Long workerId,
-            Long advanceId
+            Long advanceId,
+            LocalDate reimbursedOn,
+            String reimbursedBy
     ) {
     }
 

@@ -36,6 +36,12 @@ ng build
 
 This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
 
+## Progressive Web App
+
+The production build includes an installable web app and Angular's service worker. Open the production site over HTTPS (or `localhost`) and use your browser's install option to add STE Dimassi to your device. The app shell and static assets are cached after the first visit; signing in and loading business data still require the API to be available.
+
+The service worker is disabled in development mode. Rebuild and redeploy the frontend after making changes so installed copies can receive the updated app.
+
 ## Running unit tests
 
 To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:

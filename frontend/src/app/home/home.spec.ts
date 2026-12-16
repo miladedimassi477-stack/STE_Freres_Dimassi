@@ -31,12 +31,12 @@ describe('Home', () => {
       '/pictures/ste-freres-dimassi.png',
     );
     const services = element.querySelectorAll('.service-link');
-    expect(services).toHaveLength(3);
+    expect(services).toHaveLength(4);
     expect(element.querySelector('.service-list')?.textContent).toContain('HRMS Management');
     expect(element.querySelector('.service-list')?.textContent).toContain('ISUZU');
     expect(element.querySelector('.service-list')?.textContent).toContain('Plateau Spécial');
-    expect(element.querySelector('.service-count')?.getAttribute('aria-label')).toBe('3 services');
-    expect(element.querySelector('.service-list')?.textContent).not.toContain('Tracking System');
+    expect(element.querySelector('.service-list')?.textContent).toContain('Suivi des dépenses');
+    expect(element.querySelector('.service-count')?.getAttribute('aria-label')).toBe('4 services');
   });
 
   it('should route each service to its own page', () => {
@@ -46,6 +46,7 @@ describe('Home', () => {
     expect(serviceLinks[0].getAttribute('href')).toBe('/home/hrms');
     expect(serviceLinks[1].getAttribute('href')).toBe('/home/isuzu');
     expect(serviceLinks[2].getAttribute('href')).toBe('/home/plateau-special');
+    expect(serviceLinks[3].getAttribute('href')).toBe('/home/tracking-system');
     expect(element.querySelector('.service-copy[routerLink]')).toBeNull();
   });
 

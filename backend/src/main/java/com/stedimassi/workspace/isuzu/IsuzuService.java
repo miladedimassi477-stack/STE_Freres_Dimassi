@@ -209,8 +209,15 @@ public class IsuzuService {
     public InvoiceResponse getInvoice(Long vehicleId) {
         IsuzuVehicle vehicle = vehicles.findById(vehicleId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Vehicle not found."));
-        if (vehicle.getStatus() != IsuzuVehicleStatus.PAID || vehicle.getCheck() == null) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "A bill is available after the vehicle is paid.");
+        if (vehicle.getStatus() == IsuzuVehicleStatus.IN_YARD) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "A delivery note is available after the vehicle is delivered."
+            );
+        }
+        IsuzuCheck check = vehicle.getCheck();
+        if (vehicle.getStatus() == IsuzuVehicleStatus.PAID && check == null) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Payment details are unavailable.");
         }
         return new InvoiceResponse(
                 "STE FRERES DIMASSI DE CONSTRUCTION METALLIQUE",
@@ -220,9 +227,9 @@ public class IsuzuService {
                 vehicle.getTonnage(),
                 vehicle.getVehicleType(),
                 vehicle.getAmountDue(),
-                vehicle.getCheck().getReceivedOn(),
-                vehicle.getCheck().getCheckNumber(),
-                vehicle.getCheck().getBankName(),
+                check == null ? null : check.getReceivedOn(),
+                check == null ? null : check.getCheckNumber(),
+                check == null ? null : check.getBankName(),
                 vehicle.getDeliveryDriver(),
                 vehicle.getDeliveredOn()
         );

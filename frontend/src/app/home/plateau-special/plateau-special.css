@@ -923,12 +923,13 @@ app-plateau-special {
   margin-top: 0;
 }
 .plateau-devis-signature {
-  min-height: 56px;
-  padding: 8px;
-  border-top: 1px solid #d6d3cb;
-  color: #7d8580;
-  font-size: 9px;
-  text-align: right;
+  width: 220px;
+  height: 90px;
+  margin-left: auto;
+  border: 1px solid #d6d3cb;
+}
+.plateau-devis-print-footer {
+  display: none;
 }
 @keyframes plateau-content-enter {
   from {
@@ -1147,6 +1148,7 @@ app-plateau-special {
     .plateau-devis-dialog[open]
     .plateau-devis-client
     .plateau-form-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
   }
   body.plateau-devis-print-mode .plateau-devis-dialog[open] .plateau-devis-line-grid {
@@ -1174,13 +1176,334 @@ app-plateau-special {
     padding: 9px;
   }
   body.plateau-devis-print-mode .plateau-devis-dialog[open] .plateau-devis-signature {
-    min-height: 48px;
-    padding: 6px;
+    width: 220px;
+    height: 90px;
   }
   body.plateau-devis-print-mode .plateau-devis-dialog[open] input,
   body.plateau-devis-print-mode .plateau-devis-dialog[open] textarea {
     color: #222 !important;
     background: transparent !important;
     box-shadow: none !important;
+  }
+
+  body.plateau-devis-print-mode .plateau-devis-paper {
+    color: #111;
+    background: #fff;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  body.plateau-devis-print-mode .plateau-devis-letterhead {
+    border-bottom-color: #222;
+  }
+  body.plateau-devis-print-mode .plateau-devis-company-name,
+  body.plateau-devis-print-mode .plateau-devis-company-name-input,
+  body.plateau-devis-print-mode .plateau-devis-title-row h3,
+  body.plateau-devis-print-mode .plateau-devis-section-heading h4,
+  body.plateau-devis-print-mode .plateau-devis-client h4,
+  body.plateau-devis-print-mode .plateau-devis-grand-total {
+    color: #111 !important;
+  }
+  body.plateau-devis-print-mode .plateau-devis-title-row h3,
+  body.plateau-devis-print-mode .plateau-devis-totals {
+    border-color: #555;
+    background: #e8e8e8;
+  }
+  body.plateau-devis-print-mode .plateau-devis-client,
+  body.plateau-devis-print-mode .plateau-devis-line-grid {
+    border-color: #555;
+    background: #f5f5f5;
+  }
+  body.plateau-devis-print-mode .plateau-devis-company-fields label,
+  body.plateau-devis-print-mode .plateau-devis-document-fields label,
+  body.plateau-devis-print-mode .plateau-devis-line-grid label,
+  body.plateau-devis-print-mode .plateau-devis-totals label,
+  body.plateau-devis-print-mode .plateau-devis-notes label,
+  body.plateau-devis-print-mode .plateau-devis-section-heading span,
+  body.plateau-devis-print-mode .plateau-devis-client,
+  body.plateau-devis-print-mode .plateau-devis-signature,
+  body.plateau-devis-print-mode .plateau-carrier-invoice-payment p {
+    color: #222;
+  }
+  body.plateau-devis-print-mode .plateau-devis-company-fields input,
+  body.plateau-devis-print-mode .plateau-devis-document-fields input,
+  body.plateau-devis-print-mode .plateau-devis-line-grid input,
+  body.plateau-devis-print-mode .plateau-devis-line-grid textarea,
+  body.plateau-devis-print-mode .plateau-devis-totals input,
+  body.plateau-devis-print-mode .plateau-devis-notes textarea {
+    border-color: #555;
+    color: #111 !important;
+    background: #fff !important;
+  }
+  body.plateau-devis-print-mode .plateau-devis-grand-total input {
+    border-color: #333;
+    background: #e8e8e8 !important;
+  }
+  body.plateau-devis-print-mode .plateau-devis-signature {
+    border-color: #555;
+  }
+
+  body.plateau-devis-print-mode .plateau-general-devis-form .plateau-devis-paper {
+    grid-template-areas:
+      "letterhead letterhead"
+      "title client"
+      "items items"
+      "notes totals"
+      "signature signature"
+      "footer footer";
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    gap: 8px 12px;
+    color: #111;
+    font: 9px Arial, sans-serif;
+  }
+  body.plateau-devis-print-mode
+    .plateau-carrier-devis-form
+    .plateau-devis-paper {
+    grid-template-areas:
+      "letterhead letterhead"
+      "title client"
+      "items items"
+      "payment totals"
+      "notes notes"
+      "signature signature"
+      "footer footer";
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    gap: 8px 12px;
+    color: #111;
+    font: 9px Arial, sans-serif;
+  }
+  body.plateau-devis-print-mode .plateau-devis-letterhead {
+    grid-area: letterhead;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    align-items: center;
+    gap: 10px;
+    padding-bottom: 7px;
+    border-bottom: 2px solid #222;
+  }
+  body.plateau-devis-print-mode .plateau-devis-company-name {
+    color: #111 !important;
+    font: 700 15px Arial, sans-serif;
+    letter-spacing: 0;
+  }
+  body.plateau-devis-print-mode .plateau-devis-company-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2px 8px;
+  }
+  body.plateau-devis-print-mode .plateau-devis-company-fields label,
+  body.plateau-devis-print-mode .plateau-devis-document-fields label {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1px;
+    color: #111;
+    font-size: 7px;
+  }
+  body.plateau-devis-print-mode .plateau-devis-title-row {
+    grid-area: title;
+    display: grid;
+    align-content: start;
+    gap: 5px;
+  }
+  body.plateau-devis-print-mode .plateau-devis-title-row h3 {
+    padding: 5px 8px;
+    border: 1px solid #444;
+    color: #111 !important;
+    background: #e5e5e5;
+    font-size: 13px;
+    text-align: center;
+  }
+  body.plateau-devis-print-mode .plateau-devis-document-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+  }
+  body.plateau-devis-print-mode .plateau-devis-client:not(.plateau-carrier-invoice-payment) {
+    grid-area: client;
+    display: block;
+    padding: 6px;
+    border: 1px solid #555;
+    border-radius: 0;
+    color: #111;
+    background: #f3f3f3;
+  }
+  body.plateau-devis-print-mode .plateau-devis-client h4 {
+    display: none;
+  }
+  body.plateau-devis-print-mode
+    .plateau-devis-client:not(.plateau-carrier-invoice-payment)
+    .plateau-form-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px 7px;
+  }
+  body.plateau-devis-print-mode .plateau-devis-client label {
+    gap: 1px;
+    color: #111;
+    font-size: 7px;
+  }
+  body.plateau-devis-print-mode
+    .plateau-devis-client:not(.plateau-carrier-invoice-payment)
+    .plateau-form-grid
+    input {
+    min-height: 17px;
+    height: 17px;
+    padding: 1px 2px;
+    border: 0;
+    border-bottom: 1px solid #999;
+    border-radius: 0;
+    color: #111 !important;
+    background: transparent !important;
+    font-size: 8px;
+  }
+  body.plateau-devis-print-mode .plateau-devis-items {
+    grid-area: items;
+    gap: 4px;
+  }
+  body.plateau-devis-print-mode .plateau-devis-section-heading {
+    padding-bottom: 3px;
+    border-bottom: 1px solid #444;
+  }
+  body.plateau-devis-print-mode .plateau-devis-section-heading h4 {
+    color: #111 !important;
+    font-size: 9px;
+  }
+  body.plateau-devis-print-mode .plateau-devis-section-heading span {
+    color: #333;
+    font-size: 7px;
+  }
+  body.plateau-devis-print-mode .plateau-devis-line-grid {
+    grid-template-columns:
+      minmax(45px, 0.7fr)
+      minmax(170px, 3fr)
+      minmax(38px, 0.5fr)
+      repeat(2, minmax(60px, 0.8fr))
+      repeat(2, minmax(42px, 0.55fr));
+    gap: 0;
+    padding: 0;
+    border: 1px solid #333;
+    background: #fff;
+  }
+  body.plateau-devis-print-mode .plateau-devis-line-grid label {
+    min-width: 0;
+    gap: 2px;
+    padding: 3px;
+    border-right: 1px solid #777;
+    border-bottom: 1px solid #777;
+    color: #111;
+    background: linear-gradient(to bottom, #e5e5e5 17px, #fff 17px);
+    font-size: 7px;
+    font-weight: 700;
+  }
+  body.plateau-devis-print-mode .plateau-devis-line-grid .plateau-devis-designation {
+    grid-row: auto;
+  }
+  body.plateau-devis-print-mode .plateau-devis-line-grid input,
+  body.plateau-devis-print-mode .plateau-devis-line-grid textarea {
+    min-height: 18px;
+    height: 18px;
+    padding: 1px 2px;
+    border: 0;
+    border-top: 1px solid #999;
+    border-radius: 0;
+    color: #111 !important;
+    background: transparent !important;
+    font-size: 8px;
+    line-height: 1.15;
+  }
+  body.plateau-devis-print-mode .plateau-devis-line-grid .plateau-devis-designation textarea {
+    height: 48px;
+  }
+  body.plateau-devis-print-mode .plateau-devis-line-grid > p {
+    grid-column: 1 / -1;
+    margin: 0;
+    padding: 3px;
+    font-size: 7px;
+  }
+  body.plateau-devis-print-mode .plateau-devis-totals {
+    grid-area: totals;
+    align-content: start;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    width: 100%;
+    padding: 0;
+    border: 1px solid #444;
+    background: #fff;
+  }
+  body.plateau-devis-print-mode .plateau-devis-totals label {
+    grid-template-columns: minmax(0, 1fr) minmax(70px, 0.45fr);
+    align-items: center;
+    gap: 5px;
+    min-height: 20px;
+    padding: 2px 5px;
+    border-bottom: 1px solid #aaa;
+    color: #111;
+    font-size: 8px;
+  }
+  body.plateau-devis-print-mode .plateau-devis-totals input {
+    min-height: 17px;
+    height: 17px;
+    padding: 1px 3px;
+    border: 0;
+    border-radius: 0;
+    color: #111 !important;
+    background: transparent !important;
+    font-size: 8px;
+    text-align: right;
+  }
+  body.plateau-devis-print-mode .plateau-devis-grand-total {
+    background: #e5e5e5;
+  }
+  body.plateau-devis-print-mode .plateau-devis-grand-total input {
+    background: transparent !important;
+  }
+  body.plateau-devis-print-mode .plateau-devis-notes {
+    grid-area: notes;
+    display: grid;
+    align-content: start;
+    gap: 6px;
+  }
+  body.plateau-devis-print-mode .plateau-devis-notes label {
+    gap: 3px;
+    padding: 5px;
+    border: 1px solid #555;
+    color: #111;
+    font-size: 8px;
+  }
+  body.plateau-devis-print-mode .plateau-devis-notes textarea {
+    min-height: 25px;
+    height: 25px;
+    padding: 3px;
+    border: 1px solid #999;
+    border-radius: 0;
+    color: #111 !important;
+    background: #fff !important;
+    font-size: 8px;
+  }
+  body.plateau-devis-print-mode .plateau-carrier-invoice-payment {
+    grid-area: payment;
+    display: block;
+    padding: 5px;
+    border: 1px solid #555;
+    border-radius: 0;
+    color: #111;
+    background: #f3f3f3;
+  }
+  body.plateau-devis-print-mode .plateau-carrier-invoice-payment h4 {
+    display: block;
+    margin: 0 0 3px;
+    color: #111;
+    font-size: 8px;
+  }
+  body.plateau-devis-print-mode .plateau-devis-signature {
+    grid-area: signature;
+    width: 220px;
+    height: 90px;
+    border: 1px solid #333;
+  }
+  body.plateau-devis-print-mode .plateau-devis-print-footer {
+    grid-area: footer;
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 4px;
+    border-top: 1px solid #333;
+    color: #111;
+    font-size: 7px;
   }
 }

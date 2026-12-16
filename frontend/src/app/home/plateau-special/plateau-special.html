@@ -85,11 +85,11 @@
           </p>
         </div>
         <label class="plateau-search">
-          <span class="visually-hidden">Rechercher un porteur</span>
+          <span class="visually-hidden">Rechercher un porteur par série, nom ou téléphone</span>
           <span aria-hidden="true">⌕</span>
           <input
             type="search"
-            placeholder="Série, client ou chantier"
+            placeholder="Série, nom ou téléphone du client"
             [value]="searchText()"
             (input)="updateSearch($event)"
           />
@@ -614,6 +614,23 @@
                 />
               </label>
               <label>
+                Téléphone
+                <input
+                  name="sellerPhone"
+                  [(ngModel)]="generalDevisDraft.sellerPhone"
+                  maxlength="40"
+                />
+              </label>
+              <label>
+                E-mail
+                <input
+                  name="sellerEmail"
+                  type="email"
+                  [(ngModel)]="generalDevisDraft.sellerEmail"
+                  maxlength="254"
+                />
+              </label>
+              <label>
                 Matricule fiscal
                 <input
                   name="sellerTaxId"
@@ -634,7 +651,7 @@
             <h3>DEVIS</h3>
             <div class="plateau-devis-document-fields">
               <label>
-                Devis N°
+                DEVIS N°
                 <input
                   name="devisNumber"
                   [(ngModel)]="generalDevisDraft.devisNumber"
@@ -657,6 +674,14 @@
           <section class="plateau-devis-client">
             <h4>Client</h4>
             <div class="plateau-form-grid">
+              <label>
+                Code client
+                <input
+                  name="devisClientCode"
+                  [(ngModel)]="generalDevisDraft.clientCode"
+                  maxlength="40"
+                />
+              </label>
               <label>
                 Nom du client
                 <input
@@ -683,6 +708,57 @@
                   [(ngModel)]="generalDevisDraft.clientAddress"
                   placeholder="Adresse complète"
                   maxlength="240"
+                />
+              </label>
+              <label>
+                Code postal
+                <input
+                  name="devisClientPostalCode"
+                  [(ngModel)]="generalDevisDraft.clientPostalCode"
+                  maxlength="20"
+                />
+              </label>
+              <label>
+                Ville
+                <input
+                  name="devisClientCity"
+                  [(ngModel)]="generalDevisDraft.clientCity"
+                  maxlength="100"
+                />
+              </label>
+              <label>
+                Pays
+                <input
+                  name="devisClientCountry"
+                  [(ngModel)]="generalDevisDraft.clientCountry"
+                  maxlength="80"
+                />
+              </label>
+              <label>
+                Téléphone
+                <input
+                  name="devisClientPhone"
+                  type="tel"
+                  [(ngModel)]="generalDevisDraft.clientPhone"
+                  maxlength="40"
+                />
+              </label>
+              <label>
+                Fax
+                <input
+                  name="devisClientFax"
+                  type="tel"
+                  [(ngModel)]="generalDevisDraft.clientFax"
+                  maxlength="40"
+                />
+              </label>
+              <label>
+                E-mail
+                <input
+                  name="devisClientEmail"
+                  type="email"
+                  [(ngModel)]="generalDevisDraft.clientEmail"
+                  maxlength="254"
                 />
               </label>
             </div>
@@ -724,7 +800,7 @@
                 />
               </label>
               <label>
-                P.U. HT
+                P.U. HTVA
                 <input
                   name="itemUnitPrice"
                   [(ngModel)]="generalDevisDraft.unitPrice"
@@ -732,6 +808,14 @@
                   min="0"
                   step="0.001"
                   required
+                />
+              </label>
+              <label>
+                P.T. HTVA
+                <input
+                  name="itemTotalBeforeTax"
+                  [value]="formatAmount(quoteTotals().totalHt)"
+                  readonly
                 />
               </label>
               <label>
@@ -799,10 +883,10 @@
               Arrêté le présent devis à la somme de
               <textarea
                 name="amountInWords"
-                [(ngModel)]="generalDevisDraft.amountInWords"
+                [value]="amountToFrenchWords(quoteTotals().totalTtc)"
+                readonly
                 rows="2"
                 maxlength="500"
-                placeholder="Montant total en toutes lettres…"
               ></textarea>
             </label>
             <label class="plateau-field-wide">
@@ -816,7 +900,14 @@
               ></textarea>
             </label>
           </div>
-          <div class="plateau-devis-signature">Cachet et signature</div>
+          <div class="plateau-devis-signature" aria-label="Zone de signature et cachet"></div>
+          <footer class="plateau-devis-print-footer">
+            <span>
+              Email : {{ generalDevisDraft.sellerEmail }} · Téléphone :
+              {{ generalDevisDraft.sellerPhone }}
+            </span>
+            <span>Page N° 1</span>
+          </footer>
         </section>
       </fieldset>
 
@@ -859,7 +950,10 @@
   >
     @if (carrierDevis(); as devis) {
       @if (carrierDevisDraft; as draft) {
-        <form class="plateau-dialog-sheet" (ngSubmit)="printCarrierDevis($event)">
+        <form
+          class="plateau-dialog-sheet plateau-carrier-devis-form"
+          (ngSubmit)="printCarrierDevis($event)"
+        >
           <header class="plateau-dialog-header">
             <div>
               <p class="plateau-kicker">DOCUMENT ACQUITTÉ</p>
@@ -900,6 +994,23 @@
                   />
                 </label>
                 <label>
+                  Téléphone
+                  <input
+                    name="carrierSellerPhone"
+                    [(ngModel)]="draft.sellerPhone"
+                    maxlength="40"
+                  />
+                </label>
+                <label>
+                  E-mail
+                  <input
+                    name="carrierSellerEmail"
+                    type="email"
+                    [(ngModel)]="draft.sellerEmail"
+                    maxlength="254"
+                  />
+                </label>
+                <label>
                   Matricule fiscal
                   <input
                     name="carrierSellerTaxId"
@@ -921,7 +1032,7 @@
               <h3>{{ devis.documentTitle }}</h3>
               <div class="plateau-devis-document-fields">
                 <label>
-                  Devis N°
+                  DEVIS N°
                   <input
                     name="carrierDevisNumber"
                     [(ngModel)]="draft.devisNumber"
@@ -948,6 +1059,14 @@
             <section class="plateau-devis-client">
               <h4>Client</h4>
               <div class="plateau-form-grid">
+                <label>
+                  Code client
+                  <input
+                    name="carrierClientCode"
+                    [(ngModel)]="draft.clientCode"
+                    maxlength="40"
+                  />
+                </label>
                 <label>
                   Nom du client
                   <input
@@ -980,6 +1099,48 @@
                     [(ngModel)]="draft.clientPhone"
                     type="tel"
                     maxlength="40"
+                  />
+                </label>
+                <label>
+                  Code postal
+                  <input
+                    name="carrierClientPostalCode"
+                    [(ngModel)]="draft.clientPostalCode"
+                    maxlength="20"
+                  />
+                </label>
+                <label>
+                  Ville
+                  <input
+                    name="carrierClientCity"
+                    [(ngModel)]="draft.clientCity"
+                    maxlength="100"
+                  />
+                </label>
+                <label>
+                  Pays
+                  <input
+                    name="carrierClientCountry"
+                    [(ngModel)]="draft.clientCountry"
+                    maxlength="80"
+                  />
+                </label>
+                <label>
+                  Fax
+                  <input
+                    name="carrierClientFax"
+                    type="tel"
+                    [(ngModel)]="draft.clientFax"
+                    maxlength="40"
+                  />
+                </label>
+                <label>
+                  E-mail
+                  <input
+                    name="carrierClientEmail"
+                    type="email"
+                    [(ngModel)]="draft.clientEmail"
+                    maxlength="254"
                   />
                 </label>
                 <label class="plateau-field-wide">
@@ -1028,7 +1189,7 @@
                   />
                 </label>
                 <label>
-                  P.U. HT
+                  P.U. HTVA
                   <input
                     name="carrierItemUnitPrice"
                     [(ngModel)]="draft.unitPrice"
@@ -1036,6 +1197,14 @@
                     min="0"
                     step="0.001"
                     required
+                  />
+                </label>
+                <label>
+                  P.T. HTVA
+                  <input
+                    name="carrierItemTotalBeforeTax"
+                    [value]="formatAmount(carrierQuoteTotals().totalHt)"
+                    readonly
                   />
                 </label>
                 <label>
@@ -1126,10 +1295,10 @@
                 Arrêté le présent devis à la somme de
                 <textarea
                   name="carrierAmountInWords"
-                  [(ngModel)]="draft.amountInWords"
+                  [value]="amountToFrenchWords(carrierQuoteTotals().totalTtc)"
+                  readonly
                   rows="2"
                   maxlength="500"
-                  placeholder="Montant total en toutes lettres…"
                 ></textarea>
               </label>
               <label class="plateau-field-wide">
@@ -1143,7 +1312,13 @@
                 ></textarea>
               </label>
             </div>
-            <div class="plateau-devis-signature">Cachet et signature</div>
+            <div class="plateau-devis-signature" aria-label="Zone de signature et cachet"></div>
+            <footer class="plateau-devis-print-footer">
+              <span>
+                Email : {{ draft.sellerEmail }} · Téléphone : {{ draft.sellerPhone }}
+              </span>
+              <span>Page N° 1</span>
+            </footer>
           </section>
           <footer class="plateau-dialog-actions">
             <p>Les champs et les taux du devis sont modifiables avant impression.</p>

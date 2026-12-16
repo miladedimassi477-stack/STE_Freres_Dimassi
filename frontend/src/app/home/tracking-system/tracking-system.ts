@@ -1,6 +1,13 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { HrmsApi, MoneyMovement, MoneyMovementRequest } from '../hrms/hrms-api.service';
+import { AuthService } from '../../auth.service';
+import {
+  HrmsApi,
+  MoneyMovement,
+  MoneyMovementRequest,
+  MoneyReimbursementEvent,
+  MoneyReimbursementResult,
+} from '../hrms/hrms-api.service';
 
 interface BuyDraft {
   category: string;
@@ -9,12 +16,17 @@ interface BuyDraft {
   description: string;
 }
 
-interface SpendingBreakdown {
+interface MemberSpending {
   name: string;
-  amount: number;
-  count: number;
-  width: number;
+  spent: number;
+  reimbursed: number;
+  outstanding: number;
+  reimbursementHistory: MoneyReimbursementEvent[];
 }
+
+type ExpenseFilter = 'member' | 'category' | 'from' | 'to';
+
+const TRACKED_MEMBERS = ['Sami', 'Zied'];
 
 @Component({
   imports: [],
@@ -24,17 +36,10 @@ interface SpendingBreakdown {
 })
 export class TrackingSystem implements OnInit {
   private readonly api = inject(HrmsApi);
+  private readonly auth = inject(AuthService);
   private loadSequence = 0;
 
-  protected readonly selectedMonth = signal(this.monthKey(new Date()));
-  protected readonly maxMonth = this.monthKey(new Date());
   protected readonly maxDate = this.toIsoDate(new Date());
-  protected readonly selectedMonthStart = computed(() => `${this.selectedMonth()}-01`);
-  protected readonly selectedMonthEnd = computed(() => this.monthBounds(this.selectedMonth()).end);
-  protected readonly selectedMonthDateLimit = computed(() =>
-    this.selectedMonth() === this.maxMonth ? this.maxDate : this.selectedMonthEnd(),
-  );
-  protected readonly monthLabel = computed(() => this.formatMonth(this.selectedMonth()));
   protected readonly loading = signal(true);
   protected readonly loadError = signal('');
   protected readonly movements = signal<MoneyMovement[]>([]);
@@ -42,51 +47,87 @@ export class TrackingSystem implements OnInit {
   protected readonly submitting = signal(false);
   protected readonly formError = signal('');
   protected readonly feedback = signal('');
+  protected readonly reimbursementError = signal('');
+  protected readonly reimbursingMember = signal<string | null>(null);
+  protected readonly reimbursementAmount = signal<string | null>(null);
   protected readonly draft = signal<BuyDraft>(this.createDraft());
-  protected readonly expenses = computed(() => this.movements());
-  protected readonly totalSpent = computed(() =>
-    this.expenses().reduce((total, movement) => total + movement.amount, 0),
+  protected readonly reimbursements = signal<MoneyReimbursementEvent[]>([]);
+  protected readonly selectedMember = signal('ALL');
+  protected readonly selectedCategory = signal('ALL');
+  protected readonly dateFrom = signal('');
+  protected readonly dateTo = signal('');
+  protected readonly filterError = signal('');
+  protected readonly categories = computed(() =>
+    [...new Set(this.movements().map((movement) => movement.category.trim()).filter(Boolean))].sort(
+      (first, second) => first.localeCompare(second, 'fr'),
+    ),
   );
-  protected readonly averagePerBuy = computed(() =>
-    this.expenses().length ? this.totalSpent() / this.expenses().length : 0,
+  protected readonly filteredExpenses = computed(() => {
+    const from = this.dateFrom();
+    const to = this.dateTo();
+    if (from && to && from > to) return [];
+
+    return this.movements().filter(
+      (movement) =>
+        (this.selectedMember() === 'ALL' ||
+          this.sameAccount(movement.createdBy, this.selectedMember())) &&
+        (this.selectedCategory() === 'ALL' || movement.category === this.selectedCategory()) &&
+        (!from || movement.occurredOn >= from) &&
+        (!to || movement.occurredOn <= to),
+    );
+  });
+  protected readonly memberSummaries = computed<MemberSpending[]>(() =>
+    TRACKED_MEMBERS.map((name) => {
+      const expenses = this.movements().filter((movement) =>
+        this.sameAccount(movement.createdBy, name),
+      );
+      const history = this.reimbursements().filter((event) =>
+        this.sameAccount(event.memberName, name),
+      );
+      const spent = this.roundMoney(
+        expenses.reduce((total, movement) => total + movement.amount, 0),
+      );
+      const reimbursed = this.roundMoney(
+        history.reduce((total, event) => total + event.amount, 0),
+      );
+      const outstanding = this.roundMoney(Math.max(0, spent - reimbursed));
+      return {
+        name,
+        spent,
+        reimbursed,
+        outstanding,
+        reimbursementHistory: history,
+      };
+    }),
   );
-  protected readonly contributorCount = computed(
-    () =>
-      new Set(this.expenses().map((movement) => movement.createdBy || 'Utilisateur inconnu')).size,
-  );
-  protected readonly memberBreakdown = computed(() =>
-    this.buildBreakdown((movement) => movement.createdBy || 'Utilisateur inconnu'),
-  );
-  protected readonly categoryBreakdown = computed(() =>
-    this.buildBreakdown((movement) => movement.category),
+  protected readonly totalOutstanding = computed(() =>
+    this.roundMoney(this.memberSummaries().reduce((total, member) => total + member.outstanding, 0)),
   );
 
   ngOnInit(): void {
-    void this.loadMonth();
+    void this.loadSpendingData();
   }
 
-  protected async loadMonth(): Promise<void> {
+  protected async loadSpendingData(): Promise<void> {
     const sequence = ++this.loadSequence;
-    const { start, end } = this.monthBounds(this.selectedMonth());
     this.loading.set(true);
     this.loadError.set('');
 
     try {
-      const movements = await this.api.getMoneyMovements(start, end);
+      const [movements, reimbursements] = await Promise.all([
+        this.api.getTrackableMoneyMovements(),
+        this.api.getMoneyReimbursements(),
+      ]);
       if (sequence !== this.loadSequence) return;
       this.movements.set(
         movements
-          .filter(
-            (movement) =>
-              movement.direction === 'OUTFLOW' &&
-              movement.category !== 'WORKER_ADVANCE' &&
-              movement.category !== 'WORKER_PAYROLL',
-          )
+          .filter((movement) => movement.direction === 'OUTFLOW')
           .sort(
             (left, right) =>
               right.occurredOn.localeCompare(left.occurredOn) || right.id - left.id,
           ),
       );
+      this.reimbursements.set(reimbursements);
     } catch (error: unknown) {
       if (sequence === this.loadSequence) {
         this.loadError.set(this.getLoadErrorMessage(error));
@@ -94,19 +135,6 @@ export class TrackingSystem implements OnInit {
     } finally {
       if (sequence === this.loadSequence) this.loading.set(false);
     }
-  }
-
-  protected changeMonth(event: Event): void {
-    const month = (event.target as HTMLInputElement).value;
-    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month) || month > this.maxMonth) {
-      this.loadError.set('Choisissez un mois valide qui n’est pas dans le futur.');
-      return;
-    }
-
-    this.selectedMonth.set(month);
-    this.formOpen.set(false);
-    this.formError.set('');
-    void this.loadMonth();
   }
 
   protected openBuyForm(): void {
@@ -121,10 +149,7 @@ export class TrackingSystem implements OnInit {
     this.formError.set('');
   }
 
-  protected updateDraft(
-    field: keyof BuyDraft,
-    event: Event,
-  ): void {
+  protected updateDraft(field: keyof BuyDraft, event: Event): void {
     const value = (event.target as HTMLInputElement | HTMLSelectElement).value;
     this.draft.update((draft) => ({ ...draft, [field]: value }));
   }
@@ -138,14 +163,13 @@ export class TrackingSystem implements OnInit {
     if (
       !draft.category.trim() ||
       !draft.occurredOn ||
-      draft.occurredOn < this.selectedMonthStart() ||
-      draft.occurredOn > this.selectedMonthDateLimit() ||
+      draft.occurredOn > this.maxDate ||
       !draft.description.trim() ||
       !Number.isFinite(amount) ||
       amount <= 0
     ) {
       this.formError.set(
-        'Saisissez un article, un montant supérieur à zéro et une date du mois sélectionné.',
+        'Saisissez une catégorie, une description, une date valide et un montant supérieur à zéro.',
       );
       return;
     }
@@ -164,12 +188,92 @@ export class TrackingSystem implements OnInit {
     try {
       await this.api.createMoneyMovement(request);
       this.formOpen.set(false);
-      this.feedback.set('Achat enregistré.');
-      await this.loadMonth();
+      this.feedback.set('Dépense enregistrée pour le compte connecté.');
+      await this.loadSpendingData();
     } catch (error: unknown) {
       this.formError.set(this.getSaveErrorMessage(error));
     } finally {
       this.submitting.set(false);
+    }
+  }
+
+  protected isCurrentUser(name: string): boolean {
+    return this.sameAccount(this.auth.user()?.displayName ?? '', name);
+  }
+
+  protected updateReimbursementAmount(event: Event): void {
+    this.reimbursementAmount.set((event.target as HTMLInputElement).value);
+  }
+
+  protected isValidReimbursementAmount(member: MemberSpending): boolean {
+    if (!this.isCurrentUser(member.name) || member.outstanding <= 0) return false;
+    const raw = this.reimbursementAmount() ?? String(member.outstanding);
+    const decimalPlaces = raw.split('.')[1]?.length ?? 0;
+    const amount = Number(raw);
+    return (
+      raw.trim() !== '' &&
+      decimalPlaces <= 3 &&
+      Number.isFinite(amount) &&
+      amount > 0 &&
+      amount <= member.outstanding
+    );
+  }
+
+  protected updateFilter(field: ExpenseFilter, event: Event): void {
+    const value = (event.target as HTMLInputElement | HTMLSelectElement).value;
+    if (field === 'member') this.selectedMember.set(value);
+    if (field === 'category') this.selectedCategory.set(value);
+    if (field === 'from') this.dateFrom.set(value);
+    if (field === 'to') this.dateTo.set(value);
+
+    const from = field === 'from' ? value : this.dateFrom();
+    const to = field === 'to' ? value : this.dateTo();
+    this.filterError.set(from && to && from > to ? 'La date de début doit précéder la date de fin.' : '');
+  }
+
+  protected resetFilters(): void {
+    this.selectedMember.set('ALL');
+    this.selectedCategory.set('ALL');
+    this.dateFrom.set('');
+    this.dateTo.set('');
+    this.filterError.set('');
+  }
+
+  protected async confirmReimbursement(member: MemberSpending): Promise<void> {
+    if (
+      !this.isValidReimbursementAmount(member) ||
+      this.reimbursingMember() !== null
+    ) {
+      return;
+    }
+
+    const amount = Number(this.reimbursementAmount() ?? String(member.outstanding));
+    this.reimbursingMember.set(member.name);
+    this.reimbursementError.set('');
+    this.feedback.set('');
+    try {
+      const result: MoneyReimbursementResult =
+        await this.api.reimburseMyOutstandingExpenses(amount);
+      if (!this.sameAccount(result.memberName, member.name)) {
+        this.reimbursementError.set(
+          'Le compte connecté ne correspond pas au membre à rembourser.',
+        );
+        await this.loadSpendingData();
+        return;
+      }
+
+      this.reimbursements.update((events) => [result, ...events]);
+      this.reimbursementAmount.set(
+        result.remainingAmount > 0 ? String(result.remainingAmount) : null,
+      );
+      this.feedback.set(
+        `${member.name} a confirmé avoir reçu ${this.formatAmount(result.amount)}. ` +
+          `Reste à rembourser : ${this.formatAmount(result.remainingAmount)}.`,
+      );
+    } catch (error: unknown) {
+      this.reimbursementError.set(this.getReimbursementErrorMessage(error));
+    } finally {
+      this.reimbursingMember.set(null);
     }
   }
 
@@ -184,64 +288,31 @@ export class TrackingSystem implements OnInit {
     return new Intl.DateTimeFormat('fr-FR', {
       day: 'numeric',
       month: 'short',
+      year: 'numeric',
     }).format(new Date(`${date}T12:00:00`));
   }
 
-  private buildBreakdown(keyFor: (movement: MoneyMovement) => string): SpendingBreakdown[] {
-    const totals = new Map<string, { amount: number; count: number }>();
-    for (const movement of this.expenses()) {
-      const name = keyFor(movement);
-      const total = totals.get(name) ?? { amount: 0, count: 0 };
-      total.amount += movement.amount;
-      total.count += 1;
-      totals.set(name, total);
-    }
-
-    const maxAmount = Math.max(0, ...[...totals.values()].map((total) => total.amount));
-    return [...totals.entries()]
-      .map(([name, total]) => ({
-        name,
-        ...total,
-        width: maxAmount ? (total.amount / maxAmount) * 100 : 0,
-      }))
-      .sort((left, right) => right.amount - left.amount);
+  private roundMoney(amount: number): number {
+    return Math.round((amount + Number.EPSILON) * 1000) / 1000;
   }
 
   private createDraft(): BuyDraft {
-    const today = this.toIsoDate(new Date());
-    const occurredOn =
-      this.selectedMonth() === this.maxMonth ? today : this.selectedMonthStart();
     return {
       category: 'Autres achats',
       amount: '',
-      occurredOn,
+      occurredOn: this.maxDate,
       description: '',
     };
   }
 
-  private monthBounds(month: string): { start: string; end: string } {
-    const [year, monthNumber] = month.split('-').map(Number);
-    return {
-      start: `${month}-01`,
-      end: this.toIsoDate(new Date(year, monthNumber, 0, 12)),
-    };
-  }
-
-  private monthKey(date: Date): string {
-    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+  private sameAccount(first: string, second: string): boolean {
+    return first.trim().toLocaleLowerCase() === second.trim().toLocaleLowerCase();
   }
 
   private toIsoDate(date: Date): string {
     return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(
       date.getDate(),
     ).padStart(2, '0')}`;
-  }
-
-  private formatMonth(month: string): string {
-    return new Intl.DateTimeFormat('fr-FR', {
-      month: 'long',
-      year: 'numeric',
-    }).format(new Date(`${month}-01T12:00:00`));
   }
 
   private getLoadErrorMessage(error: unknown): string {
@@ -266,10 +337,29 @@ export class TrackingSystem implements OnInit {
         return 'Vérifiez la catégorie, le montant et la date, puis réessayez.';
       }
       if (error.status === 401 || error.status === 403) {
-        return 'Votre session a expiré. Reconnectez-vous pour enregistrer cet achat.';
+        return 'Votre session a expiré. Reconnectez-vous pour enregistrer cette dépense.';
       }
-      return `L’achat n’a pas pu être enregistré (HTTP ${error.status}).`;
+      return `La dépense n’a pas pu être enregistrée (HTTP ${error.status}).`;
     }
-    return 'Une erreur inattendue a empêché l’enregistrement de cet achat.';
+    return 'Une erreur inattendue a empêché l’enregistrement de cette dépense.';
+  }
+
+  private getReimbursementErrorMessage(error: unknown): string {
+    if (error instanceof HttpErrorResponse) {
+      if (error.status === 0) {
+        return 'Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.';
+      }
+      if (error.status === 401 || error.status === 403) {
+        return 'Reconnectez-vous au compte de la personne concernée pour confirmer le remboursement.';
+      }
+      if (error.status === 400) {
+        return 'Le montant doit être positif et ne peut pas dépasser le solde restant.';
+      }
+      if (error.status === 409) {
+        return 'Aucun montant n’est actuellement en attente pour ce compte. Actualisez les données.';
+      }
+      return `Le remboursement n’a pas pu être confirmé (HTTP ${error.status}).`;
+    }
+    return 'Une erreur inattendue a empêché la confirmation du remboursement.';
   }
 }

@@ -213,7 +213,7 @@
 
 .tracking-metrics {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 13px;
 }
 
@@ -272,6 +272,16 @@
 .tracking-metric-spent .tracking-metric-icon {
   color: #ae4c3b;
   background: #fff0eb;
+}
+
+.tracking-metric-reimbursed .tracking-metric-icon {
+  color: #36704c;
+  background: #e8f4eb;
+}
+
+.tracking-metric-outstanding .tracking-metric-icon {
+  color: #8b6a2f;
+  background: #f7f0df;
 }
 
 .tracking-metric > div {
