@@ -321,3 +321,66 @@ input {
     display: none !important;
   }
 }
+
+body {
+  font-size: 16px;
+  -webkit-font-smoothing: auto;
+  -moz-osx-font-smoothing: auto;
+}
+
+.workspace-shell
+  :is(p, li, label, small, th, td, dt, dd)
+  :not(.billing-paper *)
+  :not(.isuzu-printable-bill *)
+  :not(.plateau-devis-paper *) {
+  font-size: 14px !important;
+  line-height: 1.5;
+}
+
+.workspace-shell :is(
+    span:not([aria-hidden='true']),
+    .service-copy strong,
+    .service-status,
+    .nav-section-label,
+    .profile-label,
+    .nav-link
+  ):not(.billing-paper *)
+  :not(.isuzu-printable-bill *)
+  :not(.plateau-devis-paper *) {
+  font-size: 14px !important;
+  line-height: 1.45;
+}
+
+.workspace-shell
+  :is(input, select, textarea)
+  :not(.billing-paper *)
+  :not(.isuzu-printable-bill *)
+  :not(.plateau-devis-paper *) {
+  font-size: 16px !important;
+  line-height: 1.45;
+}
+
+.workspace-shell button,
+.workspace-main a {
+  font-size: 14px !important;
+  line-height: 1.45;
+}
+
+.workspace-main .service-link {
+  min-height: 56px;
+}
+
+.workspace-main .service-count {
+  width: 24px;
+  height: 24px;
+}
+
+.login-page :is(p, span, label, button) {
+  font-size: 14px !important;
+  line-height: 1.5;
+}
+
+.login-page :is(input, select, textarea) {
+  font-size: 16px !important;
+  line-height: 1.45;
+}

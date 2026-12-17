@@ -28,6 +28,10 @@ export const routes: Routes = [
       { path: 'isuzu', component: Isuzu },
       { path: 'tracking-system', component: TrackingSystem },
       { path: 'plateau-special', component: PlateauSpecial },
+      {
+        path: 'billing',
+        loadComponent: () => import('./home/billing/billing').then((module) => module.Billing),
+      },
     ],
   },
   {

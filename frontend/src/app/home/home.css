@@ -1,7 +1,7 @@
 .workspace-shell {
   display: grid;
   min-height: 100vh;
-  grid-template-columns: 280px minmax(0, 1fr);
+  grid-template-columns: 360px minmax(0, 1fr);
   color: var(--text);
   background:
     radial-gradient(ellipse at 82% 0, rgb(191 180 151 / 18%), transparent 32%),
@@ -320,11 +320,10 @@
 }
 
 .service-copy strong {
-  overflow: hidden;
+  overflow: visible;
   color: var(--text-strong);
   font-size: 9px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
 }
 
 .service-copy small {
@@ -594,7 +593,9 @@
   letter-spacing: -0.035em;
 }
 
-.welcome-user-name {
+.workspace-shell .welcome-card .welcome-user-name {
+  font-size: 1.1em !important;
+  font-weight: 600;
   animation: welcome-user-font-cycle 4s steps(1, end) infinite;
 }
 
@@ -623,6 +624,7 @@
 
 .welcome-copy > p:not(.eyebrow) {
   position: relative;
+  
   z-index: 1;
   max-width: 470px;
   margin: 0;
@@ -1330,7 +1332,7 @@
 
 @media (max-width: 900px) {
   .workspace-shell {
-    grid-template-columns: 244px minmax(0, 1fr);
+    grid-template-columns: 320px minmax(0, 1fr);
   }
 
   .sidebar {
@@ -1351,7 +1353,7 @@
   .sidebar {
     position: fixed;
     inset: 0 auto 0 0;
-    width: min(82vw, 300px);
+    width: min(92vw, 360px);
     min-height: 0;
     box-shadow: 24px 0 65px rgb(20 30 40 / 16%);
     animation: none;

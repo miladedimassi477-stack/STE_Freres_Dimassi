@@ -43,6 +43,9 @@ describe('service routes', () => {
 
     await harness.navigateByUrl('/home/tracking-system');
     expect(harness.routeNativeElement?.textContent).toContain('Suivi des dépenses');
+
+    await harness.navigateByUrl('/home/billing');
+    expect(harness.routeNativeElement?.textContent).toContain('Documents commerciaux');
   });
 
   it('redirects protected service pages to login when signed out', async () => {

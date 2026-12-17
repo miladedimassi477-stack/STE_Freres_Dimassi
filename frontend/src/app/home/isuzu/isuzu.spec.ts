@@ -238,7 +238,7 @@ describe('Isuzu', () => {
       '1684241Z/AM/000',
     );
     expect(dialog.querySelector<HTMLInputElement>('[name="sellerRib"]')?.value).toBe(
-      '24024067011251230141',
+      '07042009010110152322',
     );
     expect(dialog.querySelector<HTMLInputElement>('[name="sellerPhone"]')?.value).toBe(
       '24465039/73476153',
@@ -250,11 +250,11 @@ describe('Isuzu', () => {
     expect(element.querySelector('.invoice-seller')?.textContent).toContain(
       'sidloucif2050@gmail.com',
     );
+    expect(element.querySelector('.invoice-seller')?.textContent).toContain(
+      '07042009010110152322',
+    );
     expect(dialog.querySelector<HTMLInputElement>('[name="fodecRate"]')?.value).toBe('1');
     expect(dialog.querySelector<HTMLInputElement>('[name="vatRate"]')?.value).toBe('19');
-    expect(element.querySelector('.invoice-seller')?.textContent).toContain(
-      '24024067011251230141',
-    );
     expect(element.querySelector('.invoice-amount-words')?.textContent).toContain(
       'Six cents dinars tunisiens et neuf cent cinquante millimes',
     );

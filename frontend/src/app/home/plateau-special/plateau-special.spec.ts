@@ -174,7 +174,7 @@ describe('PlateauSpecial', () => {
     ).toBe('1684241Z/AM/000');
     expect(
       carrierDevisDialog.querySelector<HTMLInputElement>('[name="carrierSellerRib"]')?.value,
-    ).toBe('24024067011251230141');
+    ).toBe('07042009010110152322');
     expect(
       carrierDevisDialog.querySelector<HTMLInputElement>('[name="carrierSellerPhone"]')?.value,
     ).toBe('24465039/73476153');
@@ -320,7 +320,7 @@ describe('PlateauSpecial', () => {
       '1684241Z/AM/000',
     );
     expect(devisDialog.querySelector<HTMLInputElement>('[name="sellerRib"]')?.value).toBe(
-      '24024067011251230141',
+      '07042009010110152322',
     );
     expect(devisDialog.querySelector<HTMLInputElement>('[name="sellerPhone"]')?.value).toBe(
       '24465039/73476153',

@@ -48,7 +48,7 @@
 
       <div class="services-heading">
         <p class="nav-section-label">VOS SERVICES</p>
-        <span class="service-count" aria-label="4 services">4</span>
+        <span class="service-count" aria-label="5 services">5</span>
       </div>
 
       <div class="service-list">
@@ -128,6 +128,24 @@
             <small>Dépenses &amp; remboursements</small>
           </span>
           <span class="service-status">Finance</span>
+        </a>
+        <a
+          class="service-link"
+          routerLink="/home/billing"
+          aria-label="Ouvrir l’édition des documents"
+          (click)="closeSidebar()"
+        >
+          <span class="service-symbol" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M6 3.5h8l4 4v13H6z"></path>
+              <path d="M14 3.5v4h4M9 12h6m-6 3h6m-6 3h4"></path>
+            </svg>
+          </span>
+          <span class="service-copy">
+            <strong>Documents commerciaux</strong>
+            <small>Devis, factures &amp; livraisons</small>
+          </span>
+          <span class="service-status">Documents</span>
         </a>
       </div>
     </nav>

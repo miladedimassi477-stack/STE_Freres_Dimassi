@@ -1,0 +1,365 @@
+<main class="billing-page">
+  <header class="billing-hero">
+    <div>
+      <p class="billing-eyebrow">ESPACE PROFESSIONNEL · DOCUMENTS</p>
+      <h1>Documents commerciaux</h1>
+      <p>Préparez et imprimez des devis, factures et bons de livraison personnalisés.</p>
+    </div>
+    <button class="billing-primary-button" type="button" (click)="printDocument()">
+      <span aria-hidden="true">▤</span>
+      Imprimer le document
+    </button>
+  </header>
+
+  <section class="billing-workspace" aria-label="Création et aperçu du document">
+    <form class="billing-editor" (submit)="$event.preventDefault()">
+      <header class="billing-section-heading">
+        <div>
+          <p>PARAMÈTRES</p>
+          <h2>Informations du document</h2>
+        </div>
+      </header>
+
+      <div class="billing-editor-grid">
+        <label>
+          Type de document
+          <select
+            name="documentType"
+            [value]="draft().documentType"
+            (change)="setDocumentType($event)"
+          >
+            <option value="DEVIS">Devis</option>
+            <option value="FACTURE">Facture</option>
+            <option value="BON_DE_LIVRAISON">Bon de livraison</option>
+          </select>
+        </label>
+        <label>
+          Numéro
+          <input
+            name="documentNumber"
+            [value]="draft().documentNumber"
+            (input)="updateField('documentNumber', $event)"
+            placeholder="À compléter"
+          />
+        </label>
+        <label>
+          Date
+          <input
+            name="documentDate"
+            type="date"
+            [value]="draft().documentDate"
+            (input)="updateField('documentDate', $event)"
+          />
+        </label>
+      </div>
+
+      <section class="billing-editor-section">
+        <h3>Client <span>À compléter</span></h3>
+        <div class="billing-editor-grid">
+          <label>
+            Code client
+            <input
+              name="clientCode"
+              [value]="draft().clientCode"
+              (input)="updateField('clientCode', $event)"
+            />
+          </label>
+          <label>
+            Nom / raison sociale
+            <input
+              name="clientName"
+              [value]="draft().clientName"
+              (input)="updateField('clientName', $event)"
+            />
+          </label>
+          <label>
+            Matricule fiscal
+            <input
+              name="clientTaxId"
+              [value]="draft().clientTaxId"
+              (input)="updateField('clientTaxId', $event)"
+            />
+          </label>
+          <label class="billing-editor-wide">
+            Adresse
+            <input
+              name="clientAddress"
+              [value]="draft().clientAddress"
+              (input)="updateField('clientAddress', $event)"
+            />
+          </label>
+          <label>
+            Code postal
+            <input
+              name="clientPostalCode"
+              [value]="draft().clientPostalCode"
+              (input)="updateField('clientPostalCode', $event)"
+            />
+          </label>
+          <label>
+            Ville
+            <input
+              name="clientCity"
+              [value]="draft().clientCity"
+              (input)="updateField('clientCity', $event)"
+            />
+          </label>
+          <label>
+            Pays
+            <input
+              name="clientCountry"
+              [value]="draft().clientCountry"
+              (input)="updateField('clientCountry', $event)"
+            />
+          </label>
+          <label>
+            Téléphone
+            <input
+              name="clientPhone"
+              type="tel"
+              [value]="draft().clientPhone"
+              (input)="updateField('clientPhone', $event)"
+            />
+          </label>
+          <label class="billing-editor-wide">
+            E-mail
+            <input
+              name="clientEmail"
+              type="email"
+              [value]="draft().clientEmail"
+              (input)="updateField('clientEmail', $event)"
+            />
+          </label>
+        </div>
+      </section>
+
+      <section class="billing-editor-section">
+        <div class="billing-section-heading billing-lines-heading">
+          <div>
+            <p>DÉTAILS</p>
+            <h2>Articles et prestations</h2>
+          </div>
+          <button class="billing-secondary-button" type="button" (click)="addLine()">
+            + Ajouter une ligne
+          </button>
+        </div>
+        <div class="billing-line-editors">
+          @for (line of draft().lines; track $index; let index = $index) {
+            <div class="billing-line-editor">
+              <span class="billing-line-index">{{ (index + 1).toString().padStart(2, '0') }}</span>
+              <label>
+                Référence
+                <input
+                  [name]="'lineReference' + index"
+                  [value]="line.reference"
+                  (input)="updateLine(index, 'reference', $event)"
+                />
+              </label>
+              <label class="billing-line-description">
+                Désignation
+                <input
+                  [name]="'lineDescription' + index"
+                  [value]="line.description"
+                  (input)="updateLine(index, 'description', $event)"
+                />
+              </label>
+              <label>
+                Qté
+                <input
+                  [name]="'lineQuantity' + index"
+                  type="number"
+                  min="0"
+                  step="0.001"
+                  [value]="line.quantity"
+                  (input)="updateLine(index, 'quantity', $event)"
+                />
+              </label>
+              <label>
+                Unité
+                <input
+                  [name]="'lineUnit' + index"
+                  [value]="line.unit"
+                  (input)="updateLine(index, 'unit', $event)"
+                />
+              </label>
+              <label>
+                P.U. HT
+                <input
+                  [name]="'lineUnitPrice' + index"
+                  type="number"
+                  min="0"
+                  step="0.001"
+                  [value]="line.unitPrice"
+                  (input)="updateLine(index, 'unitPrice', $event)"
+                />
+              </label>
+              <button
+                class="billing-remove-line"
+                type="button"
+                [disabled]="draft().lines.length === 1"
+                [attr.aria-label]="'Supprimer la ligne ' + (index + 1)"
+                (click)="removeLine(index)"
+              >
+                ×
+              </button>
+            </div>
+          }
+        </div>
+      </section>
+
+      <section class="billing-editor-section">
+        <h3>Taxes et conditions</h3>
+        <div class="billing-editor-grid billing-tax-grid">
+          <label>
+            FODEC (%)
+            <input
+              name="fodecRate"
+              type="number"
+              min="0"
+              max="100"
+              step="0.01"
+              [value]="draft().fodecRate"
+              (input)="updateField('fodecRate', $event)"
+            />
+          </label>
+          <label>
+            TVA (%)
+            <input
+              name="vatRate"
+              type="number"
+              min="0"
+              max="100"
+              step="0.01"
+              [value]="draft().vatRate"
+              (input)="updateField('vatRate', $event)"
+            />
+          </label>
+          <label class="billing-editor-wide">
+            Conditions et observations
+            <textarea
+              name="notes"
+              rows="3"
+              [value]="draft().notes"
+              (input)="updateField('notes', $event)"
+            ></textarea>
+          </label>
+        </div>
+      </section>
+    </form>
+
+    <article id="billing-print-sheet" class="billing-paper" aria-label="Aperçu imprimable">
+      <header class="billing-paper-header">
+        <img src="/pictures/ste-freres-dimassi.png" alt="STE Frères Dimassi" />
+        <div class="billing-company-details">
+          <h2>{{ companyName }}</h2>
+          <p>{{ companyBilling.sellerAddress }}</p>
+          <p>Tél. {{ companyBilling.sellerPhone }}</p>
+          <p>{{ companyBilling.sellerEmail }}</p>
+          <p>Matricule fiscal : {{ companyBilling.sellerTaxId }}</p>
+          <p>RIB : {{ companyBilling.sellerRib }}</p>
+        </div>
+      </header>
+
+      <div class="billing-document-heading">
+        <h2>{{ documentTitle() }}</h2>
+        <dl>
+          <div>
+            <dt>N°</dt>
+            <dd>{{ draft().documentNumber || '—' }}</dd>
+          </div>
+          <div>
+            <dt>Date</dt>
+            <dd>{{ formatDate(draft().documentDate) }}</dd>
+          </div>
+        </dl>
+      </div>
+
+      <section class="billing-client-details">
+        <h3>Client</h3>
+        @if (draft().clientCode) {
+          <p>Code : {{ draft().clientCode }}</p>
+        }
+        @if (draft().clientName) {
+          <p class="billing-client-name">{{ draft().clientName }}</p>
+        }
+        @if (draft().clientTaxId) {
+          <p>Matricule fiscal : {{ draft().clientTaxId }}</p>
+        }
+        @if (draft().clientAddress) {
+          <p>
+            {{ draft().clientAddress }}
+            @if (draft().clientPostalCode || draft().clientCity) {
+              · {{ draft().clientPostalCode }} {{ draft().clientCity }}
+            }
+          </p>
+        }
+        @if (draft().clientCountry) {
+          <p>{{ draft().clientCountry }}</p>
+        }
+        @if (draft().clientPhone) {
+          <p>Tél. {{ draft().clientPhone }}</p>
+        }
+        @if (draft().clientEmail) {
+          <p>{{ draft().clientEmail }}</p>
+        }
+      </section>
+
+      <table class="billing-items">
+        <thead>
+          <tr>
+            <th>Réf.</th>
+            <th>Désignation</th>
+            <th>Qté</th>
+            <th>Unité</th>
+            <th>P.U. HT</th>
+            <th>Total HT</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (line of draft().lines; track $index) {
+            <tr>
+              <td>{{ line.reference || '—' }}</td>
+              <td>{{ line.description || '—' }}</td>
+              <td>{{ line.quantity }}</td>
+              <td>{{ line.unit }}</td>
+              <td>{{ lineUnitPrice(line) }}</td>
+              <td>{{ lineTotal(line) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+
+      <section class="billing-totals" aria-label="Totaux du document">
+        <div><span>Total HT</span><strong>{{ formatAmount(totals().totalHt) }} DT</strong></div>
+        <div>
+          <span>FODEC ({{ draft().fodecRate }} %)</span
+          ><strong>{{ formatAmount(totals().fodec) }} DT</strong>
+        </div>
+        <div><span>Total HTVA</span><strong>{{ formatAmount(totals().totalHtva) }} DT</strong></div>
+        <div>
+          <span>TVA ({{ draft().vatRate }} %)</span><strong>{{ formatAmount(totals().vat) }} DT</strong>
+        </div>
+        <div class="billing-total-due">
+          <span>Total TTC</span><strong>{{ formatAmount(totals().totalTtc) }} DT</strong>
+        </div>
+      </section>
+
+      <p class="billing-amount-words">
+        Arrêté le présent document à la somme de
+        <strong>{{ amountToFrenchWords(totals().totalTtc) }}</strong>
+      </p>
+
+      @if (draft().notes) {
+        <section class="billing-notes">
+          <h3>Conditions et observations</h3>
+          <p>{{ draft().notes }}</p>
+        </section>
+      }
+
+      <footer class="billing-paper-footer">
+        <p>STE FRÈRES DIMASSI · CONSTRUCTIONS MÉTALLIQUES</p>
+        <span>Signature et cachet</span>
+      </footer>
+    </article>
+  </section>
+</main>

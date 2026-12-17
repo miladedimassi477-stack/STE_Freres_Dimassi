@@ -3,5 +3,5 @@ export const COMPANY_BILLING_DEFAULTS = {
   sellerPhone: '24465039/73476153',
   sellerEmail: 'sidloucif2050@gmail.com',
   sellerTaxId: '1684241Z/AM/000',
-  sellerRib: '24024067011251230141',
+  sellerRib: '07042009010110152322',
 } as const;

@@ -141,12 +141,14 @@
   background: #ddf5e6;
 }
 
-.isuzu-kpi-balance {
+.isuzu-kpi-balance,
+.isuzu-kpi-unpaid-products {
   border-color: #f0cfc5;
   background: #fff5f1;
 }
 
-.isuzu-kpi-balance .isuzu-kpi-icon {
+.isuzu-kpi-balance .isuzu-kpi-icon,
+.isuzu-kpi-unpaid-products .isuzu-kpi-icon {
   color: #b3543e;
   background: #ffe4dc;
 }
