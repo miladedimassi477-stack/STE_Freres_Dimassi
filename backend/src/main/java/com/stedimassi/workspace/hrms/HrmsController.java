@@ -215,6 +215,16 @@ public class HrmsController {
         return hrms.updateMoneyMovement(movementId, request, userId);
     }
 
+    @DeleteMapping("/money-movements/{movementId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteMoneyMovement(
+            @PathVariable Long movementId,
+            HttpSession session
+    ) {
+        Long userId = SessionAuthentication.requireUserId(session);
+        hrms.deleteMoneyMovement(movementId, userId);
+    }
+
     @PatchMapping("/money-movements/reimburse-self")
     public MoneyMovementReimbursementResponse reimburseMyOutstandingExpenses(
             @Valid @RequestBody MoneyMovementReimbursementRequest request,

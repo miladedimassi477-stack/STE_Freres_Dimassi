@@ -462,6 +462,85 @@ class HrmsServiceTest {
     }
 
     @Test
+    void deletesAnOwnedUnreimbursedPersonalExpense() {
+        AppUser administrator = user();
+        CompanyMoneyMovement movement = new CompanyMoneyMovement(
+                CashDirection.OUTFLOW,
+                "Carburant",
+                null,
+                null,
+                new BigDecimal("68.000"),
+                WEEK_START,
+                "Plein de carburant",
+                administrator
+        );
+        when(movements.findByIdForUpdateWithAdvance(42L)).thenReturn(Optional.of(movement));
+        when(reimbursements.sumAmountsByMemberId(USER_ID)).thenReturn(new BigDecimal("0.000"));
+
+        service.deleteMoneyMovement(42L, USER_ID);
+
+        verify(movements).delete(movement);
+        verify(audit).record(
+                eq("MONEY_MOVEMENT"),
+                eq(42L),
+                eq("DELETED"),
+                eq(administrator),
+                any(),
+                isNull()
+        );
+    }
+
+    @Test
+    void rejectsDeletingAnotherUsersPersonalExpense() {
+        AppUser otherUser = mock(AppUser.class);
+        when(otherUser.getId()).thenReturn(OTHER_WORKER_ID);
+        CompanyMoneyMovement movement = new CompanyMoneyMovement(
+                CashDirection.OUTFLOW,
+                "Carburant",
+                null,
+                null,
+                new BigDecimal("68.000"),
+                WEEK_START,
+                "Plein de carburant",
+                otherUser
+        );
+        when(movements.findByIdForUpdateWithAdvance(42L)).thenReturn(Optional.of(movement));
+
+        ResponseStatusException error = assertThrows(
+                ResponseStatusException.class,
+                () -> service.deleteMoneyMovement(42L, USER_ID)
+        );
+
+        assertEquals(HttpStatus.FORBIDDEN, error.getStatusCode());
+        verify(movements, never()).delete(any(CompanyMoneyMovement.class));
+    }
+
+    @Test
+    void rejectsDeletingPersonalExpenseAfterReimbursement() {
+        AppUser administrator = user();
+        CompanyMoneyMovement movement = new CompanyMoneyMovement(
+                CashDirection.OUTFLOW,
+                "Carburant",
+                null,
+                null,
+                new BigDecimal("68.000"),
+                WEEK_START,
+                "Plein de carburant",
+                administrator
+        );
+        when(movements.findByIdForUpdateWithAdvance(42L)).thenReturn(Optional.of(movement));
+        when(reimbursements.sumAmountsByMemberId(USER_ID)).thenReturn(new BigDecimal("20.000"));
+
+        ResponseStatusException error = assertThrows(
+                ResponseStatusException.class,
+                () -> service.deleteMoneyMovement(42L, USER_ID)
+        );
+
+        assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
+        verify(movements, never()).delete(any(CompanyMoneyMovement.class));
+    }
+
+    @Test
     void rejectsInvalidCompanyMovementDateRange() {
         LocalDate from = LocalDate.of(2026, 12, 9);
         ResponseStatusException error = assertThrows(

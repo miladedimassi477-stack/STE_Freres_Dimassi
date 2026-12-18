@@ -39,6 +39,9 @@
   @if (feedback()) {
     <p class="tracking-message tracking-message-success" role="status">{{ feedback() }}</p>
   }
+  @if (deleteError()) {
+    <p class="tracking-message tracking-message-error" role="alert">{{ deleteError() }}</p>
+  }
   @if (reimbursementError()) {
     <p class="tracking-message tracking-message-error" role="alert">{{ reimbursementError() }}</p>
   }
@@ -275,12 +278,13 @@
             <th scope="col">Membre</th>
             <th scope="col">Dépense</th>
             <th scope="col">Montant</th>
+            <th scope="col">Action</th>
           </tr>
         </thead>
         <tbody>
           @if (loading()) {
             <tr>
-              <td colspan="4" class="tracking-table-state" role="status">Chargement…</td>
+              <td colspan="5" class="tracking-table-state" role="status">Chargement…</td>
             </tr>
           } @else if (filteredExpenses().length > 0 && !filterError()) {
             @for (expense of filteredExpenses(); track expense.id) {
@@ -292,11 +296,23 @@
                   <small>{{ expense.category }}</small>
                 </td>
                 <td><strong class="tracking-expense-amount">{{ formatAmount(expense.amount) }}</strong></td>
+                <td>
+                  @if (canDeleteExpense(expense)) {
+                    <button
+                      class="tracking-delete-button"
+                      type="button"
+                      [disabled]="deletingExpenseId() !== null"
+                      (click)="deleteExpense(expense)"
+                    >
+                      {{ deletingExpenseId() === expense.id ? 'Suppression…' : 'Supprimer' }}
+                    </button>
+                  }
+                </td>
               </tr>
             }
           } @else {
             <tr>
-              <td colspan="4" class="tracking-empty-filter">
+              <td colspan="5" class="tracking-empty-filter">
                 Aucune dépense ne correspond aux filtres.
               </td>
             </tr>

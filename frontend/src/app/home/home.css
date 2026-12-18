@@ -5665,6 +5665,28 @@
   color: #a84737;
 }
 
+.tracking-delete-button {
+  padding: 6px 9px;
+  border: 1px solid #d7bbb5;
+  border-radius: 7px;
+  color: #963e33;
+  background: #fff7f5;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.tracking-delete-button:hover:not(:disabled) {
+  border-color: #bd8277;
+  background: #fdebe7;
+}
+
+.tracking-delete-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 .tracking-pending-status {
   color: #987139;
   font-size: 10px;

@@ -194,6 +194,12 @@ export class HrmsApi {
     );
   }
 
+  deleteMoneyMovement(id: number): Promise<void> {
+    return firstValueFrom(
+      this.http.delete<void>(`${API_BASE_URL}/hrms/money-movements/${id}`),
+    );
+  }
+
   reimburseMyOutstandingExpenses(amount: number): Promise<MoneyReimbursementResult> {
     return firstValueFrom(
       this.http.patch<MoneyReimbursementResult>(

@@ -155,6 +155,25 @@ describe('TrackingSystem', () => {
     expect(api.getTrackableMoneyMovements).toHaveBeenCalledTimes(2);
     expect(element.querySelector('.tracking-member-card-zied')?.textContent).toContain('135,00');
   });
+
+  it('deletes only the current user’s unreimbursed expense', async () => {
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const element = fixture.nativeElement as HTMLElement;
+    const deleteButtons = element.querySelectorAll('.tracking-delete-button');
+
+    expect(deleteButtons).toHaveLength(1);
+    (deleteButtons[0] as HTMLButtonElement).click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    fixture.detectChanges();
+
+    expect(confirmSpy).toHaveBeenCalledOnce();
+    expect(api.deleteMoneyMovement).toHaveBeenCalledWith(1);
+    expect(api.getTrackableMoneyMovements).toHaveBeenCalledTimes(2);
+    expect(element.querySelectorAll('.tracking-expense-table-wrap tbody tr')).toHaveLength(2);
+    confirmSpy.mockRestore();
+  });
 });
 
 function createApi(getSignedInName: () => string) {
@@ -193,6 +212,10 @@ function createApi(getSignedInName: () => string) {
       };
       movements.push(movement);
       return movement;
+    }),
+    deleteMoneyMovement: vi.fn(async (id: number) => {
+      const index = movements.findIndex((movement) => movement.id === id);
+      if (index >= 0) movements.splice(index, 1);
     }),
     reimburseMyOutstandingExpenses: vi.fn(async (amount: number): Promise<MoneyReimbursementResult> => {
       const memberName = getSignedInName();

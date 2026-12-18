@@ -424,6 +424,42 @@ public class HrmsService {
     }
 
     @Transactional
+    public void deleteMoneyMovement(Long movementId, Long userId) {
+        CompanyMoneyMovement movement = findMovementForUpdate(movementId);
+        requireManualMovement(movement);
+        if (!isTrackableExpense(movement)) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Only personal expenses can be deleted here."
+            );
+        }
+        if (!movement.getCreatedBy().getId().equals(userId)) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "You can only delete your own expenses."
+            );
+        }
+        if (movement.getReimbursedOn() != null
+                || reimbursements.sumAmountsByMemberId(userId).compareTo(ZERO) > 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "An expense cannot be deleted after a reimbursement has been recorded."
+            );
+        }
+
+        AppUser actor = findUser(userId);
+        audit.record(
+                "MONEY_MOVEMENT",
+                movementId,
+                "DELETED",
+                actor,
+                movementSnapshot(movement),
+                null
+        );
+        movements.delete(movement);
+    }
+
+    @Transactional
     public MoneyMovementReimbursementResponse reimburseMyOutstandingExpenses(
             Long userId,
             BigDecimal requestedAmount

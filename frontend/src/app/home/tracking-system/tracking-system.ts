@@ -47,6 +47,8 @@ export class TrackingSystem implements OnInit {
   protected readonly submitting = signal(false);
   protected readonly formError = signal('');
   protected readonly feedback = signal('');
+  protected readonly deleteError = signal('');
+  protected readonly deletingExpenseId = signal<number | null>(null);
   protected readonly reimbursementError = signal('');
   protected readonly reimbursingMember = signal<string | null>(null);
   protected readonly reimbursementAmount = signal<string | null>(null);
@@ -197,6 +199,30 @@ export class TrackingSystem implements OnInit {
     }
   }
 
+  protected canDeleteExpense(expense: MoneyMovement): boolean {
+    return this.isCurrentUser(expense.createdBy) && expense.reimbursedOn === null;
+  }
+
+  protected async deleteExpense(expense: MoneyMovement): Promise<void> {
+    if (!this.canDeleteExpense(expense) || this.deletingExpenseId() !== null) return;
+    if (!window.confirm(`Supprimer la dépense « ${expense.description || expense.category} » ?`)) {
+      return;
+    }
+
+    this.deletingExpenseId.set(expense.id);
+    this.deleteError.set('');
+    this.feedback.set('');
+    try {
+      await this.api.deleteMoneyMovement(expense.id);
+      this.feedback.set('Dépense supprimée.');
+      await this.loadSpendingData();
+    } catch (error: unknown) {
+      this.deleteError.set(this.getDeleteErrorMessage(error));
+    } finally {
+      this.deletingExpenseId.set(null);
+    }
+  }
+
   protected isCurrentUser(name: string): boolean {
     return this.sameAccount(this.auth.user()?.displayName ?? '', name);
   }
@@ -342,6 +368,22 @@ export class TrackingSystem implements OnInit {
       return `La dépense n’a pas pu être enregistrée (HTTP ${error.status}).`;
     }
     return 'Une erreur inattendue a empêché l’enregistrement de cette dépense.';
+  }
+
+  private getDeleteErrorMessage(error: unknown): string {
+    if (error instanceof HttpErrorResponse) {
+      if (error.status === 0) {
+        return 'Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.';
+      }
+      if (error.status === 401 || error.status === 403) {
+        return 'Vous ne pouvez supprimer que les dépenses de votre compte.';
+      }
+      if (error.status === 409) {
+        return 'Cette dépense ne peut plus être supprimée après un remboursement.';
+      }
+      return `La dépense n’a pas pu être supprimée (HTTP ${error.status}).`;
+    }
+    return 'Une erreur inattendue a empêché la suppression de cette dépense.';
   }
 
   private getReimbursementErrorMessage(error: unknown): string {
