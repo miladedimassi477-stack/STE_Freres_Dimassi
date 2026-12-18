@@ -32,7 +32,7 @@ describe('Home', () => {
     );
     const services = element.querySelectorAll('.service-link');
     expect(services).toHaveLength(5);
-    expect(element.querySelector('.service-list')?.textContent).toContain('HRMS Management');
+    expect(element.querySelector('.service-list')?.textContent).toContain('Personnel');
     expect(element.querySelector('.service-list')?.textContent).toContain('ISUZU');
     expect(element.querySelector('.service-list')?.textContent).toContain('Plateau Spécial');
     expect(element.querySelector('.service-list')?.textContent).toContain('Suivi des dépenses');
