@@ -8,7 +8,6 @@ import {
   HrmsApi,
   MoneyMovement,
   MoneyMovementRequest,
-  MoneyReimbursementEvent,
   Payment,
   Worker,
 } from './hrms/hrms-api.service';
@@ -94,7 +93,6 @@ describe('HomeDashboard', () => {
       `${month.slice(0, 4)}-12-31`,
     );
     expect(api.getTrackableMoneyMovements).toHaveBeenCalledOnce();
-    expect(api.getMoneyReimbursements).toHaveBeenCalledWith();
     expect(isuzuApi.getDashboard).toHaveBeenCalledWith(month + '-01', monthEnd(month));
     expect(plateauApi.getDashboard).toHaveBeenCalledOnce();
     expect(financeText).toContain('Finances de l’entreprise');
@@ -129,20 +127,12 @@ describe('HomeDashboard', () => {
     expect(isuzuText).not.toContain('Ajouter un chèque');
     expect(isuzuText).not.toContain('Interventions');
     expect(trackingText).toContain('Suivi des dépenses');
-    expect(trackingText).toContain('Dépenses par membre');
-    expect(trackingText).toContain('Remboursements reçus');
-    expect(trackingText).toContain('Dépensé cette période');
+    expect(trackingText).toContain('Dépenses de Sami et Zied');
+    expect(trackingText).toContain('Dépensé au total');
     expect(trackingText).toContain('Carburant');
-    expect(trackingText).toContain('Plein véhicule');
     expect(trackingText).toContain('Sami');
     expect(trackingText).toContain(formatAmount(50));
     expect(trackingText).not.toContain('par Zied');
-    expect(element.querySelector('.home-tracking-reimbursed strong')?.textContent).toContain(
-      formatAmount(125),
-    );
-    expect(element.querySelector('.home-tracking-total strong')?.textContent).toContain(
-      formatAmount(50),
-    );
     const memberCharts = [
       ...element.querySelectorAll('.home-tracking-member-breakdown-row'),
     ];
@@ -150,43 +140,13 @@ describe('HomeDashboard', () => {
       formatAmount(50),
     );
     expect(
-      memberCharts
-        .find((row) => row.textContent?.includes('Sami'))
-        ?.querySelector('.home-tracking-member-balance strong')?.textContent,
-    ).toContain(formatAmount(30));
+      memberCharts.find((row) => row.textContent?.includes('Sami'))?.textContent,
+    ).toContain(formatAmount(50));
     expect(
-      memberCharts
-        .find((row) => row.textContent?.includes('Zied'))
-        ?.querySelector('.home-tracking-member-balance strong')?.textContent,
+      memberCharts.find((row) => row.textContent?.includes('Zied'))?.textContent,
     ).toContain(formatAmount(0));
-    expect(trackingText).toContain('Reste à recevoir');
-    expect(memberCharts.find((row) => row.textContent?.includes('Zied'))?.textContent).toContain(
-      formatAmount(75),
-    );
-    expect(trackingText).toContain('Détail de chaque personne, par semaine');
-    const reimbursementWeek = [
-      ...element.querySelectorAll('.home-tracking-week'),
-    ].find((week) =>
-      [...week.querySelectorAll('.home-tracking-week-person-name')].some(
-        (name) => name.textContent?.trim() === 'Zied',
-      ),
-    );
-    const weeklyZied = [...(reimbursementWeek?.querySelectorAll('.home-tracking-week-person') ?? [])]
-      .find((row) => row.querySelector('.home-tracking-week-person-name')?.textContent?.trim() === 'Zied');
-    const weeklySami = [...(reimbursementWeek?.querySelectorAll('.home-tracking-week-person') ?? [])]
-      .find((row) => row.querySelector('.home-tracking-week-person-name')?.textContent?.trim() === 'Sami');
-    expect(weeklyZied?.querySelector('.home-tracking-week-person-spend strong')?.textContent).toContain(
-      formatAmount(0),
-    );
-    expect(weeklyZied?.querySelector('.home-tracking-week-person-reimbursement strong')?.textContent).toContain(
-      formatAmount(75),
-    );
-    expect(weeklySami?.querySelector('.home-tracking-week-person-reimbursement strong')?.textContent).toContain(
-      formatAmount(50),
-    );
     expect(trackingText).not.toContain('Worker advance');
     expect(trackingText).not.toContain('Ancien plein');
-    expect(element.querySelectorAll('.home-tracking-recent-item')).toHaveLength(1);
     const weeklyWages = [...element.querySelectorAll('.hrms-week-payroll')];
     expect(weeklyWages).toHaveLength(weekStarts.length);
     expect(weeklyWages.some((row) => row.textContent?.includes('Salaires payés aux travailleurs'))).toBe(
@@ -342,35 +302,6 @@ describe('HomeDashboard', () => {
     );
   });
 
-  it('filters tracking analytics to the selected week', () => {
-    const element = fixture.nativeElement as HTMLElement;
-    const toggle = [...element.querySelectorAll('.home-tracking-view-toggle button')].find(
-      (button) => button.textContent?.includes('Par semaine'),
-    ) as HTMLButtonElement;
-    toggle.click();
-    fixture.detectChanges();
-
-    const tracking = element.querySelector('#tracking-analytics') as HTMLElement;
-    const selector = tracking.querySelector('.home-tracking-week-picker select') as HTMLSelectElement;
-    expect(selector).not.toBeNull();
-    const month = monthKey(new Date());
-    const dates = workingDaysInMonth(month);
-    selector.value = getWeekStart(dates[dates.length - 1]);
-    selector.dispatchEvent(new Event('change'));
-    fixture.detectChanges();
-    expect(tracking.textContent).toContain('Plein véhicule');
-    expect(tracking.textContent).toContain('50,00');
-
-    selector.value = getWeekStart(dates[0]);
-    selector.dispatchEvent(new Event('change'));
-    fixture.detectChanges();
-
-    expect(tracking.textContent).toContain('0,00');
-    expect(tracking.textContent).not.toContain('Plein véhicule');
-    expect(tracking.textContent).toContain('125,00');
-    expect(tracking.textContent).toContain('Semaine du');
-  });
-
   it('reloads HRMS analytics when a different month is selected', async () => {
     const element = fixture.nativeElement as HTMLElement;
     const input = element.querySelector('input[type="month"]') as HTMLInputElement;
@@ -447,11 +378,6 @@ function createApi() {
     makeMovement(6, 'INFLOW', 'Ventes', 800, monthDateAfter(month), 'Vente future'),
     makeMovement(8, 'OUTFLOW', 'Carburant', 30, previousMonthDate, 'Achat en attente', 'Sami'),
   ];
-  const reimbursements: MoneyReimbursementEvent[] = [
-    { id: 1, memberName: 'Sami', amount: 50, reimbursedOn: dates[0], reimbursedBy: 'Sami' },
-    { id: 2, memberName: 'Zied', amount: 75, reimbursedOn: dates[0], reimbursedBy: 'Zied' },
-  ];
-
   return {
     getWorkers: vi.fn(async (weekStart: string) => {
       const attendance = Object.fromEntries(
@@ -470,7 +396,6 @@ function createApi() {
           movement.category !== 'WORKER_PAYROLL',
       ),
     ),
-    getMoneyReimbursements: vi.fn(async () => reimbursements),
     getAuditHistory: vi.fn(async () => []),
     createMoneyMovement: vi.fn(async (request: MoneyMovementRequest) => {
       const created = makeMovement(

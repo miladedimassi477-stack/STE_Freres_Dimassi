@@ -15,7 +15,6 @@ import {
   HrmsApi,
   MoneyMovement,
   MoneyMovementRequest,
-  MoneyReimbursementEvent,
   Payment,
   Worker,
 } from './hrms/hrms-api.service';
@@ -71,36 +70,22 @@ interface CompanyTransaction {
   amount: number;
 }
 
-interface TrackingBreakdown {
+interface TrackingCategory {
   name: string;
   amount: number;
-  reimbursed: number;
-  outstanding: number;
   count: number;
   width: number;
-  reimbursedWidth: number;
 }
 
-interface TrackingSummary {
-  weekStart?: string;
-  totalSpend: number;
-  reimbursedSpend: number;
-  purchaseCount: number;
-  contributorCount: number;
-  averageSpend: number;
-  members: TrackingBreakdown[];
-  categories: TrackingBreakdown[];
-  recentExpenses: MoneyMovement[];
+interface TrackingMember {
+  name: string;
+  amount: number;
+  count: number;
+  categories: TrackingCategory[];
 }
 
-interface TrackingWeekStats extends TrackingSummary {
-  weekStart: string;
-  width: number;
-  reimbursedWidth: number;
-}
-
-interface TrackingMonthStats extends TrackingSummary {
-  weeks: TrackingWeekStats[];
+interface TrackingMonthStats {
+  members: TrackingMember[];
 }
 
 interface HrmsMonthStats {
@@ -195,8 +180,6 @@ export class HomeDashboard implements OnInit {
   );
   protected readonly monthLabel = computed(() => this.formatMonth(this.selectedMonth()));
   protected readonly selectedFinanceWeek = signal('ALL');
-  protected readonly trackingView = signal<'MONTH' | 'WEEK'>('MONTH');
-  protected readonly selectedTrackingWeek = signal('');
   protected readonly hrmsLoading = signal(true);
   protected readonly hrmsError = signal('');
   protected readonly hrmsStats = signal<HrmsMonthStats | null>(null);
@@ -221,21 +204,8 @@ export class HomeDashboard implements OnInit {
       .sort((first, second) => second.createdOn.localeCompare(first.createdOn))
       .slice(0, 5),
   );
-  protected readonly trackingPeriodStats = computed<TrackingSummary | null>(() => {
-    const tracking = this.hrmsStats()?.tracking;
-    if (!tracking) return null;
-    if (this.trackingView() === 'MONTH') return tracking;
-
-    return (
-      tracking.weeks.find((week) => week.weekStart === this.selectedTrackingWeek()) ??
-      tracking.weeks.find((week) => week.purchaseCount > 0 || week.reimbursedSpend > 0) ??
-      tracking.weeks[0] ??
-      null
-    );
-  });
-  protected readonly trackingWeekStart = computed(() => {
-    const tracking = this.trackingPeriodStats();
-    return tracking?.weekStart ?? '';
+  protected readonly trackingPeriodStats = computed<TrackingMonthStats | null>(() => {
+    return this.hrmsStats()?.tracking ?? null;
   });
   protected readonly movementSubmitting = signal(false);
   protected readonly movementError = signal('');
@@ -304,14 +274,12 @@ export class HomeDashboard implements OnInit {
         workerWeeks,
         movements,
         trackableMovements,
-        reimbursements,
       ] = await Promise.all([
         this.hrmsApi.getAdvances(),
         this.hrmsApi.getPayments(),
         Promise.all(weekStarts.map((weekStart) => this.hrmsApi.getWorkers(weekStart))),
         this.hrmsApi.getMoneyMovements(start, end),
         this.hrmsApi.getTrackableMoneyMovements(),
-        this.hrmsApi.getMoneyReimbursements(),
       ]);
       if (sequence !== this.loadSequence) return;
       this.hrmsStats.set(
@@ -322,7 +290,6 @@ export class HomeDashboard implements OnInit {
           payments,
           movements,
           trackableMovements,
-          reimbursements,
         ),
       );
     } catch (error: unknown) {
@@ -367,7 +334,6 @@ export class HomeDashboard implements OnInit {
 
     this.selectedMonth.set(month);
     this.selectedFinanceWeek.set('ALL');
-    this.selectedTrackingWeek.set('');
     void this.loadMonth();
   }
 
@@ -385,10 +351,6 @@ export class HomeDashboard implements OnInit {
 
   protected changeFinanceWeek(event: Event): void {
     this.selectedFinanceWeek.set((event.target as HTMLSelectElement).value);
-  }
-
-  protected changeTrackingWeek(event: Event): void {
-    this.selectedTrackingWeek.set((event.target as HTMLSelectElement).value);
   }
 
   protected async openAuditHistory(transaction: CompanyTransaction): Promise<void> {
@@ -429,10 +391,6 @@ export class HomeDashboard implements OnInit {
 
   protected printFinanceReport(): void {
     printReport('#company-finance-report');
-  }
-
-  protected setTrackingView(view: 'MONTH' | 'WEEK'): void {
-    this.trackingView.set(view);
   }
 
   protected openMovementForm(direction: CashDirection): void {
@@ -664,7 +622,6 @@ export class HomeDashboard implements OnInit {
     payments: Payment[],
     movements: MoneyMovement[],
     trackableMovements: MoneyMovement[],
-    reimbursements: MoneyReimbursementEvent[],
   ): HrmsMonthStats {
     const { start, end } = this.getMonthBounds(month);
     const monthlyAdvanceRecords = advances.filter(
@@ -880,14 +837,7 @@ export class HomeDashboard implements OnInit {
       (left, right) =>
         right.occurredOn.localeCompare(left.occurredOn) || right.id.localeCompare(left.id),
     );
-    const tracking = this.buildTrackingStats(
-      manualMovements,
-      trackableMovements,
-      reimbursements,
-      weekBuilders,
-      start,
-      end,
-    );
+    const tracking = this.buildTrackingStats(trackableMovements, start, end);
 
     return {
       activeWorkerCount: workers.filter((worker) => worker.active).length,
@@ -918,172 +868,46 @@ export class HomeDashboard implements OnInit {
   }
 
   private buildTrackingStats(
-    manualMovements: MoneyMovement[],
     trackableMovements: MoneyMovement[],
-    reimbursementEvents: MoneyReimbursementEvent[],
-    weekBuilders: Map<string, WeekMonthBuilder>,
     periodStart: string,
     periodEnd: string,
   ): TrackingMonthStats {
-    const expenses = manualMovements.filter(
+    const expenses = trackableMovements.filter(
       (movement) =>
         movement.direction === 'OUTFLOW' &&
         movement.occurredOn >= periodStart &&
         movement.occurredOn <= periodEnd,
     );
-    const reimbursements = reimbursementEvents.filter(
-      (event) => event.reimbursedOn >= periodStart && event.reimbursedOn <= periodEnd,
-    );
-    const lifetimeByMember = new Map<string, { spent: number; reimbursed: number }>();
-    for (const movement of trackableMovements) {
-      if (movement.direction !== 'OUTFLOW') continue;
-      const member = movement.createdBy.trim() || 'Utilisateur inconnu';
-      const total = lifetimeByMember.get(member) ?? { spent: 0, reimbursed: 0 };
-      total.spent += movement.amount;
-      lifetimeByMember.set(member, total);
-    }
-    for (const event of reimbursementEvents) {
-      const member = event.memberName.trim() || 'Utilisateur inconnu';
-      const total = lifetimeByMember.get(member) ?? { spent: 0, reimbursed: 0 };
-      total.reimbursed += event.amount;
-      lifetimeByMember.set(member, total);
-    }
-
-    const summarizeExpenses = (
-      periodExpenses: MoneyMovement[],
-      periodReimbursements: MoneyReimbursementEvent[],
-    ): TrackingSummary => {
-      const byMember = new Map<
-        string,
-        { amount: number; reimbursed: number; count: number }
-      >();
-      const byCategory = new Map<
-        string,
-        { amount: number; reimbursed: number; count: number }
-      >();
-      for (const movement of periodExpenses) {
-        const member = movement.createdBy.trim() || 'Utilisateur inconnu';
-        const category = movement.category;
-        const memberTotal = byMember.get(member) ?? {
-          amount: 0,
-          reimbursed: 0,
-          count: 0,
-        };
-        const categoryTotal = byCategory.get(category) ?? {
-          amount: 0,
-          reimbursed: 0,
-          count: 0,
-        };
-        memberTotal.amount += movement.amount;
-        categoryTotal.amount += movement.amount;
-        memberTotal.count += 1;
-        categoryTotal.count += 1;
-        byMember.set(member, memberTotal);
-        byCategory.set(category, categoryTotal);
-      }
-
-      for (const movement of periodReimbursements) {
-        const member = movement.memberName.trim() || 'Utilisateur inconnu';
-        const total = byMember.get(member) ?? {
-          amount: 0,
-          reimbursed: 0,
-          count: 0,
-        };
-        total.reimbursed += movement.amount;
-        byMember.set(member, total);
-      }
-      for (const member of lifetimeByMember.keys()) {
-        if (!byMember.has(member)) {
-          byMember.set(member, { amount: 0, reimbursed: 0, count: 0 });
-        }
-      }
-
-      const largestSpend = Math.max(0, ...[...byMember.values()].map((total) => total.amount));
-      const largestReimbursement = Math.max(
-        0,
-        ...[...byMember.values()].map((total) => total.reimbursed),
+    const members = ['Sami', 'Zied'].map((name) => {
+      const memberExpenses = expenses.filter((movement) =>
+        movement.createdBy.trim().toLocaleLowerCase() === name.toLocaleLowerCase(),
       );
-      const toBreakdown = (
-        totals: Map<string, { amount: number; reimbursed: number; count: number }>,
-        largestAmount: number,
-        largestRefund = 0,
-        includeOutstanding = false,
-      ): TrackingBreakdown[] =>
-        [...totals.entries()]
-          .map(([name, total]) => ({
-            name,
-            ...total,
-            outstanding: includeOutstanding
-                ? Math.round(
-                    Math.max(
-                      0,
-                      (lifetimeByMember.get(name)?.spent ?? 0) -
-                        (lifetimeByMember.get(name)?.reimbursed ?? 0),
-                    ) * 1000,
-                  ) / 1000
-                : 0,
-            width: largestAmount ? (total.amount / largestAmount) * 100 : 0,
-            reimbursedWidth: largestRefund ? (total.reimbursed / largestRefund) * 100 : 0,
+      const byCategory = new Map<string, { amount: number; count: number }>();
+      for (const movement of memberExpenses) {
+        const category = movement.category.trim() || 'Autres achats';
+        const total = byCategory.get(category) ?? { amount: 0, count: 0 };
+        total.amount += movement.amount;
+        total.count += 1;
+        byCategory.set(category, total);
+      }
+      const largestCategory = Math.max(
+        0,
+        ...[...byCategory.values()].map((category) => category.amount),
+      );
+      return {
+        name,
+        amount: memberExpenses.reduce((total, movement) => total + movement.amount, 0),
+        count: memberExpenses.length,
+        categories: [...byCategory.entries()]
+          .map(([categoryName, category]) => ({
+            name: categoryName,
+            ...category,
+            width: largestCategory ? (category.amount / largestCategory) * 100 : 0,
           }))
-          .sort((left, right) => right.amount - left.amount);
-
-      const largestCategorySpend = Math.max(
-        0,
-        ...[...byCategory.values()].map((total) => total.amount),
-      );
-      const totalSpend = periodExpenses.reduce((total, movement) => total + movement.amount, 0);
-      const reimbursedSpend = periodReimbursements.reduce(
-        (total, event) => total + event.amount,
-        0,
-      );
-
-      return {
-        totalSpend,
-        reimbursedSpend,
-        purchaseCount: periodExpenses.length,
-        contributorCount: new Set(
-          periodExpenses.map(
-            (movement) => movement.createdBy.trim() || 'Utilisateur inconnu',
-          ),
-        ).size,
-        averageSpend: periodExpenses.length ? totalSpend / periodExpenses.length : 0,
-        members: toBreakdown(byMember, largestSpend, largestReimbursement, true),
-        categories: toBreakdown(byCategory, largestCategorySpend),
-        recentExpenses: [...periodExpenses]
-          .sort((left, right) => right.occurredOn.localeCompare(left.occurredOn) || right.id - left.id)
-          .slice(0, 5),
-      };
-    };
-
-    const weeks = [...weekBuilders.values()].map((week) => {
-      const periodExpenses = expenses.filter(
-        (movement) => this.getWeekStart(movement.occurredOn) === week.weekStart,
-      );
-      const periodReimbursements = reimbursements.filter(
-        (event) => this.getWeekStart(event.reimbursedOn) === week.weekStart,
-      );
-      return {
-        weekStart: week.weekStart,
-        ...summarizeExpenses(periodExpenses, periodReimbursements),
-        width: 0,
-        reimbursedWidth: 0,
+          .sort((left, right) => right.amount - left.amount),
       };
     });
-    const largestWeekSpend = Math.max(0, ...weeks.map((week) => week.totalSpend));
-    const largestWeekReimbursed = Math.max(0, ...weeks.map((week) => week.reimbursedSpend));
-
-    return {
-      ...summarizeExpenses(expenses, reimbursements),
-      weeks: weeks.map((week) => ({
-        ...week,
-        width: largestWeekSpend
-          ? (week.totalSpend / largestWeekSpend) * 100
-          : 0,
-        reimbursedWidth: largestWeekReimbursed
-          ? (week.reimbursedSpend / largestWeekReimbursed) * 100
-          : 0,
-      })),
-    };
+    return { members };
   }
 
   private getWeekStarts(month: string): string[] {

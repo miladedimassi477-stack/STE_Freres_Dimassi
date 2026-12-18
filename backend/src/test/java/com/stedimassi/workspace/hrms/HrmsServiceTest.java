@@ -516,31 +516,6 @@ class HrmsServiceTest {
     }
 
     @Test
-    void rejectsDeletingPersonalExpenseAfterReimbursement() {
-        AppUser administrator = user();
-        CompanyMoneyMovement movement = new CompanyMoneyMovement(
-                CashDirection.OUTFLOW,
-                "Carburant",
-                null,
-                null,
-                new BigDecimal("68.000"),
-                WEEK_START,
-                "Plein de carburant",
-                administrator
-        );
-        when(movements.findByIdForUpdateWithAdvance(42L)).thenReturn(Optional.of(movement));
-        when(reimbursements.sumAmountsByMemberId(USER_ID)).thenReturn(new BigDecimal("20.000"));
-
-        ResponseStatusException error = assertThrows(
-                ResponseStatusException.class,
-                () -> service.deleteMoneyMovement(42L, USER_ID)
-        );
-
-        assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
-        verify(movements, never()).delete(any(CompanyMoneyMovement.class));
-    }
-
-    @Test
     void rejectsInvalidCompanyMovementDateRange() {
         LocalDate from = LocalDate.of(2026, 12, 9);
         ResponseStatusException error = assertThrows(

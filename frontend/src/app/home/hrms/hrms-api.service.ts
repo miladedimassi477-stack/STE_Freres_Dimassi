@@ -93,20 +93,6 @@ export interface MoneyMovementRequest {
   description: string | null;
 }
 
-export interface MoneyReimbursementEvent {
-  id: number;
-  memberName: string;
-  amount: number;
-  reimbursedOn: string;
-  reimbursedBy: string;
-}
-
-export interface MoneyReimbursementResult extends MoneyReimbursementEvent {
-  memberName: string;
-  amount: number;
-  remainingAmount: number;
-}
-
 export interface Payroll {
   workerId: number;
   workerName: string;
@@ -163,18 +149,6 @@ export class HrmsApi {
     );
   }
 
-  getMoneyReimbursements(from?: string, to?: string): Promise<MoneyReimbursementEvent[]> {
-    let params = new HttpParams();
-    if (from) params = params.set('from', from);
-    if (to) params = params.set('to', to);
-    return firstValueFrom(
-      this.http.get<MoneyReimbursementEvent[]>(
-        `${API_BASE_URL}/hrms/money-movements/reimbursements`,
-        { params },
-      ),
-    );
-  }
-
   getAuditHistory(entityType: AuditRecord['entityType'], entityId: number): Promise<AuditRecord[]> {
     const params = new HttpParams().set('entityType', entityType).set('entityId', entityId);
     return firstValueFrom(
@@ -197,15 +171,6 @@ export class HrmsApi {
   deleteMoneyMovement(id: number): Promise<void> {
     return firstValueFrom(
       this.http.delete<void>(`${API_BASE_URL}/hrms/money-movements/${id}`),
-    );
-  }
-
-  reimburseMyOutstandingExpenses(amount: number): Promise<MoneyReimbursementResult> {
-    return firstValueFrom(
-      this.http.patch<MoneyReimbursementResult>(
-        `${API_BASE_URL}/hrms/money-movements/reimburse-self`,
-        { amount },
-      ),
     );
   }
 

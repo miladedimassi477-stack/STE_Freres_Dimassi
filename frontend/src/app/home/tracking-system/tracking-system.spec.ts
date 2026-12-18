@@ -6,8 +6,6 @@ import {
   HrmsApi,
   MoneyMovement,
   MoneyMovementRequest,
-  MoneyReimbursementEvent,
-  MoneyReimbursementResult,
 } from '../hrms/hrms-api.service';
 import { TrackingSystem } from './tracking-system';
 
@@ -34,54 +32,25 @@ describe('TrackingSystem', () => {
     fixture.detectChanges();
   });
 
-  it('records a partial reimbursement and keeps the remaining balance due', async () => {
+  it('shows each member’s total spending and who owes the difference', () => {
     const element = fixture.nativeElement as HTMLElement;
     const samiCard = element.querySelector('.tracking-member-card-sami') as HTMLElement;
     const ziedCard = element.querySelector('.tracking-member-card-zied') as HTMLElement;
 
     expect(api.getTrackableMoneyMovements).toHaveBeenCalledOnce();
-    expect(api.getMoneyReimbursements).toHaveBeenCalledOnce();
     expect(element.querySelectorAll('.tracking-member-card')).toHaveLength(2);
-    expect(samiCard.querySelector('.tracking-member-due strong')?.textContent).toContain('50,00');
-    expect(samiCard.querySelector('.tracking-member-totals dd')?.textContent).toContain('20,00');
-    expect(samiCard.textContent).toContain('12 oct. 2026');
+    expect(samiCard.querySelector('.tracking-member-due strong')?.textContent).toContain('70,00');
     expect(ziedCard.querySelector('.tracking-member-due strong')?.textContent).toContain('110,00');
-    expect(element.querySelector('.tracking-total-due')?.textContent).toContain('160,00');
-    expect(element.querySelectorAll('.tracking-reimburse-button')).toHaveLength(1);
-    expect(ziedCard.textContent).toContain('Seul Zied peut confirmer');
+    expect(element.querySelector('.tracking-total-due')?.textContent).toContain('40,00');
+    expect(element.querySelector('.tracking-total-due')?.textContent).toContain('Zied');
+    expect(element.querySelector('.tracking-total-due')?.textContent).toContain('Sami');
+    expect(element.querySelectorAll('.tracking-reimburse-button')).toHaveLength(0);
     expect(element.querySelector('.tracking-purchase-row')).toBeNull();
     expect(element.querySelector('.tracking-detail-panel')).toBeNull();
     expect(element.querySelector('.tracking-expense-table-wrap')?.textContent).toContain(
       'Plein de carburant',
     );
 
-    const reimbursementInput = samiCard.querySelector(
-      '.tracking-reimbursement-amount input',
-    ) as HTMLInputElement;
-    reimbursementInput.value = '51';
-    reimbursementInput.dispatchEvent(new Event('input'));
-    fixture.detectChanges();
-    expect(samiCard.querySelector('.tracking-reimburse-button')).toHaveProperty(
-      'disabled',
-      true,
-    );
-
-    reimbursementInput.value = '15';
-    reimbursementInput.dispatchEvent(new Event('input'));
-    fixture.detectChanges();
-    (samiCard.querySelector('.tracking-reimburse-button') as HTMLButtonElement).click();
-    fixture.detectChanges();
-    await fixture.whenStable();
-    fixture.detectChanges();
-
-    expect(api.reimburseMyOutstandingExpenses).toHaveBeenCalledWith(15);
-    expect(samiCard.querySelector('.tracking-member-due strong')?.textContent).toContain('35,00');
-    expect(samiCard.querySelector('.tracking-member-totals dd')?.textContent).toContain('35,00');
-    expect(element.querySelector('.tracking-total-due')?.textContent).toContain('145,00');
-    expect(element.querySelector('.tracking-message-success')?.textContent).toContain(
-      'Reste à rembourser : 35,00',
-    );
-    expect(ziedCard.textContent).toContain('110,00');
   });
 
   it('filters the expense list by member and purchase date', () => {
@@ -112,17 +81,12 @@ describe('TrackingSystem', () => {
     expect(rows).toHaveLength(3);
   });
 
-  it('lets Zied confirm Zied’s own balance and preserves expense entry', async () => {
+  it('lets Zied add an expense and updates the total', async () => {
     signedInUser.set({ id: 2, displayName: 'Zied', email: 'zied@example.test' });
     fixture.detectChanges();
 
     const element = fixture.nativeElement as HTMLElement;
     const ziedCard = element.querySelector('.tracking-member-card-zied') as HTMLElement;
-    expect(ziedCard.querySelector('.tracking-reimburse-button')).not.toBeNull();
-    expect(
-      element.querySelector('.tracking-member-card-sami')?.querySelector('.tracking-reimburse-button'),
-    ).toBeNull();
-
     (element.querySelector('.tracking-add-button') as HTMLButtonElement).click();
     fixture.detectChanges();
     const category = element.querySelector('.tracking-buy-fields input[type="text"]') as HTMLInputElement;
@@ -156,12 +120,12 @@ describe('TrackingSystem', () => {
     expect(element.querySelector('.tracking-member-card-zied')?.textContent).toContain('135,00');
   });
 
-  it('deletes only the current user’s unreimbursed expense', async () => {
+  it('deletes only the current user’s expense', async () => {
     const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
     const element = fixture.nativeElement as HTMLElement;
     const deleteButtons = element.querySelectorAll('.tracking-delete-button');
 
-    expect(deleteButtons).toHaveLength(1);
+    expect(deleteButtons).toHaveLength(2);
     (deleteButtons[0] as HTMLButtonElement).click();
     fixture.detectChanges();
     await fixture.whenStable();
@@ -169,7 +133,7 @@ describe('TrackingSystem', () => {
     fixture.detectChanges();
 
     expect(confirmSpy).toHaveBeenCalledOnce();
-    expect(api.deleteMoneyMovement).toHaveBeenCalledWith(1);
+    expect(api.deleteMoneyMovement).toHaveBeenCalledWith(2);
     expect(api.getTrackableMoneyMovements).toHaveBeenCalledTimes(2);
     expect(element.querySelectorAll('.tracking-expense-table-wrap tbody tr')).toHaveLength(2);
     confirmSpy.mockRestore();
@@ -182,19 +146,8 @@ function createApi(getSignedInName: () => string) {
     makeMovement(2, 'Sami', 20, '2026-10-12'),
     makeMovement(3, 'Zied', 110, null, 'Achat confidentiel'),
   ];
-  const reimbursements: MoneyReimbursementEvent[] = [
-    {
-      id: 1,
-      memberName: 'Sami',
-      amount: 20,
-      reimbursedOn: '2026-10-12',
-      reimbursedBy: 'Sami',
-    },
-  ];
-
   return {
     getTrackableMoneyMovements: vi.fn(async () => [...movements]),
-    getMoneyReimbursements: vi.fn(async () => [...reimbursements]),
     createMoneyMovement: vi.fn(async (request: MoneyMovementRequest) => {
       const movement: MoneyMovement = {
         id: movements.length + 1,
@@ -216,26 +169,6 @@ function createApi(getSignedInName: () => string) {
     deleteMoneyMovement: vi.fn(async (id: number) => {
       const index = movements.findIndex((movement) => movement.id === id);
       if (index >= 0) movements.splice(index, 1);
-    }),
-    reimburseMyOutstandingExpenses: vi.fn(async (amount: number): Promise<MoneyReimbursementResult> => {
-      const memberName = getSignedInName();
-      const reimbursedOn = todayIso();
-      const spent = movements
-        .filter((movement) => movement.createdBy.toLowerCase() === memberName.toLowerCase())
-        .reduce((total, movement) => total + movement.amount, 0);
-      const alreadyReimbursed = reimbursements
-        .filter((event) => event.memberName.toLowerCase() === memberName.toLowerCase())
-        .reduce((total, event) => total + event.amount, 0);
-      const event: MoneyReimbursementResult = {
-        id: reimbursements.length + 1,
-        memberName,
-        amount,
-        reimbursedOn,
-        reimbursedBy: memberName,
-        remainingAmount: spent - alreadyReimbursed - amount,
-      };
-      reimbursements.push(event);
-      return event;
     }),
   };
 }

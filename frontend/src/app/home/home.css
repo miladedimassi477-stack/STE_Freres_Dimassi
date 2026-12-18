@@ -6575,6 +6575,38 @@
   font-weight: 800;
 }
 
+.home-tracking-member-categories {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid #e9ede7;
+}
+
+.home-tracking-member-categories > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.home-tracking-member-categories > div > span {
+  display: grid;
+  gap: 2px;
+}
+
+.home-tracking-member-categories strong {
+  color: #434d46;
+  font-size: 12px;
+}
+
+.home-tracking-member-categories small,
+.home-tracking-member-categories p {
+  margin: 0;
+  color: #79827b;
+  font-size: 10px;
+}
+
 .home-tracking-member-paid-row .home-tracking-bar i,
 .home-tracking-week-paid .home-tracking-bar i {
   background: linear-gradient(90deg, #56856a, #8cb59a);

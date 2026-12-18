@@ -5,8 +5,6 @@ import {
   HrmsApi,
   MoneyMovement,
   MoneyMovementRequest,
-  MoneyReimbursementEvent,
-  MoneyReimbursementResult,
 } from '../hrms/hrms-api.service';
 
 interface BuyDraft {
@@ -19,9 +17,12 @@ interface BuyDraft {
 interface MemberSpending {
   name: string;
   spent: number;
-  reimbursed: number;
-  outstanding: number;
-  reimbursementHistory: MoneyReimbursementEvent[];
+}
+
+interface SpendingSettlement {
+  debtor: string;
+  creditor: string;
+  amount: number;
 }
 
 type ExpenseFilter = 'member' | 'category' | 'from' | 'to';
@@ -49,11 +50,7 @@ export class TrackingSystem implements OnInit {
   protected readonly feedback = signal('');
   protected readonly deleteError = signal('');
   protected readonly deletingExpenseId = signal<number | null>(null);
-  protected readonly reimbursementError = signal('');
-  protected readonly reimbursingMember = signal<string | null>(null);
-  protected readonly reimbursementAmount = signal<string | null>(null);
   protected readonly draft = signal<BuyDraft>(this.createDraft());
-  protected readonly reimbursements = signal<MoneyReimbursementEvent[]>([]);
   protected readonly selectedMember = signal('ALL');
   protected readonly selectedCategory = signal('ALL');
   protected readonly dateFrom = signal('');
@@ -83,28 +80,23 @@ export class TrackingSystem implements OnInit {
       const expenses = this.movements().filter((movement) =>
         this.sameAccount(movement.createdBy, name),
       );
-      const history = this.reimbursements().filter((event) =>
-        this.sameAccount(event.memberName, name),
-      );
       const spent = this.roundMoney(
         expenses.reduce((total, movement) => total + movement.amount, 0),
       );
-      const reimbursed = this.roundMoney(
-        history.reduce((total, event) => total + event.amount, 0),
-      );
-      const outstanding = this.roundMoney(Math.max(0, spent - reimbursed));
       return {
         name,
         spent,
-        reimbursed,
-        outstanding,
-        reimbursementHistory: history,
       };
     }),
   );
-  protected readonly totalOutstanding = computed(() =>
-    this.roundMoney(this.memberSummaries().reduce((total, member) => total + member.outstanding, 0)),
-  );
+  protected readonly settlement = computed<SpendingSettlement | null>(() => {
+    const [sami, zied] = this.memberSummaries();
+    const difference = this.roundMoney(Math.abs(sami.spent - zied.spent));
+    if (difference === 0) return null;
+    return sami.spent > zied.spent
+      ? { debtor: zied.name, creditor: sami.name, amount: difference }
+      : { debtor: sami.name, creditor: zied.name, amount: difference };
+  });
 
   ngOnInit(): void {
     void this.loadSpendingData();
@@ -116,10 +108,7 @@ export class TrackingSystem implements OnInit {
     this.loadError.set('');
 
     try {
-      const [movements, reimbursements] = await Promise.all([
-        this.api.getTrackableMoneyMovements(),
-        this.api.getMoneyReimbursements(),
-      ]);
+      const movements = await this.api.getTrackableMoneyMovements();
       if (sequence !== this.loadSequence) return;
       this.movements.set(
         movements
@@ -129,7 +118,6 @@ export class TrackingSystem implements OnInit {
               right.occurredOn.localeCompare(left.occurredOn) || right.id - left.id,
           ),
       );
-      this.reimbursements.set(reimbursements);
     } catch (error: unknown) {
       if (sequence === this.loadSequence) {
         this.loadError.set(this.getLoadErrorMessage(error));
@@ -200,7 +188,7 @@ export class TrackingSystem implements OnInit {
   }
 
   protected canDeleteExpense(expense: MoneyMovement): boolean {
-    return this.isCurrentUser(expense.createdBy) && expense.reimbursedOn === null;
+    return this.isCurrentUser(expense.createdBy);
   }
 
   protected async deleteExpense(expense: MoneyMovement): Promise<void> {
@@ -227,24 +215,6 @@ export class TrackingSystem implements OnInit {
     return this.sameAccount(this.auth.user()?.displayName ?? '', name);
   }
 
-  protected updateReimbursementAmount(event: Event): void {
-    this.reimbursementAmount.set((event.target as HTMLInputElement).value);
-  }
-
-  protected isValidReimbursementAmount(member: MemberSpending): boolean {
-    if (!this.isCurrentUser(member.name) || member.outstanding <= 0) return false;
-    const raw = this.reimbursementAmount() ?? String(member.outstanding);
-    const decimalPlaces = raw.split('.')[1]?.length ?? 0;
-    const amount = Number(raw);
-    return (
-      raw.trim() !== '' &&
-      decimalPlaces <= 3 &&
-      Number.isFinite(amount) &&
-      amount > 0 &&
-      amount <= member.outstanding
-    );
-  }
-
   protected updateFilter(field: ExpenseFilter, event: Event): void {
     const value = (event.target as HTMLInputElement | HTMLSelectElement).value;
     if (field === 'member') this.selectedMember.set(value);
@@ -263,44 +233,6 @@ export class TrackingSystem implements OnInit {
     this.dateFrom.set('');
     this.dateTo.set('');
     this.filterError.set('');
-  }
-
-  protected async confirmReimbursement(member: MemberSpending): Promise<void> {
-    if (
-      !this.isValidReimbursementAmount(member) ||
-      this.reimbursingMember() !== null
-    ) {
-      return;
-    }
-
-    const amount = Number(this.reimbursementAmount() ?? String(member.outstanding));
-    this.reimbursingMember.set(member.name);
-    this.reimbursementError.set('');
-    this.feedback.set('');
-    try {
-      const result: MoneyReimbursementResult =
-        await this.api.reimburseMyOutstandingExpenses(amount);
-      if (!this.sameAccount(result.memberName, member.name)) {
-        this.reimbursementError.set(
-          'Le compte connecté ne correspond pas au membre à rembourser.',
-        );
-        await this.loadSpendingData();
-        return;
-      }
-
-      this.reimbursements.update((events) => [result, ...events]);
-      this.reimbursementAmount.set(
-        result.remainingAmount > 0 ? String(result.remainingAmount) : null,
-      );
-      this.feedback.set(
-        `${member.name} a confirmé avoir reçu ${this.formatAmount(result.amount)}. ` +
-          `Reste à rembourser : ${this.formatAmount(result.remainingAmount)}.`,
-      );
-    } catch (error: unknown) {
-      this.reimbursementError.set(this.getReimbursementErrorMessage(error));
-    } finally {
-      this.reimbursingMember.set(null);
-    }
   }
 
   protected formatAmount(amount: number): string {
@@ -379,29 +311,11 @@ export class TrackingSystem implements OnInit {
         return 'Vous ne pouvez supprimer que les dépenses de votre compte.';
       }
       if (error.status === 409) {
-        return 'Cette dépense ne peut plus être supprimée après un remboursement.';
+        return 'Cette dépense ne peut pas être supprimée.';
       }
       return `La dépense n’a pas pu être supprimée (HTTP ${error.status}).`;
     }
     return 'Une erreur inattendue a empêché la suppression de cette dépense.';
   }
 
-  private getReimbursementErrorMessage(error: unknown): string {
-    if (error instanceof HttpErrorResponse) {
-      if (error.status === 0) {
-        return 'Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.';
-      }
-      if (error.status === 401 || error.status === 403) {
-        return 'Reconnectez-vous au compte de la personne concernée pour confirmer le remboursement.';
-      }
-      if (error.status === 400) {
-        return 'Le montant doit être positif et ne peut pas dépasser le solde restant.';
-      }
-      if (error.status === 409) {
-        return 'Aucun montant n’est actuellement en attente pour ce compte. Actualisez les données.';
-      }
-      return `Le remboursement n’a pas pu être confirmé (HTTP ${error.status}).`;
-    }
-    return 'Une erreur inattendue a empêché la confirmation du remboursement.';
-  }
 }

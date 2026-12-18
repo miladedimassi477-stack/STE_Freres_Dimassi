@@ -1,9 +1,9 @@
 <main class="tracking-page" aria-labelledby="tracking-title">
   <header class="tracking-hero">
     <div class="tracking-hero-copy">
-      <p class="tracking-eyebrow"><span aria-hidden="true"></span> SUIVI DES REMBOURSEMENTS</p>
+      <p class="tracking-eyebrow"><span aria-hidden="true"></span> SUIVI DES DÉPENSES</p>
       <h1 id="tracking-title">Dépenses de Sami &amp; Zied</h1>
-      <p>Consultez vos dépenses et indiquez le montant réellement reçu pour votre compte.</p>
+      <p>Comparez les dépenses de Sami et Zied pour savoir qui doit régler la différence.</p>
     </div>
     <div class="tracking-hero-mark" aria-hidden="true">
       <svg viewBox="0 0 64 64" fill="none">
@@ -21,8 +21,8 @@
   <section class="tracking-section-heading" aria-labelledby="tracking-summary-title">
     <div>
       <p class="tracking-kicker">RÉSUMÉ GLOBAL</p>
-      <h2 id="tracking-summary-title">Reste à rembourser</h2>
-      <p>Somme des dépenses non encore remboursées à Sami et Zied.</p>
+      <h2 id="tracking-summary-title">Dépenses totales</h2>
+      <p>Montant cumulé enregistré par chaque membre.</p>
     </div>
     <button class="tracking-add-button" type="button" (click)="openBuyForm()">
       <span aria-hidden="true">＋</span>
@@ -41,9 +41,6 @@
   }
   @if (deleteError()) {
     <p class="tracking-message tracking-message-error" role="alert">{{ deleteError() }}</p>
-  }
-  @if (reimbursementError()) {
-    <p class="tracking-message tracking-message-error" role="alert">{{ reimbursementError() }}</p>
   }
 
   @if (formOpen()) {
@@ -127,7 +124,7 @@
     </form>
   }
 
-  <section class="tracking-member-cards" aria-label="Soldes de Sami et Zied">
+  <section class="tracking-member-cards" aria-label="Dépenses totales de Sami et Zied">
     @if (loading()) {
       <p class="tracking-state" role="status">Chargement des soldes…</p>
     } @else {
@@ -151,76 +148,9 @@
           </header>
 
           <div class="tracking-member-due">
-            <span>Dépenses non remboursées</span>
-            <strong>{{ formatAmount(member.outstanding) }}</strong>
+            <span>Dépenses totales</span>
+            <strong>{{ formatAmount(member.spent) }}</strong>
           </div>
-
-          <dl class="tracking-member-totals">
-            <div>
-              <dt>Total remboursé</dt>
-              <dd>{{ formatAmount(member.reimbursed) }}</dd>
-            </div>
-          </dl>
-
-          <section class="tracking-reimbursement-history" [attr.aria-label]="'Remboursements reçus par ' + member.name">
-            <h4>Remboursements reçus</h4>
-            @if (member.reimbursementHistory.length > 0) {
-              <ul>
-                @for (event of member.reimbursementHistory; track event.id) {
-                  <li>
-                    <time [attr.datetime]="event.reimbursedOn">{{ formatDate(event.reimbursedOn) }}</time>
-                    <span>Remboursement</span>
-                    <strong>{{ formatAmount(event.amount) }}</strong>
-                  </li>
-                }
-              </ul>
-            } @else {
-              <p>Aucun remboursement enregistré.</p>
-            }
-          </section>
-
-          <footer class="tracking-member-card-footer">
-            @if (isCurrentUser(member.name)) {
-              @if (member.outstanding > 0) {
-                <label class="tracking-reimbursement-amount">
-                  <span>
-                    Montant reçu
-                    <small>Solde disponible : {{ formatAmount(member.outstanding) }}</small>
-                  </span>
-                  <input
-                    type="number"
-                    min="0.001"
-                    step="0.001"
-                    [max]="member.outstanding"
-                    [value]="reimbursementAmount() ?? member.outstanding"
-                    [attr.aria-label]="'Montant reçu par ' + member.name"
-                    (input)="updateReimbursementAmount($event)"
-                  />
-                </label>
-                <button
-                  class="tracking-reimburse-button"
-                  type="button"
-                  [disabled]="reimbursingMember() !== null || !isValidReimbursementAmount(member)"
-                  (click)="confirmReimbursement(member)"
-                >
-                  {{
-                    reimbursingMember() === member.name
-                      ? 'Confirmation…'
-                      : 'Confirmer le montant reçu'
-                  }}
-                </button>
-                <small>Le solde non reçu reste à rembourser.</small>
-              } @else {
-                <span class="tracking-member-settled">Tout est remboursé</span>
-              }
-            } @else if (member.outstanding > 0) {
-              <span class="tracking-member-owner-note">
-                Seul {{ member.name }} peut confirmer ce remboursement.
-              </span>
-            } @else {
-              <span class="tracking-member-settled">Aucun remboursement en attente</span>
-            }
-          </footer>
         </article>
       }
     }
@@ -323,13 +253,24 @@
   </section>
 
   <section class="tracking-total-due" aria-live="polite">
-    <div>
-      <span class="tracking-total-due-icon" aria-hidden="true">Σ</span>
+    @if (settlement(); as balance) {
       <div>
-        <p class="tracking-kicker">TOTAL EN ATTENTE</p>
-        <h2>{{ loading() ? '…' : formatAmount(totalOutstanding()) }}</h2>
+        <span class="tracking-total-due-icon" aria-hidden="true">⇄</span>
+        <div>
+          <p class="tracking-kicker">ÉCART À RÉGLER</p>
+          <h2>{{ formatAmount(balance.amount) }}</h2>
+        </div>
       </div>
-    </div>
-    <span>Solde cumulé des deux comptes</span>
+      <span><strong>{{ balance.debtor }}</strong> doit donner la différence à <strong>{{ balance.creditor }}</strong>.</span>
+    } @else {
+      <div>
+        <span class="tracking-total-due-icon" aria-hidden="true">✓</span>
+        <div>
+          <p class="tracking-kicker">ÉCART À RÉGLER</p>
+          <h2>0,00</h2>
+        </div>
+      </div>
+      <span>Sami et Zied ont dépensé le même montant.</span>
+    }
   </section>
 </main>

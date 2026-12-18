@@ -439,14 +439,6 @@ public class HrmsService {
                     "You can only delete your own expenses."
             );
         }
-        if (movement.getReimbursedOn() != null
-                || reimbursements.sumAmountsByMemberId(userId).compareTo(ZERO) > 0) {
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT,
-                    "An expense cannot be deleted after a reimbursement has been recorded."
-            );
-        }
-
         AppUser actor = findUser(userId);
         audit.record(
                 "MONEY_MOVEMENT",
