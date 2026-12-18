@@ -54,8 +54,7 @@ app-plateau-special {
 }
 .plateau-hero h2 {
   margin: 0;
-  font:
-    600 clamp(27px, 4vw, 38px)/1.1 Georgia,
+  font: 600 clamp(28px, 4vw, 39px)/1.1 Georgia,
     serif;
   letter-spacing: -0.03em;
 }
@@ -63,14 +62,14 @@ app-plateau-special {
   max-width: 620px;
   margin: 9px 0 0;
   color: #e0e3db;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.6;
 }
 .plateau-eyebrow,
 .plateau-kicker {
   margin: 0 0 8px;
   color: #9b7850;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 850;
   letter-spacing: 0.14em;
 }
@@ -91,7 +90,7 @@ app-plateau-special {
   padding: 0 14px;
   border: 1px solid transparent;
   border-radius: 9px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   text-decoration: none;
   cursor: pointer;
@@ -125,7 +124,7 @@ app-plateau-special {
   padding: 11px 14px;
   border: 1px solid;
   border-radius: 9px;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
 }
 .plateau-message-error {
@@ -147,10 +146,10 @@ app-plateau-special {
   border-radius: 10px;
   color: #76644c;
   background: #fbf7ed;
-  font-size: 10px;
+  font-size: 11px;
 }
 .plateau-prototype-note > span {
-  font-size: 16px;
+  font-size: 17px;
 }
 .plateau-prototype-note p {
   margin: 0;
@@ -174,7 +173,7 @@ app-plateau-special {
   flex: 0 0 36px;
   place-items: center;
   border-radius: 11px;
-  font-size: 16px;
+  font-size: 17px;
 }
 .plateau-icon-sand {
   color: #826b46;
@@ -199,22 +198,20 @@ app-plateau-special {
 }
 .plateau-metric small {
   color: #757d7b;
-  font-size: 9px;
+  font-size: 10px;
 }
 .plateau-metric strong {
   color: #2e4147;
-  font:
-    600 22px Georgia,
+  font: 600 23px Georgia,
     serif;
 }
 .plateau-metric strong i {
-  font:
-    700 9px Arial,
+  font: 700 10px Arial,
     sans-serif;
 }
 .plateau-metric > div > span {
   color: #929894;
-  font-size: 8px;
+  font-size: 9px;
 }
 .plateau-quick-nav {
   display: flex;
@@ -229,7 +226,7 @@ app-plateau-special {
   border: 0;
   color: #737b78;
   background: transparent;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   text-decoration: none;
   cursor: pointer;
@@ -244,7 +241,7 @@ app-plateau-special {
 }
 .plateau-quick-link span {
   color: #a8a397;
-  font-size: 8px;
+  font-size: 9px;
 }
 .plateau-quick-active {
   border-bottom: 2px solid #a87b4c;
@@ -279,21 +276,20 @@ app-plateau-special {
 .plateau-panel-heading h3 {
   margin: 0;
   color: #2c4146;
-  font:
-    600 19px Georgia,
+  font: 600 20px Georgia,
     serif;
 }
 .plateau-carriers-panel .plateau-panel-heading h3 {
-  font-size: clamp(23px, 2.1vw, 28px);
+  font-size: clamp(24px, 2.1vw, 29px);
 }
 .plateau-carriers-panel .plateau-panel-heading p:not(.plateau-kicker) {
   max-width: 560px;
-  font-size: 11px;
+  font-size: 12px;
 }
 .plateau-panel-heading p:not(.plateau-kicker) {
   margin: 5px 0 0;
   color: #818985;
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.5;
 }
 .plateau-search {
@@ -319,7 +315,7 @@ app-plateau-special {
   color: #35454a;
   background: #fff;
   font: inherit;
-  font-size: 10px;
+  font-size: 11px;
 }
 .plateau-search input {
   border: 0;
@@ -335,7 +331,7 @@ app-plateau-special {
 .plateau-filter-label {
   margin-right: 3px;
   color: #89908c;
-  font-size: 9px;
+  font-size: 10px;
 }
 .plateau-filter-chip {
   padding: 8px 11px;
@@ -343,7 +339,7 @@ app-plateau-special {
   border-radius: 99px;
   color: #707a77;
   background: #fff;
-  font-size: 9px;
+  font-size: 10px;
   cursor: pointer;
   transition:
     transform 160ms ease,
@@ -377,7 +373,7 @@ app-plateau-special {
   padding: 11px 10px;
   border-bottom: 1px solid #e9e7e1;
   color: #8b918d;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -417,12 +413,12 @@ app-plateau-special {
 }
 .plateau-table td > strong {
   color: #34464a;
-  font-size: 10px;
+  font-size: 11px;
 }
 .plateau-table td > small {
   margin-top: 4px;
   color: #8a918d;
-  font-size: 9px;
+  font-size: 10px;
   line-height: 1.5;
 }
 .plateau-price {
@@ -435,7 +431,7 @@ app-plateau-special {
   gap: 5px;
   padding: 5px 7px;
   border-radius: 99px;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 800;
   white-space: nowrap;
 }
@@ -493,7 +489,7 @@ app-plateau-special {
   border-radius: 7px;
   color: #4f6262;
   background: #fff;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 800;
   white-space: nowrap;
   cursor: pointer;
@@ -522,13 +518,13 @@ app-plateau-special {
   gap: 10px;
   padding-top: 12px;
   color: #8b928d;
-  font-size: 9px;
+  font-size: 10px;
 }
 .plateau-table-footer button {
   border: 0;
   color: #6b7b74;
   background: none;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   cursor: pointer;
 }
@@ -539,7 +535,7 @@ app-plateau-special {
 .plateau-empty-state {
   padding: 30px 12px !important;
   color: #7d8580;
-  font-size: 11px;
+  font-size: 12px;
   text-align: center;
 }
 .plateau-form-grid {
@@ -552,7 +548,7 @@ app-plateau-special {
   display: grid;
   gap: 5px;
   color: #66716d;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 700;
 }
 .plateau-form-grid textarea {
@@ -601,7 +597,7 @@ app-plateau-special {
   display: grid;
   gap: 6px;
   color: #66716d;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 750;
 }
 .plateau-action-sheet input,
@@ -626,15 +622,14 @@ app-plateau-special {
 .plateau-dialog-header h2 {
   margin: 0;
   color: #2f4246;
-  font:
-    600 clamp(22px, 3vw, 30px) / 1.15 Georgia,
+  font: 600 clamp(23px, 3vw, 31px) / 1.15 Georgia,
     serif;
   letter-spacing: -0.025em;
 }
 .plateau-dialog-header p:not(.plateau-kicker) {
   margin: 7px 0 0;
   color: #737d78;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
 }
 .plateau-dialog-close {
@@ -647,7 +642,7 @@ app-plateau-special {
   border-radius: 50%;
   color: #51615e;
   background: #fff;
-  font-size: 23px;
+  font-size: 24px;
   cursor: pointer;
 }
 .plateau-dialog-section {
@@ -671,7 +666,7 @@ app-plateau-special {
   border-radius: 9px;
   color: #775c36;
   background: #f3ecde;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 850;
 }
 .plateau-dialog-section-heading h3,
@@ -679,14 +674,13 @@ app-plateau-special {
 .plateau-devis-client h4 {
   margin: 0;
   color: #34464a;
-  font:
-    600 15px Georgia,
+  font: 600 16px Georgia,
     serif;
 }
 .plateau-dialog-section-heading p {
   margin: 3px 0 0;
   color: #87908b;
-  font-size: 9px;
+  font-size: 10px;
 }
 .plateau-dialog-section .plateau-form-grid {
   margin-top: 0;
@@ -702,7 +696,7 @@ app-plateau-special {
 .plateau-dialog-actions > p {
   margin: 0;
   color: #7d8580;
-  font-size: 9px;
+  font-size: 10px;
   line-height: 1.5;
 }
 .plateau-dialog-actions > div {
@@ -737,7 +731,7 @@ app-plateau-special {
   display: grid;
   gap: 5px;
   color: #64716d;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 700;
 }
 .plateau-devis-company-name-input {
@@ -748,8 +742,7 @@ app-plateau-special {
   border-radius: 4px;
   color: #303e41;
   background: #fff;
-  font:
-    700 15px Georgia,
+  font: 700 16px Georgia,
     serif;
 }
 .plateau-carrier-invoice-total {
@@ -761,17 +754,16 @@ app-plateau-special {
   border: 1px solid #c9b991;
   color: #374c4b;
   background: #f5f4ef;
-  font-size: 12px;
+  font-size: 13px;
 }
 .plateau-carrier-invoice-total strong {
-  font:
-    700 18px Georgia,
+  font: 700 19px Georgia,
     serif;
 }
 .plateau-carrier-invoice-payment p {
   margin: 4px 0 0;
   color: #64716d;
-  font-size: 10px;
+  font-size: 11px;
 }
 .plateau-devis-letterhead {
   display: grid;
@@ -784,8 +776,7 @@ app-plateau-special {
 .plateau-devis-company-name {
   margin: 0;
   color: #303e41;
-  font:
-    700 17px Georgia,
+  font: 700 18px Georgia,
     serif;
   letter-spacing: 0.025em;
 }
@@ -800,7 +791,7 @@ app-plateau-special {
   align-items: center;
   gap: 8px;
   color: #64716d;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 700;
 }
 .plateau-devis-company-fields input,
@@ -813,7 +804,7 @@ app-plateau-special {
   color: #35454a;
   background: #fff;
   font: inherit;
-  font-size: 9px;
+  font-size: 10px;
 }
 .plateau-devis-title-row {
   display: flex;
@@ -827,8 +818,7 @@ app-plateau-special {
   border: 1px solid #d6d4cc;
   color: #35464a;
   background: #efeee9;
-  font:
-    800 17px Arial,
+  font: 800 18px Arial,
     sans-serif;
   letter-spacing: 0.08em;
 }
@@ -862,7 +852,7 @@ app-plateau-special {
 }
 .plateau-devis-section-heading span {
   color: #828b86;
-  font-size: 8px;
+  font-size: 9px;
 }
 .plateau-devis-line-grid {
   display: grid;
@@ -879,7 +869,7 @@ app-plateau-special {
   align-content: start;
   gap: 5px;
   color: #5f6b67;
-  font-size: 8px;
+  font-size: 9px;
   font-weight: 800;
 }
 .plateau-devis-designation {
@@ -898,7 +888,7 @@ app-plateau-special {
   color: #35454a;
   background: #fff;
   font: inherit;
-  font-size: 10px;
+  font-size: 11px;
 }
 .plateau-devis-line-grid textarea,
 .plateau-devis-notes textarea {
@@ -1058,7 +1048,7 @@ app-plateau-special {
     padding: 10px;
   }
   .plateau-metric strong {
-    font-size: 19px;
+    font-size: 20px;
   }
 }
 
@@ -1123,19 +1113,19 @@ app-plateau-special {
     padding-bottom: 6px;
   }
   body.plateau-devis-print-mode .plateau-devis-dialog[open] .plateau-devis-company-name {
-    font-size: 12px;
+    font-size: 13px;
   }
   body.plateau-devis-print-mode
     .plateau-devis-dialog[open]
     .plateau-devis-company-name-field {
     gap: 2px;
-    font-size: 7px;
+    font-size: 8px;
   }
   body.plateau-devis-print-mode
     .plateau-devis-dialog[open]
     .plateau-devis-company-name-input {
     padding: 2px 3px;
-    font-size: 12px;
+    font-size: 13px;
   }
   body.plateau-devis-print-mode .plateau-devis-dialog[open] .plateau-devis-company-fields {
     gap: 3px;
@@ -1162,7 +1152,7 @@ app-plateau-special {
   body.plateau-devis-print-mode .plateau-devis-dialog[open] .plateau-devis-notes textarea {
     min-height: 27px;
     padding: 3px 5px;
-    font-size: 8px;
+    font-size: 9px;
     line-height: 1.15;
   }
   body.plateau-devis-print-mode .plateau-devis-dialog[open] .plateau-devis-line-grid textarea {
@@ -1253,7 +1243,7 @@ app-plateau-special {
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
     gap: 8px 12px;
     color: #111;
-    font: 9px Arial, sans-serif;
+    font: 10px Arial, sans-serif;
   }
   body.plateau-devis-print-mode
     .plateau-carrier-devis-form
@@ -1269,7 +1259,7 @@ app-plateau-special {
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
     gap: 8px 12px;
     color: #111;
-    font: 9px Arial, sans-serif;
+    font: 10px Arial, sans-serif;
   }
   body.plateau-devis-print-mode .plateau-devis-letterhead {
     grid-area: letterhead;
@@ -1281,7 +1271,7 @@ app-plateau-special {
   }
   body.plateau-devis-print-mode .plateau-devis-company-name {
     color: #111 !important;
-    font: 700 15px Arial, sans-serif;
+    font: 700 16px Arial, sans-serif;
     letter-spacing: 0;
   }
   body.plateau-devis-print-mode .plateau-devis-company-fields {
@@ -1294,7 +1284,7 @@ app-plateau-special {
     grid-template-columns: minmax(0, 1fr);
     gap: 1px;
     color: #111;
-    font-size: 7px;
+    font-size: 8px;
   }
   body.plateau-devis-print-mode .plateau-devis-title-row {
     grid-area: title;
@@ -1307,7 +1297,7 @@ app-plateau-special {
     border: 1px solid #444;
     color: #111 !important;
     background: #e5e5e5;
-    font-size: 13px;
+    font-size: 14px;
     text-align: center;
   }
   body.plateau-devis-print-mode .plateau-devis-document-fields {
@@ -1335,7 +1325,7 @@ app-plateau-special {
   body.plateau-devis-print-mode .plateau-devis-client label {
     gap: 1px;
     color: #111;
-    font-size: 7px;
+    font-size: 8px;
   }
   body.plateau-devis-print-mode
     .plateau-devis-client:not(.plateau-carrier-invoice-payment)
@@ -1349,7 +1339,7 @@ app-plateau-special {
     border-radius: 0;
     color: #111 !important;
     background: transparent !important;
-    font-size: 8px;
+    font-size: 9px;
   }
   body.plateau-devis-print-mode .plateau-devis-items {
     grid-area: items;
@@ -1361,11 +1351,11 @@ app-plateau-special {
   }
   body.plateau-devis-print-mode .plateau-devis-section-heading h4 {
     color: #111 !important;
-    font-size: 9px;
+    font-size: 10px;
   }
   body.plateau-devis-print-mode .plateau-devis-section-heading span {
     color: #333;
-    font-size: 7px;
+    font-size: 8px;
   }
   body.plateau-devis-print-mode .plateau-devis-line-grid {
     grid-template-columns:
@@ -1387,7 +1377,7 @@ app-plateau-special {
     border-bottom: 1px solid #777;
     color: #111;
     background: linear-gradient(to bottom, #e5e5e5 17px, #fff 17px);
-    font-size: 7px;
+    font-size: 8px;
     font-weight: 700;
   }
   body.plateau-devis-print-mode .plateau-devis-line-grid .plateau-devis-designation {
@@ -1403,7 +1393,7 @@ app-plateau-special {
     border-radius: 0;
     color: #111 !important;
     background: transparent !important;
-    font-size: 8px;
+    font-size: 9px;
     line-height: 1.15;
   }
   body.plateau-devis-print-mode .plateau-devis-line-grid .plateau-devis-designation textarea {
@@ -1413,7 +1403,7 @@ app-plateau-special {
     grid-column: 1 / -1;
     margin: 0;
     padding: 3px;
-    font-size: 7px;
+    font-size: 8px;
   }
   body.plateau-devis-print-mode .plateau-devis-totals {
     grid-area: totals;
@@ -1433,7 +1423,7 @@ app-plateau-special {
     padding: 2px 5px;
     border-bottom: 1px solid #aaa;
     color: #111;
-    font-size: 8px;
+    font-size: 9px;
   }
   body.plateau-devis-print-mode .plateau-devis-totals input {
     min-height: 17px;
@@ -1443,7 +1433,7 @@ app-plateau-special {
     border-radius: 0;
     color: #111 !important;
     background: transparent !important;
-    font-size: 8px;
+    font-size: 9px;
     text-align: right;
   }
   body.plateau-devis-print-mode .plateau-devis-grand-total {
@@ -1463,7 +1453,7 @@ app-plateau-special {
     padding: 5px;
     border: 1px solid #555;
     color: #111;
-    font-size: 8px;
+    font-size: 9px;
   }
   body.plateau-devis-print-mode .plateau-devis-notes textarea {
     min-height: 25px;
@@ -1473,7 +1463,7 @@ app-plateau-special {
     border-radius: 0;
     color: #111 !important;
     background: #fff !important;
-    font-size: 8px;
+    font-size: 9px;
   }
   body.plateau-devis-print-mode .plateau-carrier-invoice-payment {
     grid-area: payment;
@@ -1488,7 +1478,7 @@ app-plateau-special {
     display: block;
     margin: 0 0 3px;
     color: #111;
-    font-size: 8px;
+    font-size: 9px;
   }
   body.plateau-devis-print-mode .plateau-devis-signature {
     grid-area: signature;
@@ -1504,6 +1494,6 @@ app-plateau-special {
     padding-top: 4px;
     border-top: 1px solid #333;
     color: #111;
-    font-size: 7px;
+    font-size: 8px;
   }
 }

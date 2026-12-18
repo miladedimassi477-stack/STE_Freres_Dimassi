@@ -20,7 +20,7 @@
 .billing-section-heading > div > p {
   margin: 0 0 7px;
   color: #917b52;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.13em;
 }
@@ -28,13 +28,13 @@
 .billing-hero h1 {
   margin: 0;
   color: #263744;
-  font-size: clamp(22px, 3vw, 30px);
+  font-size: clamp(23px, 3vw, 31px);
 }
 
 .billing-hero > div > p:last-child {
   margin: 8px 0 0;
   color: #738087;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .billing-primary-button,
@@ -49,7 +49,7 @@
   border-radius: 9px;
   color: #fff;
   background: #344d63;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 750;
   cursor: pointer;
 }
@@ -94,7 +94,7 @@
 .billing-section-heading h2 {
   margin: 0;
   color: #263744;
-  font-size: 17px;
+  font-size: 18px;
 }
 
 .billing-editor-section {
@@ -110,7 +110,7 @@
   gap: 8px;
   margin: 0;
   color: #344b5a;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .billing-editor-section h3 span {
@@ -118,7 +118,7 @@
   border-radius: 99px;
   color: #727d80;
   background: #f0f2f0;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 600;
 }
 
@@ -134,7 +134,7 @@
   min-width: 0;
   gap: 5px;
   color: #66757b;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 700;
 }
 
@@ -149,7 +149,7 @@
   border-radius: 7px;
   color: #2d3e48;
   background: #fff;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .billing-editor-grid textarea {
@@ -184,7 +184,7 @@
 .billing-line-index {
   padding-bottom: 10px;
   color: #a0916c;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 800;
 }
 
@@ -197,7 +197,7 @@
   max-width: 100%;
   min-height: 32px;
   padding: 6px;
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .billing-remove-line {
@@ -207,7 +207,7 @@
   border-radius: 6px;
   color: #8d5b50;
   background: #f7eeeb;
-  font-size: 17px;
+  font-size: 18px;
   cursor: pointer;
 }
 
@@ -247,14 +247,14 @@
 .billing-company-details h2 {
   margin: 0 0 5px;
   color: #203851;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.4;
 }
 
 .billing-company-details p {
   margin: 2px 0;
   color: #56636b;
-  font-size: 9px;
+  font-size: 10px;
 }
 
 .billing-document-heading {
@@ -267,7 +267,7 @@
 .billing-document-heading h2 {
   margin: 0;
   color: #263e55;
-  font-size: 20px;
+  font-size: 21px;
   letter-spacing: 0.04em;
 }
 
@@ -275,7 +275,7 @@
   display: grid;
   gap: 4px;
   margin: 0;
-  font-size: 9px;
+  font-size: 10px;
 }
 
 .billing-document-heading dl > div {
@@ -306,7 +306,7 @@
 .billing-notes h3 {
   margin: 0 0 6px;
   color: #78838a;
-  font-size: 8px;
+  font-size: 9px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
@@ -315,7 +315,7 @@
 .billing-notes p {
   margin: 3px 0;
   color: #44545d;
-  font-size: 9px;
+  font-size: 10px;
 }
 
 .billing-client-name {
@@ -333,7 +333,7 @@
   padding: 8px 5px;
   border-bottom: 1px solid #e9ecea;
   color: #465861;
-  font-size: 8px;
+  font-size: 9px;
 }
 
 .billing-items th {
@@ -359,7 +359,7 @@
   justify-content: space-between;
   gap: 12px;
   color: #637078;
-  font-size: 9px;
+  font-size: 10px;
 }
 
 .billing-totals strong {
@@ -372,7 +372,7 @@
   padding-top: 8px;
   border-top: 1px solid #cfd7d6;
   color: #253b50;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
 }
 
@@ -386,7 +386,7 @@
   border-radius: 7px;
   color: #68757b;
   background: #f5f6f3;
-  font-size: 8px;
+  font-size: 9px;
   line-height: 1.55;
 }
 
@@ -394,7 +394,7 @@
   display: block;
   margin-top: 3px;
   color: #344b5a;
-  font-size: 9px;
+  font-size: 10px;
 }
 
 .billing-notes {
@@ -417,7 +417,7 @@
 .billing-paper-footer p {
   margin: 0;
   color: #7a8588;
-  font-size: 7px;
+  font-size: 8px;
   font-weight: 700;
   letter-spacing: 0.06em;
 }
@@ -427,7 +427,7 @@
   padding-top: 25px;
   border-top: 1px solid #aeb8b7;
   color: #78838a;
-  font-size: 8px;
+  font-size: 9px;
   text-align: center;
 }
 
@@ -471,7 +471,7 @@
   }
 
   .billing-company-details h2 {
-    font-size: 10px;
+    font-size: 11px;
   }
 }
 

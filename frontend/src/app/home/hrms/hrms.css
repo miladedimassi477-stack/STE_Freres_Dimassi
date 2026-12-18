@@ -33,7 +33,7 @@
 .audit-history-list pre {
   margin: 0;
   color: #64716e;
-  font-size: 12px;
+  font-size: 13px;
   overflow-wrap: anywhere;
 }
 
@@ -90,7 +90,7 @@
   border-radius: 10px;
   color: #8a7959;
   background: #fffefa;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
 }
 
@@ -108,13 +108,13 @@
 
 .tab-copy strong {
   color: #35474f;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .tab-copy small {
   overflow: hidden;
   color: #848d89;
-  font-size: 10px;
+  font-size: 11px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -138,7 +138,7 @@
 .hrms-eyebrow {
   margin: 0;
   color: #8a7959;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.13em;
 }
@@ -154,14 +154,14 @@
 }
 
 .hrms-heading h1 {
-  font-size: clamp(30px, 4vw, 42px);
+  font-size: clamp(31px, 4vw, 43px);
 }
 
 .hrms-intro,
 .panel-heading > div > p:last-child {
   margin: 0;
   color: #737d7e;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.6;
 }
 
@@ -181,7 +181,7 @@
   border: 1px solid transparent;
   border-radius: 10px;
   cursor: pointer;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   transition:
     transform 0.2s ease,
@@ -243,14 +243,14 @@
   color: #806b42;
   background: #eee3c9;
   font-family: Georgia, 'Times New Roman', serif;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 700;
 }
 
 .hrms-demo-notice p {
   margin: 0;
   color: #716b5e;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.55;
 }
 
@@ -266,7 +266,7 @@
   border-radius: 10px;
   color: #5d7067;
   background: #f1f4ed;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .hrms-error-notice {
@@ -291,11 +291,11 @@
 
 .panel-heading h2,
 .dialog-heading h2 {
-  font-size: 24px;
+  font-size: 25px;
 }
 
 .panel-heading > div > p:last-child {
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .empty-state {
@@ -314,7 +314,7 @@
   border-radius: 13px;
   color: #8a7959;
   background: #f5f2e9;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
 }
 
@@ -322,7 +322,7 @@
   margin: 13px 0 5px;
   color: #344750;
   font-family: Georgia, 'Times New Roman', serif;
-  font-size: 19px;
+  font-size: 20px;
   font-weight: 500;
 }
 
@@ -330,7 +330,7 @@
   max-width: 430px;
   margin: 0 0 16px;
   color: #818b88;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.6;
 }
 
@@ -349,7 +349,7 @@
   border-radius: 20px;
   color: #536e6c;
   background: #e8f0ed;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 700;
 }
 
@@ -370,7 +370,7 @@
 
 .week-picker label span {
   color: #858b86;
-  font-size: 9px;
+  font-size: 10px;
 }
 
 .week-picker input {
@@ -380,7 +380,7 @@
   color: #36464e;
   background: transparent;
   font: inherit;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .week-step,
@@ -395,7 +395,7 @@
   color: #596a6d;
   background: #fffefa;
   cursor: pointer;
-  font-size: 19px;
+  font-size: 20px;
 }
 
 .worker-list {
@@ -428,7 +428,7 @@
   color: #fff;
   background: linear-gradient(145deg, #526d7c, #344c65);
   font-family: Georgia, 'Times New Roman', serif;
-  font-size: 18px;
+  font-size: 19px;
 }
 
 .worker-identity {
@@ -439,13 +439,13 @@
 .worker-identity h3 {
   margin: 0 0 4px;
   color: #2f414d;
-  font-size: 14px;
+  font-size: 15px;
 }
 
 .worker-identity p {
   margin: 0;
   color: #828b89;
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .worker-salary {
@@ -459,14 +459,14 @@
 
 .worker-salary small {
   color: #828b86;
-  font-size: 8px;
+  font-size: 9px;
   font-weight: 800;
   letter-spacing: 0.08em;
 }
 
 .worker-salary strong {
   color: #344a50;
-  font-size: 14px;
+  font-size: 15px;
 }
 
 .worker-actions {
@@ -495,7 +495,7 @@
   border-radius: 22px;
   color: #637a6e;
   background: #f3f5ef;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -538,12 +538,12 @@
 
 .attendance-worker-name strong {
   color: #344750;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .attendance-worker-name small {
   color: #828b89;
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .attendance-progress {
@@ -551,7 +551,7 @@
   border-radius: 20px;
   color: #647a70;
   background: #eef2eb;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
 }
 
@@ -569,7 +569,7 @@
 .locked-note {
   margin: 11px 0 0;
   color: #7a795f;
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .worker-list {
@@ -602,18 +602,18 @@
 
 .payroll-summary-card span {
   color: #737f79;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
 }
 
 .payroll-summary-card strong {
   color: #30464c;
-  font-size: 21px;
+  font-size: 22px;
 }
 
 .payroll-summary-card small {
   color: #8a928e;
-  font-size: 9px;
+  font-size: 10px;
 }
 
 .payroll-worker-heading {
@@ -625,7 +625,7 @@
   border-radius: 20px;
   color: #7c755f;
   background: #f4f0e5;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 700;
   text-align: center;
 }
@@ -662,12 +662,12 @@
 
 .payroll-breakdown span {
   color: #737f7c;
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .payroll-breakdown strong {
   color: #3a4d53;
-  font-size: 11px;
+  font-size: 12px;
   text-align: right;
   white-space: nowrap;
 }
@@ -679,7 +679,7 @@
 
 .payroll-due strong {
   color: #38564a;
-  font-size: 14px;
+  font-size: 15px;
 }
 
 .payroll-breakdown .carry-forward {
@@ -707,7 +707,7 @@
   padding: 17px 0 2px;
   border-top: 1px solid #efede6;
   color: #858e8b;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .confirmation-breakdown {
@@ -733,12 +733,12 @@
 
 .confirmation-breakdown span {
   color: #737f7c;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .confirmation-breakdown strong {
   color: #3a4d53;
-  font-size: 12px;
+  font-size: 13px;
   text-align: right;
 }
 
@@ -748,7 +748,7 @@
 
 .confirmation-total strong {
   color: #38564a;
-  font-size: 16px;
+  font-size: 17px;
 }
 
 .deduction-input {
@@ -766,7 +766,7 @@
   color: #344a50;
   background: #fffefa;
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .text-button {
@@ -776,7 +776,7 @@
   color: #536d6b;
   background: transparent;
   cursor: pointer;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -800,7 +800,7 @@
   display: flex;
   justify-content: space-between;
   color: #7c8582;
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .day-name b {
@@ -819,7 +819,7 @@
   color: #43545a;
   background: #fffefa;
   font: inherit;
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .attendance-day select:focus,
@@ -840,7 +840,7 @@
   color: #687b78;
   background: transparent;
   cursor: pointer;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -861,7 +861,7 @@
   border-radius: 8px;
   color: #828b89;
   background: #f5f4ef;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .archived-worker strong {
@@ -907,11 +907,11 @@
 
 .advance-history-row .advance-row-main strong {
   color: #2f4648;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .advance-history-row .advance-row-main span {
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
   white-space: normal;
 }
@@ -925,13 +925,13 @@
 
 .advance-history-amount > span {
   color: #79837c;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
 }
 
 .advance-history-amount > strong {
   color: #3e5651;
-  font-size: 13px;
+  font-size: 14px;
   white-space: nowrap;
 }
 
@@ -1010,12 +1010,12 @@
 
 .settlement-detail span {
   color: #718078;
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .settlement-detail strong {
   color: #38564a;
-  font-size: 10px;
+  font-size: 11px;
   text-align: right;
 }
 
@@ -1049,7 +1049,7 @@
 .advance-row-main strong {
   overflow: hidden;
   color: #384b52;
-  font-size: 11px;
+  font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1057,14 +1057,14 @@
 .advance-row-main span {
   overflow: hidden;
   color: #858e8b;
-  font-size: 10px;
+  font-size: 11px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .advance-amount {
   color: #3e5651;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .dialog-layer {
@@ -1107,13 +1107,13 @@
 
 .dialog-heading h2 {
   margin-bottom: 0;
-  font-size: 23px;
+  font-size: 24px;
 }
 
 .dialog-description {
   margin: -4px 0 16px;
   color: #77827f;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.6;
 }
 
@@ -1126,7 +1126,7 @@
   display: grid;
   gap: 6px;
   color: #46575c;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -1138,7 +1138,7 @@
 .hrms-form label > small {
   display: inline;
   color: #939a95;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 400;
 }
 
@@ -1146,13 +1146,13 @@
 .hrms-form select {
   min-height: 42px;
   padding: 0 11px;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .form-error {
   margin: 0;
   color: #a64e43;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .dialog-actions {
@@ -1205,7 +1205,7 @@
   .hrms-heading-actions .hrms-button {
     flex: 1;
     padding: 0 9px;
-    font-size: 10px;
+    font-size: 11px;
   }
 
   .hrms-tabs {

@@ -113,7 +113,7 @@ input {
 .workspace-main .subsystem-hero .plateau-eyebrow {
   margin-bottom: 8px;
   color: #97835a;
-  font-size: 9px;
+  font-size: 10px;
   letter-spacing: 0.14em;
 }
 
@@ -121,8 +121,7 @@ input {
 .workspace-main .subsystem-hero .subsystem-hero-copy h2 {
   margin: 0;
   color: #2f4148;
-  font:
-    500 clamp(27px, 3.5vw, 37px) / 1.12 Georgia,
+  font: 500 clamp(28px, 3.5vw, 38px) / 1.12 Georgia,
     'Times New Roman',
     serif;
   letter-spacing: -0.025em;
@@ -132,7 +131,7 @@ input {
   max-width: 620px;
   margin: 8px 0 0;
   color: #687571;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.6;
 }
 
@@ -217,7 +216,7 @@ input {
   color: #35464a;
   background: rgb(255 255 255 / 82%);
   font: inherit;
-  font-size: 11px;
+  font-size: 12px;
   transition:
     border-color 180ms ease,
     background-color 180ms ease;
@@ -323,7 +322,7 @@ input {
 }
 
 body {
-  font-size: 16px;
+  font-size: 17px;
   -webkit-font-smoothing: auto;
   -moz-osx-font-smoothing: auto;
 }
@@ -333,7 +332,7 @@ body {
   :not(.billing-paper *)
   :not(.isuzu-printable-bill *)
   :not(.plateau-devis-paper *) {
-  font-size: 14px !important;
+  font-size: 15px !important;
   line-height: 1.5;
 }
 
@@ -347,7 +346,7 @@ body {
   ):not(.billing-paper *)
   :not(.isuzu-printable-bill *)
   :not(.plateau-devis-paper *) {
-  font-size: 14px !important;
+  font-size: 15px !important;
   line-height: 1.45;
 }
 
@@ -356,13 +355,13 @@ body {
   :not(.billing-paper *)
   :not(.isuzu-printable-bill *)
   :not(.plateau-devis-paper *) {
-  font-size: 16px !important;
+  font-size: 17px !important;
   line-height: 1.45;
 }
 
 .workspace-shell button,
 .workspace-main a {
-  font-size: 14px !important;
+  font-size: 15px !important;
   line-height: 1.45;
 }
 
@@ -376,11 +375,11 @@ body {
 }
 
 .login-page :is(p, span, label, button) {
-  font-size: 14px !important;
+  font-size: 15px !important;
   line-height: 1.5;
 }
 
 .login-page :is(input, select, textarea) {
-  font-size: 16px !important;
+  font-size: 17px !important;
   line-height: 1.45;
 }

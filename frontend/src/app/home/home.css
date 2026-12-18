@@ -53,14 +53,14 @@
   display: grid;
   gap: 2px;
   color: var(--text-muted);
-  font-size: 8px;
+  font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.14em;
 }
 
 .brand-caption strong {
   color: var(--accent);
-  font-size: 12px;
+  font-size: 13px;
   letter-spacing: 0.16em;
 }
 
@@ -90,7 +90,7 @@
   background: linear-gradient(145deg, #344c65, #1d2b3b);
   box-shadow: 0 4px 10px rgb(29 43 59 / 20%);
   font-family: Georgia, 'Times New Roman', serif;
-  font-size: 16px;
+  font-size: 17px;
 }
 
 .profile-copy {
@@ -102,7 +102,7 @@
 
 .profile-label {
   color: #92918b;
-  font-size: 7px;
+  font-size: 8px;
   font-weight: 700;
   letter-spacing: 0.11em;
 }
@@ -110,7 +110,7 @@
 .profile-copy strong {
   overflow: hidden;
   color: var(--text-strong);
-  font-size: 11px;
+  font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -135,7 +135,7 @@
 .nav-section-label {
   margin: 0;
   color: #92918b;
-  font-size: 8px;
+  font-size: 9px;
   font-weight: 800;
   letter-spacing: 0.17em;
 }
@@ -155,7 +155,7 @@
   border: 1px solid transparent;
   border-radius: 11px;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   text-decoration: none;
   transition:
@@ -211,7 +211,7 @@
 .current-marker {
   margin-left: auto;
   color: var(--accent);
-  font-size: 8px;
+  font-size: 9px;
   font-weight: 700;
   opacity: 0;
   transform: translateX(5px);
@@ -240,7 +240,7 @@
   border-radius: 7px;
   color: #8c8a83;
   background: #efede7;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 700;
 }
 
@@ -322,13 +322,13 @@
 .service-copy strong {
   overflow: visible;
   color: var(--text-strong);
-  font-size: 9px;
+  font-size: 10px;
   white-space: normal;
 }
 
 .service-copy small {
   color: var(--text-muted);
-  font-size: 8px;
+  font-size: 9px;
 }
 
 .service-status {
@@ -337,7 +337,7 @@
   border-radius: 6px;
   color: #88744b;
   background: rgb(190 178 148 / 12%);
-  font-size: 7px;
+  font-size: 8px;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -368,7 +368,7 @@
   color: #fff;
   background: #a49168;
   font-family: Georgia, 'Times New Roman', serif;
-  font-size: 14px;
+  font-size: 15px;
 }
 
 .help-note > span:last-child {
@@ -378,12 +378,12 @@
 
 .help-note strong {
   color: var(--text-strong);
-  font-size: 9px;
+  font-size: 10px;
 }
 
 .help-note small {
   color: var(--text-muted);
-  font-size: 8px;
+  font-size: 9px;
 }
 
 .sign-out-button {
@@ -397,7 +397,7 @@
   color: #77736b;
   background: transparent;
   font: inherit;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   text-align: left;
   cursor: pointer;
@@ -441,20 +441,20 @@
   align-items: center;
   gap: 11px;
   color: var(--text-strong);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
 }
 
 .breadcrumb span {
   color: #92918b;
-  font-size: 8px;
+  font-size: 9px;
   font-weight: 800;
   letter-spacing: 0.15em;
 }
 
 .breadcrumb i {
   color: #c2beb3;
-  font-size: 12px;
+  font-size: 13px;
   font-style: normal;
 }
 
@@ -467,7 +467,7 @@
   border-radius: 20px;
   color: #64806d;
   background: rgb(255 255 255 / 56%);
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 600;
 }
 
@@ -559,7 +559,7 @@
 }
 
 .welcome-portrait figcaption {
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.02em;
 }
@@ -570,7 +570,7 @@
   gap: 9px;
   margin: 0 0 17px;
   color: var(--accent);
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.16em;
 }
@@ -588,7 +588,7 @@
   margin: 0 0 12px;
   color: var(--text-strong);
   font-family: Georgia, 'Times New Roman', serif;
-  font-size: clamp(29px, 4vw, 43px);
+  font-size: clamp(30px, 4vw, 44px);
   font-weight: 400;
   letter-spacing: -0.035em;
 }
@@ -629,7 +629,7 @@
   max-width: 470px;
   margin: 0;
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.7;
 }
 
@@ -641,7 +641,7 @@
   gap: 8px;
   margin-top: 25px;
   color: #69756c;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
 }
 
@@ -653,7 +653,7 @@
   border-radius: 50%;
   color: #fff;
   background: #648b70;
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .welcome-orbit {
@@ -695,21 +695,21 @@
 
 .section-heading .eyebrow {
   margin-bottom: 7px;
-  font-size: 8px;
+  font-size: 9px;
 }
 
 .section-heading h2 {
   margin: 0;
   color: var(--text-strong);
   font-family: Georgia, 'Times New Roman', serif;
-  font-size: 23px;
+  font-size: 24px;
   font-weight: 400;
 }
 
 .overview-caption {
   padding-bottom: 3px;
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .analytics-grid {
@@ -764,7 +764,7 @@
   margin-left: 6px;
   color: var(--accent);
   content: '⌄';
-  font-size: 17px;
+  font-size: 18px;
   transition: transform 0.22s ease;
   transform: rotate(-90deg);
 }
@@ -818,7 +818,7 @@
 .analytics-category {
   margin: 0 0 3px;
   color: var(--text-muted);
-  font-size: 7px;
+  font-size: 8px;
   font-weight: 800;
   letter-spacing: 0.13em;
 }
@@ -827,7 +827,7 @@
   overflow: hidden;
   margin: 0;
   color: var(--text-strong);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -839,7 +839,7 @@
   border-radius: 7px;
   color: #88744b;
   background: rgb(190 178 148 / 12%);
-  font-size: 7px;
+  font-size: 8px;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -859,7 +859,7 @@
   border-radius: 11px;
   color: #69756c;
   background: rgb(190 178 148 / 9%);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .plateau-analytics-error {
@@ -902,7 +902,7 @@
   border-radius: 8px;
   color: #6b755f;
   background: rgb(190 178 148 / 15%);
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .plateau-overview-metric > div {
@@ -913,21 +913,21 @@
 
 .plateau-overview-metric small {
   color: var(--text-muted);
-  font-size: 8px;
+  font-size: 9px;
   font-weight: 650;
 }
 
 .plateau-overview-metric strong {
   overflow: hidden;
   color: var(--text-strong);
-  font-size: 16px;
+  font-size: 17px;
   font-variant-numeric: tabular-nums;
   text-overflow: ellipsis;
 }
 
 .plateau-overview-metric strong i {
   color: var(--text-muted);
-  font-size: 9px;
+  font-size: 10px;
   font-style: normal;
 }
 
@@ -961,12 +961,12 @@
 .plateau-status-analysis h4 {
   margin: 0;
   color: var(--text-strong);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .plateau-status-analysis > header > span {
   color: var(--text-muted);
-  font-size: 8px;
+  font-size: 9px;
 }
 
 .home-plateau-status-bar {
@@ -1004,7 +1004,7 @@
   gap: 8px 14px;
   margin-top: 10px;
   color: var(--text-muted);
-  font-size: 8px;
+  font-size: 9px;
 }
 
 .home-plateau-status-legend > span {
@@ -1055,12 +1055,12 @@
 .home-plateau-activity h4 {
   margin: 0;
   color: var(--text-strong);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .home-plateau-activity > header > span {
   color: var(--text-muted);
-  font-size: 8px;
+  font-size: 9px;
 }
 
 .home-plateau-activity-list {
@@ -1120,7 +1120,7 @@
   border-radius: 8px;
   color: #806b43;
   background: rgb(190 178 148 / 16%);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .home-plateau-activity-copy {
@@ -1139,12 +1139,12 @@
 
 .home-plateau-activity-copy strong {
   color: var(--text-strong);
-  font-size: 9px;
+  font-size: 10px;
 }
 
 .home-plateau-activity-copy span {
   color: var(--text-muted);
-  font-size: 8px;
+  font-size: 9px;
 }
 
 .home-plateau-activity-status {
@@ -1154,7 +1154,7 @@
   border-radius: 6px;
   color: #826b42;
   background: rgb(190 178 148 / 16%);
-  font-size: 7px;
+  font-size: 8px;
   font-weight: 750;
   white-space: nowrap;
 }
@@ -1181,14 +1181,14 @@
   grid-column: 3;
   justify-self: end;
   color: var(--text-strong);
-  font-size: 9px;
+  font-size: 10px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .home-plateau-activity-amount small {
   color: var(--text-muted);
-  font-size: 7px;
+  font-size: 8px;
 }
 
 .home-plateau-empty {
@@ -1197,7 +1197,7 @@
   border-radius: 9px;
   color: var(--text-muted);
   background: rgb(248 247 242 / 72%);
-  font-size: 10px;
+  font-size: 11px;
   text-align: center;
 }
 
@@ -1227,7 +1227,7 @@
 .metric-tile span {
   overflow: hidden;
   color: var(--text-muted);
-  font-size: 8px;
+  font-size: 9px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1235,7 +1235,7 @@
 .metric-tile strong {
   color: #89877f;
   font-family: Georgia, 'Times New Roman', serif;
-  font-size: 20px;
+  font-size: 21px;
   font-weight: 400;
 }
 
@@ -1281,17 +1281,17 @@
   border-radius: 8px;
   color: var(--accent);
   background: #fff;
-  font-size: 14px;
+  font-size: 15px;
 }
 
 .chart-empty-message strong {
   color: var(--text-strong);
-  font-size: 9px;
+  font-size: 10px;
 }
 
 .chart-empty-message small {
   color: var(--text-muted);
-  font-size: 8px;
+  font-size: 9px;
 }
 
 @keyframes sidebar-in {
@@ -1416,16 +1416,16 @@
   .breadcrumb {
     flex: 1;
     gap: 7px;
-    font-size: 10px;
+    font-size: 11px;
   }
 
   .breadcrumb span {
-    font-size: 7px;
+    font-size: 8px;
   }
 
   .portal-status {
     padding: 7px 8px;
-    font-size: 8px;
+    font-size: 9px;
   }
 
   .dashboard-content {
@@ -1469,12 +1469,12 @@
 
   .welcome-card h1 {
     max-width: 290px;
-    font-size: 31px;
+    font-size: 32px;
   }
 
   .welcome-copy > p:not(.eyebrow) {
     max-width: 270px;
-    font-size: 12px;
+    font-size: 13px;
   }
 
   .section-heading {
@@ -1576,7 +1576,7 @@
   display: grid;
   gap: 5px;
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
 }
 
@@ -1600,7 +1600,7 @@
   padding-bottom: 8px;
   color: var(--text-muted);
   font-family: Georgia, 'Times New Roman', serif;
-  font-size: 13px;
+  font-size: 14px;
   text-transform: capitalize;
 }
 
@@ -1622,7 +1622,7 @@
 .hrms-metric-grid .metric-tile strong {
   overflow-wrap: anywhere;
   color: var(--text-strong);
-  font-size: clamp(16px, 2vw, 22px);
+  font-size: clamp(17px, 2vw, 23px);
 }
 
 .hrms-metric-grid .hrms-total-outflow {
@@ -1640,7 +1640,7 @@
   border-radius: 9px;
   color: var(--text-muted);
   background: rgb(250 249 246 / 75%);
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .hrms-secondary-metrics span {
@@ -1680,12 +1680,12 @@
 .hrms-detail-heading h4 {
   margin: 0;
   color: var(--text-strong);
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .hrms-detail-heading > span {
   color: var(--text-muted);
-  font-size: 9px;
+  font-size: 10px;
   text-align: right;
 }
 
@@ -1707,7 +1707,7 @@
 
 .hrms-week-label {
   color: var(--text-strong);
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .hrms-week-meter {
@@ -1716,12 +1716,12 @@
   align-items: center;
   gap: 6px;
   color: var(--text-muted);
-  font-size: 9px;
+  font-size: 10px;
 }
 
 .hrms-week-meter > strong {
   color: var(--text-strong);
-  font-size: 9px;
+  font-size: 10px;
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
@@ -1768,17 +1768,17 @@
 }
 
 .hrms-week-payroll > span > strong {
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .hrms-week-payroll small {
   color: #8178a9;
-  font-size: 8px;
+  font-size: 9px;
 }
 
 .hrms-week-payroll > strong {
   color: #5846a4;
-  font-size: 13px;
+  font-size: 14px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -1789,7 +1789,7 @@
   grid-column: 1 / -1;
   gap: 5px 12px;
   color: var(--text-muted);
-  font-size: 9px;
+  font-size: 10px;
 }
 
 .hrms-empty-message,
@@ -1799,7 +1799,7 @@
   border-radius: 8px;
   color: var(--text-muted);
   background: rgb(245 243 237 / 68%);
-  font-size: 11px;
+  font-size: 12px;
   text-align: center;
 }
 
@@ -1823,7 +1823,7 @@
   color: #71342f;
   background: #fff;
   font: inherit;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -1836,7 +1836,7 @@
   width: 100%;
   border-collapse: collapse;
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: 11px;
   text-align: left;
 }
 
@@ -1849,7 +1849,7 @@
 
 .hrms-worker-table thead th {
   color: var(--text-muted);
-  font-size: 8px;
+  font-size: 9px;
   font-weight: 700;
 }
 
@@ -1873,7 +1873,7 @@
 .hrms-worker-table small {
   margin-top: 4px;
   color: var(--text-muted);
-  font-size: 8px;
+  font-size: 9px;
   font-weight: 400;
   white-space: normal;
 }
@@ -1885,7 +1885,7 @@
 .hrms-data-footnote {
   margin: 12px 0 0;
   color: var(--text-muted);
-  font-size: 9px;
+  font-size: 10px;
   line-height: 1.6;
 }
 
@@ -1925,14 +1925,14 @@
 .annual-finance-heading h4 {
   margin: 3px 0 5px;
   color: var(--text-strong);
-  font-size: clamp(19px, 2.2vw, 25px);
+  font-size: clamp(20px, 2.2vw, 26px);
   letter-spacing: -0.035em;
 }
 
 .annual-finance-heading > div > p:last-child {
   margin: 0;
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.5;
 }
 
@@ -1941,7 +1941,7 @@
   flex: 0 0 auto;
   gap: 5px;
   color: var(--text-muted);
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 700;
 }
 
@@ -1971,7 +1971,7 @@
   border-radius: 11px;
   color: var(--text-muted);
   background: rgb(255 255 255 / 76%);
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .annual-finance-error {
@@ -1998,7 +1998,7 @@
 
 .annual-highlight > span {
   color: var(--text-muted);
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 750;
 }
 
@@ -2006,14 +2006,14 @@
   overflow-wrap: anywhere;
   color: var(--text-strong);
   font-family: Georgia, 'Times New Roman', serif;
-  font-size: clamp(17px, 2.2vw, 24px);
+  font-size: clamp(18px, 2.2vw, 25px);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
 
 .annual-highlight > small {
   color: var(--text-subtle);
-  font-size: 8px;
+  font-size: 9px;
   line-height: 1.4;
 }
 
@@ -2080,7 +2080,7 @@
 .annual-chart-section h5 {
   margin: 0 0 2px;
   color: #31483f;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .annual-breakdown > div,
@@ -2090,7 +2090,7 @@
   justify-content: space-between;
   gap: 10px;
   color: #647a72;
-  font-size: 9px;
+  font-size: 10px;
 }
 
 .annual-breakdown > div + div,
@@ -2102,7 +2102,7 @@
 .annual-breakdown strong,
 .annual-highlights strong {
   color: #344a42;
-  font-size: 9px;
+  font-size: 10px;
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
@@ -2123,7 +2123,7 @@
 
 .annual-chart-section > header > div:first-child > span {
   color: #73877f;
-  font-size: 9px;
+  font-size: 10px;
 }
 
 .annual-chart-legend {
@@ -2137,7 +2137,7 @@
   align-items: center;
   gap: 5px;
   color: #647a72;
-  font-size: 8px;
+  font-size: 9px;
 }
 
 .annual-chart-legend > span::before {
@@ -2210,7 +2210,7 @@
 
 .annual-chart-month-label {
   color: #63756e;
-  font-size: 8px;
+  font-size: 9px;
   font-weight: 750;
   text-transform: capitalize;
 }
@@ -2219,7 +2219,7 @@
   max-width: 100%;
   overflow: hidden;
   color: #51715f;
-  font-size: 7px;
+  font-size: 8px;
   font-variant-numeric: tabular-nums;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2240,7 +2240,7 @@
   padding: 10px 12px;
   color: #586d64;
   cursor: pointer;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 700;
 }
 
@@ -2253,7 +2253,7 @@
   width: 100%;
   border-collapse: collapse;
   color: #647a72;
-  font-size: 9px;
+  font-size: 10px;
   text-align: right;
 }
 
@@ -2311,7 +2311,7 @@
 .hrms-monthly-heading h4 {
   margin: 3px 0 5px;
   color: var(--text-strong);
-  font-size: clamp(19px, 2.2vw, 25px);
+  font-size: clamp(20px, 2.2vw, 26px);
   letter-spacing: -0.035em;
 }
 
@@ -2319,14 +2319,14 @@
   max-width: 570px;
   margin: 0;
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
 }
 
 .finance-eyebrow {
   margin: 0;
   color: var(--accent);
-  font-size: 8px;
+  font-size: 9px;
   font-weight: 850;
   letter-spacing: 0.13em;
 }
@@ -2350,7 +2350,7 @@
   border: 1px solid transparent;
   border-radius: 10px;
   font: inherit;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 750;
   cursor: pointer;
   transition:
@@ -2366,7 +2366,7 @@
 }
 
 .finance-action-button > span {
-  font-size: 16px;
+  font-size: 17px;
   line-height: 0.8;
 }
 
@@ -2418,7 +2418,7 @@
 
 .finance-highlight > div > span {
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 750;
 }
 
@@ -2426,7 +2426,7 @@
   overflow-wrap: anywhere;
   color: var(--text-strong);
   font-family: Georgia, 'Times New Roman', serif;
-  font-size: clamp(21px, 3vw, 30px);
+  font-size: clamp(22px, 3vw, 31px);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   line-height: 1.1;
@@ -2434,7 +2434,7 @@
 
 .finance-highlight small {
   color: var(--text-subtle);
-  font-size: 9px;
+  font-size: 10px;
 }
 
 .finance-icon,
@@ -2450,7 +2450,7 @@
   width: 35px;
   height: 35px;
   border-radius: 11px;
-  font-size: 18px;
+  font-size: 19px;
 }
 
 .finance-spent {
@@ -2538,13 +2538,13 @@
 .money-movement-form h5 {
   margin: 0;
   color: #233e38;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .finance-cost-card > header > div > span,
 .finance-ledger-heading > div > span {
   color: #73877f;
-  font-size: 9px;
+  font-size: 10px;
 }
 
 .finance-section-icon {
@@ -2563,7 +2563,7 @@
   gap: 10px;
   padding: 9px 2px;
   color: #48635b;
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .finance-cost-line + .finance-cost-line {
@@ -2579,7 +2579,7 @@
 .finance-cost-line > strong,
 .finance-cost-total > strong {
   color: #2b443d;
-  font-size: 11px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -2612,7 +2612,7 @@
 
 .finance-cost-total > strong {
   color: #a83e31;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .finance-ledger-heading {
@@ -2625,7 +2625,7 @@
   border-radius: 999px;
   color: #766849;
   background: #f3f0e8;
-  font-size: 8px;
+  font-size: 9px;
   font-weight: 700;
 }
 
@@ -2639,7 +2639,7 @@
 
 .finance-ledger-filter label {
   color: #647a72;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 700;
 }
 
@@ -2652,7 +2652,7 @@
   color: #344a42;
   background: #fff;
   font: inherit;
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .finance-ledger-filter select:focus-visible {
@@ -2710,7 +2710,7 @@
 .finance-transaction-description > strong {
   overflow: hidden;
   color: #2d4940;
-  font-size: 9px;
+  font-size: 10px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -2718,20 +2718,20 @@
 .finance-transaction-description > span {
   overflow: hidden;
   color: #74867e;
-  font-size: 8px;
+  font-size: 9px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .finance-transaction time {
   color: #7a8d85;
-  font-size: 8px;
+  font-size: 9px;
   white-space: nowrap;
 }
 
 .finance-transaction-amount {
   color: #af4737;
-  font-size: 10px;
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
   text-align: right;
   white-space: nowrap;
@@ -2747,7 +2747,7 @@
   border-radius: 10px;
   color: var(--text-muted);
   background: #faf9f5;
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.5;
   text-align: center;
 }
@@ -2759,7 +2759,7 @@
   border-radius: 9px;
   color: #08774e;
   background: #eafaf2;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
 }
 
@@ -2855,7 +2855,7 @@
   border-radius: 9px;
   color: #61766e;
   background: #edf4f0;
-  font-size: 21px;
+  font-size: 22px;
   cursor: pointer;
 }
 
@@ -2870,7 +2870,7 @@
   min-width: 0;
   gap: 5px;
   color: var(--text-muted);
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 700;
 }
 
@@ -2884,7 +2884,7 @@
   color: var(--text-strong);
   background: #fff;
   font: inherit;
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .money-movement-fields input:focus-visible,
@@ -2927,7 +2927,7 @@
 
 .money-movement-form > footer > span {
   color: #75867f;
-  font-size: 8px;
+  font-size: 9px;
 }
 
 .finance-save-button:disabled {
@@ -2944,7 +2944,7 @@
 .finance-form-error {
   margin: 0;
   color: #a33e32;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
 }
 
@@ -2970,7 +2970,7 @@
 .hrms-monthly-heading h4 {
   margin-bottom: 0;
   color: #302f61;
-  font-size: clamp(17px, 2vw, 21px);
+  font-size: clamp(18px, 2vw, 22px);
 }
 
 .hrms-monthly-heading > span {
@@ -2978,7 +2978,7 @@
   border-radius: 999px;
   color: #4f4f91;
   background: #ecebff;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 750;
   text-transform: capitalize;
 }
@@ -3025,7 +3025,7 @@
   border-radius: 999px;
   color: #766849;
   background: #f3f0e8;
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .hrms-monthly-summary .hrms-weekly-panel,
@@ -3128,7 +3128,7 @@
 .isuzu-home-card .isuzu-page.isuzu-analytics-only .isuzu-hero h2 {
   color: var(--text-strong);
   font-family: Georgia, 'Times New Roman', serif;
-  font-size: clamp(21px, 2.5vw, 27px);
+  font-size: clamp(22px, 2.5vw, 28px);
   font-weight: 500;
   letter-spacing: -0.025em;
 }
@@ -3175,7 +3175,7 @@
   padding-bottom: 7px;
   border-bottom: 1px solid rgb(38 48 59 / 9%);
   color: #78838b;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.1em;
 }
@@ -3262,7 +3262,7 @@
   position: relative;
   z-index: 1;
   color: var(--text-muted);
-  font-size: 9px;
+  font-size: 10px;
   letter-spacing: 0.01em;
 }
 
@@ -3270,7 +3270,7 @@
   position: relative;
   z-index: 1;
   color: var(--text-strong);
-  font-size: clamp(19px, 2vw, 25px);
+  font-size: clamp(20px, 2vw, 26px);
   font-variant-numeric: tabular-nums;
 }
 
@@ -3334,7 +3334,7 @@
 .isuzu-product-frequency-heading .isuzu-section-kicker {
   margin-bottom: 4px;
   color: #728c96;
-  font-size: 8px;
+  font-size: 9px;
   font-weight: 800;
   letter-spacing: 0.1em;
 }
@@ -3342,13 +3342,13 @@
 .isuzu-product-frequency-heading h3 {
   margin: 0;
   color: #263f4c;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 750;
 }
 
 .isuzu-product-frequency-heading > span {
   color: #78878d;
-  font-size: 9px;
+  font-size: 10px;
   white-space: nowrap;
 }
 
@@ -3372,13 +3372,13 @@
 
 .isuzu-product-frequency-table thead th {
   color: #73838a;
-  font-size: 8px;
+  font-size: 9px;
   font-weight: 750;
 }
 
 .isuzu-product-frequency-table tbody th {
   color: #465e68;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -3397,7 +3397,7 @@
 
 .isuzu-product-frequency-value strong {
   color: #3c4e56;
-  font-size: 9px;
+  font-size: 10px;
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
@@ -3421,7 +3421,7 @@
   margin: 0;
   padding: 18px;
   color: #74838a;
-  font-size: 10px;
+  font-size: 11px;
 }
 
 @media (max-width: 1100px) {
@@ -3485,7 +3485,7 @@
   padding: 9px 8px;
   border-bottom: 1px solid #e9eef0;
   color: #77868d;
-  font-size: 8px;
+  font-size: 9px;
   font-weight: 750;
   white-space: nowrap;
 }
@@ -3494,7 +3494,7 @@
   padding: 10px 8px;
   border-bottom: 1px solid #eef1f2;
   color: #425865;
-  font-size: 9px;
+  font-size: 10px;
   vertical-align: middle;
 }
 
@@ -3506,7 +3506,7 @@
   display: block;
   margin-top: 4px;
   color: #819099;
-  font-size: 8px;
+  font-size: 9px;
 }
 
 .isuzu-amount {
@@ -3516,14 +3516,14 @@
 
 .isuzu-muted {
   color: #87949a;
-  font-size: 8px;
+  font-size: 9px;
 }
 
 .isuzu-status {
   display: inline-flex;
   padding: 5px 7px;
   border-radius: 999px;
-  font-size: 8px;
+  font-size: 9px;
   font-weight: 750;
   white-space: nowrap;
 }
@@ -3558,17 +3558,17 @@
   height: 36px;
   color: #6291a0;
   background: #edf6f8;
-  font-size: 18px;
+  font-size: 19px;
 }
 
 .isuzu-empty-state strong {
   color: #425865;
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .isuzu-empty-state small {
   color: #87949a;
-  font-size: 8px;
+  font-size: 9px;
 }
 
 @media (max-width: 1050px) {
@@ -3939,7 +3939,7 @@
   place-items: center;
   border-radius: 10px;
   background: rgb(255 255 255 / 72%);
-  font-size: 17px;
+  font-size: 18px;
   font-weight: 800;
 }
 
@@ -3952,7 +3952,7 @@
 
 .quick-finance-button strong {
   overflow: hidden;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -3961,13 +3961,13 @@
 .quick-finance-button small {
   overflow: hidden;
   color: #7f8686;
-  font-size: 8px;
+  font-size: 9px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .quick-finance-arrow {
-  font-size: 16px;
+  font-size: 17px;
   transition: transform 0.2s ease;
 }
 
@@ -3988,7 +3988,7 @@
   display: grid;
   gap: 4px;
   color: #747a7d;
-  font-size: 8px;
+  font-size: 9px;
   font-weight: 750;
 }
 
@@ -4002,7 +4002,7 @@
   color: #45494c;
   background: #fff;
   font: inherit;
-  font-size: 9px;
+  font-size: 10px;
 }
 
 .home-tracking-month-picker input:focus,
@@ -4027,7 +4027,7 @@
   color: #777c7e;
   background: transparent;
   font: inherit;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 700;
   cursor: pointer;
   transition:
@@ -4062,7 +4062,7 @@
   border-radius: 10px;
   color: #a4564b;
   background: #f6e8e3;
-  font-size: 17px;
+  font-size: 18px;
 }
 
 .home-tracking-selected-week > div:not(.home-tracking-selected-week-totals) {
@@ -4073,12 +4073,12 @@
 
 .home-tracking-selected-week > div:not(.home-tracking-selected-week-totals) strong {
   color: #484b4d;
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .home-tracking-selected-week > div:not(.home-tracking-selected-week-totals) span {
   color: #818588;
-  font-size: 9px;
+  font-size: 10px;
 }
 
 .home-tracking-selected-week-totals {
@@ -4090,13 +4090,13 @@
 
 .home-tracking-selected-week-totals strong {
   color: #984b43;
-  font-size: 11px;
+  font-size: 12px;
   white-space: nowrap;
 }
 
 .home-tracking-selected-week-totals small {
   color: #68796d;
-  font-size: 9px;
+  font-size: 10px;
   white-space: nowrap;
 }
 
@@ -4148,7 +4148,7 @@
 
   .welcome-portrait figcaption {
     max-width: 82px;
-    font-size: 8px;
+    font-size: 9px;
   }
 
   .home-tracking-controls {
@@ -4175,7 +4175,7 @@
   }
 
   .home-tracking-selected-week-totals strong {
-    font-size: 11px;
+    font-size: 12px;
   }
 }
 
@@ -4226,7 +4226,7 @@
   max-width: 700px;
   color: #fff;
   font-family: inherit;
-  font-size: clamp(25px, 3.2vw, 34px);
+  font-size: clamp(26px, 3.2vw, 35px);
   font-weight: 750;
   letter-spacing: -0.035em;
   line-height: 1.1;
@@ -4237,7 +4237,7 @@
   max-width: 620px;
   margin: 9px 0 0;
   color: #d8e6e9;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.6;
 }
 
@@ -4272,7 +4272,7 @@
   border-radius: 10px;
   background: #fcfaf6;
   color: #64716e;
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .isuzu-paid-bulk-actions > span {
@@ -4346,13 +4346,13 @@
 .isuzu-invoice-editor .isuzu-panel-heading h3 {
   margin: 0;
   color: #2d3e42;
-  font-size: 16px;
+  font-size: 17px;
 }
 
 .isuzu-invoice-editor .isuzu-panel-heading p:last-child {
   margin: 6px 0 0;
   color: #77817e;
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.5;
 }
 
@@ -4378,7 +4378,7 @@
 .isuzu-invoice-editor-grid legend {
   padding: 0 6px;
   color: #8d5d42;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 800;
 }
 
@@ -4387,7 +4387,7 @@
   min-width: 0;
   gap: 5px;
   color: #596966;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 700;
 }
 
@@ -4401,7 +4401,7 @@
   color: #354746;
   background: #fff;
   font: inherit;
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .isuzu-invoice-editor-grid textarea {
@@ -4456,7 +4456,7 @@
 .invoice-seller p {
   margin: 3px 0 0;
   color: #687373;
-  font-size: 9px;
+  font-size: 10px;
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
@@ -4469,14 +4469,14 @@
   margin: 3px 0;
   color: #1d3444;
   font-family: Georgia, 'Times New Roman', serif;
-  font-size: 20px;
+  font-size: 21px;
   font-weight: 700;
   line-height: 1.15;
 }
 
 .invoice-overline {
   color: #9c6845 !important;
-  font-size: 8px !important;
+  font-size: 9px !important;
   font-weight: 800;
   letter-spacing: 0.13em;
 }
@@ -4490,7 +4490,7 @@
 }
 
 .invoice-kind span {
-  font-size: 7px;
+  font-size: 8px;
   font-weight: 800;
   letter-spacing: 0.12em;
 }
@@ -4498,13 +4498,13 @@
 .invoice-kind strong {
   color: #1d3444;
   font-family: Georgia, 'Times New Roman', serif;
-  font-size: 20px;
+  font-size: 21px;
   letter-spacing: 0.06em;
 }
 
 .invoice-kind small {
   color: #727d79;
-  font-size: 9px;
+  font-size: 10px;
 }
 
 .invoice-rule {
@@ -4528,7 +4528,7 @@
   border: 1px solid #e8e5df;
   border-radius: 7px;
   background: #fcfbf8;
-  font-size: 9px;
+  font-size: 10px;
 }
 
 .invoice-meta-row span {
@@ -4555,27 +4555,27 @@
   justify-content: space-between;
   gap: 10px;
   color: #9c6845;
-  font-size: 8px;
+  font-size: 9px;
   font-weight: 800;
   letter-spacing: 0.08em;
 }
 
 .invoice-client-heading small {
   color: #79827e;
-  font-size: 8px;
+  font-size: 9px;
   letter-spacing: normal;
 }
 
 .invoice-client-card h3 {
   margin: 8px 0 4px;
   color: #1d3444;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .invoice-client-card p {
   margin: 3px 0 0;
   color: #626f6f;
-  font-size: 9px;
+  font-size: 10px;
   line-height: 1.4;
 }
 
@@ -4583,7 +4583,7 @@
   width: 100%;
   border-collapse: collapse;
   table-layout: auto;
-  font-size: 8px;
+  font-size: 9px;
 }
 
 .invoice-items th,
@@ -4597,7 +4597,7 @@
 .invoice-items th {
   color: #304b52;
   background: #f3f1eb;
-  font-size: 7px;
+  font-size: 8px;
   font-weight: 700;
 }
 
@@ -4610,7 +4610,7 @@
   margin-top: 12px;
   border-collapse: collapse;
   table-layout: auto;
-  font-size: 8px;
+  font-size: 9px;
 }
 
 .invoice-delivery-table th,
@@ -4624,7 +4624,7 @@
 .invoice-delivery-table th {
   color: #304b52;
   background: #f3f1eb;
-  font-size: 7px;
+  font-size: 8px;
 }
 
 .invoice-items thead,
@@ -4658,7 +4658,7 @@
 .invoice-signature-text {
   margin: 16px 0 0;
   color: #34474b;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
 }
 
@@ -4667,7 +4667,7 @@
   padding: 8px 10px;
   color: #33464b;
   background: #f3f1eb;
-  font-size: 9px;
+  font-size: 10px;
 }
 
 .invoice-tax-summary > div,
@@ -4677,7 +4677,7 @@
   gap: 12px;
   padding: 7px 10px;
   border-top: 1px solid #ece9e2;
-  font-size: 9px;
+  font-size: 10px;
 }
 
 .invoice-tax-summary span,
@@ -4714,7 +4714,7 @@
 }
 
 .invoice-grand-total strong {
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .invoice-amount-words {
@@ -4728,21 +4728,21 @@
 
 .invoice-amount-words span {
   color: #79827e;
-  font-size: 8px;
+  font-size: 9px;
   font-weight: 700;
 }
 
 .invoice-amount-words strong {
   min-height: 12px;
   color: #34474b;
-  font-size: 9px;
+  font-size: 10px;
   font-style: italic;
 }
 
 .invoice-notes {
   margin-top: 9px;
   color: #687371;
-  font-size: 9px;
+  font-size: 10px;
 }
 
 .invoice-notes p {
@@ -4753,7 +4753,7 @@
 .invoice-page-number {
   margin-top: 10px;
   color: #8a928e;
-  font-size: 7px;
+  font-size: 8px;
   letter-spacing: 0.08em;
   text-align: center;
 }
@@ -4777,7 +4777,7 @@
   }
 
   .invoice-delivery-table {
-    font-size: 7px;
+    font-size: 8px;
   }
 }
 
@@ -4951,12 +4951,12 @@
 
   body.isuzu-print-mode .invoice-seller h2,
   body.isuzu-print-mode .invoice-kind strong {
-    font-size: 16px;
+    font-size: 17px;
   }
 
   body.isuzu-print-mode .invoice-seller p {
     margin-top: 3px;
-    font-size: 9px;
+    font-size: 10px;
     line-height: 1.4;
   }
 
@@ -4971,7 +4971,7 @@
 
   body.isuzu-print-mode .invoice-meta-row > div {
     padding: 7px 9px;
-    font-size: 9px;
+    font-size: 10px;
   }
 
   body.isuzu-print-mode .invoice-client-card {
@@ -4982,17 +4982,17 @@
 
   body.isuzu-print-mode .invoice-client-card h3 {
     margin: 7px 0 4px;
-    font-size: 12px;
+    font-size: 13px;
   }
 
   body.isuzu-print-mode .invoice-client-card p {
     margin-top: 2px;
-    font-size: 9px;
+    font-size: 10px;
     line-height: 1.4;
   }
 
   body.isuzu-print-mode .invoice-items {
-    font-size: 8px;
+    font-size: 9px;
   }
 
   body.isuzu-print-mode .invoice-items td {
@@ -5001,7 +5001,7 @@
 
   body.isuzu-print-mode .invoice-delivery-table {
     margin-top: 10px;
-    font-size: 8px;
+    font-size: 9px;
   }
 
   body.isuzu-print-mode .invoice-items th,
@@ -5020,12 +5020,12 @@
   body.isuzu-print-mode .invoice-tax-summary > div,
   body.isuzu-print-mode .invoice-totals > div {
     padding: 7px 8px;
-    font-size: 9px;
+    font-size: 10px;
   }
 
   body.isuzu-print-mode .invoice-signature-text {
     margin-top: 12px;
-    font-size: 12px;
+    font-size: 13px;
   }
 
   body.isuzu-print-mode .invoice-amount-words {
@@ -5036,7 +5036,7 @@
 
   body.isuzu-print-mode .invoice-notes {
     margin-top: 8px;
-    font-size: 9px;
+    font-size: 10px;
   }
 
   body.isuzu-print-mode .invoice-page-number {
@@ -5128,13 +5128,13 @@
   border-radius: 50%;
   color: #65846c;
   background: #edf3eb;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .tracking-footnote p {
   margin: 0;
   color: #7d8982;
-  font-size: 9px;
+  font-size: 10px;
   line-height: 1.55;
 }
 
@@ -5148,7 +5148,7 @@
   display: grid;
   gap: 5px;
   color: #76827b;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 700;
 }
 
@@ -5171,7 +5171,7 @@
   margin: 4px 0 0;
   color: #293d37;
   font-family: Georgia, 'Times New Roman', serif;
-  font-size: 19px;
+  font-size: 20px;
   font-weight: 500;
 }
 
@@ -5188,7 +5188,7 @@
   padding: 10px 13px;
   border: 1px solid #e5e0d4;
   border-radius: 11px;
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .tracking-message-error {
@@ -5228,7 +5228,7 @@
   border-radius: 12px;
   color: #61745f;
   background: #e9eee4;
-  font-size: 18px;
+  font-size: 19px;
   font-weight: 800;
 }
 
@@ -5236,13 +5236,13 @@
   margin: 4px 0 0;
   color: #30453b;
   font-family: Georgia, 'Times New Roman', serif;
-  font-size: 24px;
+  font-size: 25px;
   font-weight: 500;
 }
 
 .tracking-total-due > span {
   color: #75817c;
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .tracking-member-cards {
@@ -5294,7 +5294,7 @@
   border-radius: 14px;
   color: #3c7455;
   background: #e9f3eb;
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 800;
 }
 
@@ -5312,7 +5312,7 @@
   margin: 4px 0 0;
   color: #293d37;
   font-family: Georgia, 'Times New Roman', serif;
-  font-size: 22px;
+  font-size: 23px;
   font-weight: 500;
 }
 
@@ -5322,7 +5322,7 @@
   border-radius: 999px;
   color: #64746c;
   background: #f2f4ef;
-  font-size: 8px;
+  font-size: 9px;
   font-weight: 750;
 }
 
@@ -5344,14 +5344,14 @@
 .tracking-member-totals dt,
 .tracking-member-due > span {
   color: #79837d;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 650;
 }
 
 .tracking-member-totals dd {
   margin: 0;
   color: #384b42;
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 800;
   overflow-wrap: anywhere;
 }
@@ -5366,13 +5366,13 @@
 
 .tracking-member-due > span {
   color: #596b60;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .tracking-member-due > strong {
   color: #a84737;
   font-family: Georgia, 'Times New Roman', serif;
-  font-size: clamp(22px, 3vw, 29px);
+  font-size: clamp(23px, 3vw, 30px);
   font-weight: 500;
   overflow-wrap: anywhere;
   text-align: right;
@@ -5391,7 +5391,7 @@
   min-height: 42px;
   color: #fff;
   background: linear-gradient(135deg, #548869, #39724f);
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .tracking-member-card .tracking-reimburse-button:hover:not(:disabled) {
@@ -5414,13 +5414,13 @@
   display: grid;
   gap: 4px;
   color: #596b60;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 750;
 }
 
 .tracking-reimbursement-amount > span small {
   color: #7d8781;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 500;
 }
 
@@ -5433,7 +5433,7 @@
   color: #34483b;
   background: #fff;
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
 }
 
@@ -5445,14 +5445,14 @@
 .tracking-member-card-footer > small,
 .tracking-member-owner-note {
   color: #7d8781;
-  font-size: 9px;
+  font-size: 10px;
   line-height: 1.45;
   text-align: center;
 }
 
 .tracking-member-settled {
   color: #39724f;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   text-align: center;
 }
@@ -5469,7 +5469,7 @@
 .tracking-reimbursement-history h4 {
   margin: 0;
   color: #586860;
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .tracking-reimbursement-history ul {
@@ -5491,7 +5491,7 @@
   border-radius: 8px;
   color: #6f7a73;
   background: #f7f8f4;
-  font-size: 9px;
+  font-size: 10px;
 }
 
 .tracking-reimbursement-history time {
@@ -5500,14 +5500,14 @@
 
 .tracking-reimbursement-history strong {
   color: #39724f;
-  font-size: 10px;
+  font-size: 11px;
   white-space: nowrap;
 }
 
 .tracking-reimbursement-history > p {
   margin: 0;
   color: #8a938e;
-  font-size: 9px;
+  font-size: 10px;
 }
 
 .tracking-expense-history {
@@ -5531,14 +5531,14 @@
   margin: 4px 0;
   color: #293d37;
   font-family: Georgia, 'Times New Roman', serif;
-  font-size: 19px;
+  font-size: 20px;
   font-weight: 500;
 }
 
 .tracking-expense-heading p:last-child {
   margin: 0;
   color: #75817c;
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .tracking-expense-heading > span {
@@ -5547,7 +5547,7 @@
   border-radius: 999px;
   color: #67776d;
   background: #f2f4ef;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 750;
 }
 
@@ -5569,7 +5569,7 @@
 
 .tracking-expense-filters label > span {
   color: #6f7a73;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 700;
 }
 
@@ -5583,7 +5583,7 @@
   color: #3c4c43;
   background: #fff;
   font: inherit;
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .tracking-filter-reset {
@@ -5594,7 +5594,7 @@
   color: #51685a;
   background: #fff;
   font: inherit;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
@@ -5609,7 +5609,7 @@
   padding: 9px 18px;
   color: #a14236;
   background: #fff4f0;
-  font-size: 9px;
+  font-size: 10px;
 }
 
 .tracking-expense-table-wrap {
@@ -5627,7 +5627,7 @@
   padding: 10px 12px;
   color: #89918c;
   background: #fbfaf7;
-  font-size: 8px;
+  font-size: 9px;
   font-weight: 800;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -5637,7 +5637,7 @@
   padding: 10px 12px;
   border-top: 1px solid #f0efea;
   color: #65726b;
-  font-size: 10px;
+  font-size: 11px;
   white-space: nowrap;
 }
 
@@ -5652,13 +5652,13 @@
 
 .tracking-expense-table-wrap td:nth-child(3) strong {
   color: #43544c;
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .tracking-expense-table-wrap td:nth-child(3) small {
   margin-top: 3px;
   color: #8b948f;
-  font-size: 8px;
+  font-size: 9px;
 }
 
 .tracking-expense-amount {
@@ -5667,7 +5667,7 @@
 
 .tracking-pending-status {
   color: #987139;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 750;
 }
 
@@ -5683,7 +5683,7 @@
   border-radius: 7px;
   color: inherit;
   background: transparent;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -5711,7 +5711,7 @@
   border-radius: 10px;
   color: #5e7086;
   background: #edf2f7;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
 }
 
@@ -5745,7 +5745,7 @@
 .tracking-breakdown-copy > div > strong {
   overflow: hidden;
   color: #495a53;
-  font-size: 10px;
+  font-size: 11px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -5753,12 +5753,12 @@
 .tracking-breakdown-copy small {
   flex: 0 0 auto;
   color: #8b948f;
-  font-size: 8px;
+  font-size: 9px;
 }
 
 .tracking-breakdown-copy .tracking-reimbursement-breakdown {
   color: #737f78;
-  font-size: 8px;
+  font-size: 9px;
   line-height: 1.45;
 }
 
@@ -5784,14 +5784,14 @@
 .tracking-breakdown-amount {
   flex: 0 0 auto;
   color: #46564f;
-  font-size: 9px;
+  font-size: 10px;
 }
 
 .tracking-state,
 .tracking-table-state {
   padding: 25px 12px;
   color: #7f8a84;
-  font-size: 10px;
+  font-size: 11px;
   text-align: center;
 }
 
@@ -5799,7 +5799,7 @@
   padding: 11px 12px;
   border-bottom: 1px solid #f0efea;
   color: #65726b;
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .tracking-purchase-row time {
@@ -5814,7 +5814,7 @@
   border-radius: 999px;
   color: #596c7f;
   background: #eef2f6;
-  font-size: 9px;
+  font-size: 10px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -5826,13 +5826,13 @@
 
 .tracking-purchase-description {
   color: #43544c;
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .tracking-purchase-category {
   margin-top: 3px;
   color: #8b948f;
-  font-size: 8px;
+  font-size: 9px;
 }
 
 .tracking-purchase-amount {
@@ -5851,7 +5851,7 @@
   border-radius: 999px;
   color: #2e704d;
   background: #f0faf3;
-  font-size: 8px;
+  font-size: 9px;
   font-weight: 750;
   white-space: nowrap;
 }
@@ -5864,7 +5864,7 @@
   color: #326347;
   background: #f4faf5;
   font: inherit;
-  font-size: 8px;
+  font-size: 9px;
   font-weight: 750;
   white-space: nowrap;
   cursor: pointer;
@@ -5903,7 +5903,7 @@
   color: #fff;
   background: linear-gradient(135deg, #c45642, #a63e30);
   box-shadow: 0 12px 28px rgb(111 49 38 / 28%);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   cursor: pointer;
   transition:
@@ -5928,7 +5928,7 @@
   place-items: center;
   border-radius: 8px;
   background: rgb(255 255 255 / 16%);
-  font-size: 20px;
+  font-size: 21px;
   line-height: 1;
 }
 
@@ -5964,7 +5964,7 @@
   }
 
   .tracking-hero-copy > p:last-child {
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .tracking-hero-mark {
@@ -5975,7 +5975,7 @@
   .tracking-shared-badge {
     top: 14px;
     right: 14px;
-    font-size: 7px;
+    font-size: 8px;
   }
 
   .tracking-section-heading {
@@ -6013,7 +6013,7 @@
 
   .tracking-table-wrap th {
     padding: 9px 7px;
-    font-size: 7px;
+    font-size: 8px;
   }
 
   .tracking-toolbar {
@@ -6095,26 +6095,26 @@
   width: 48px;
   height: 48px;
   border-radius: 14px;
-  font-size: 19px;
+  font-size: 20px;
   box-shadow: inset 0 0 0 1px rgb(25 115 145 / 8%);
 }
 
 .isuzu-page:not(.isuzu-analytics-only) .isuzu-vehicle-panel .isuzu-section-kicker {
   margin-bottom: 6px;
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .isuzu-page:not(.isuzu-analytics-only) .isuzu-vehicle-panel .isuzu-panel-heading h3 {
   margin-bottom: 5px;
   color: #173d51;
-  font-size: clamp(21px, 2.2vw, 27px);
+  font-size: clamp(22px, 2.2vw, 28px);
   font-weight: 750;
   letter-spacing: -0.035em;
 }
 
 .isuzu-page:not(.isuzu-analytics-only) .isuzu-vehicle-panel .isuzu-panel-heading > div:nth-child(2) > p:last-child {
   color: #627985;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .isuzu-page:not(.isuzu-analytics-only) .isuzu-vehicle-panel .isuzu-button-primary {
@@ -6122,7 +6122,7 @@
   padding: 10px 15px;
   border-radius: 10px;
   box-shadow: 0 6px 15px rgb(38 124 145 / 20%);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .isuzu-page:not(.isuzu-analytics-only) .isuzu-vehicle-panel .isuzu-entry-form {
@@ -6145,12 +6145,12 @@
   padding: 12px 11px;
   color: #58717d;
   background: #f5f9fa;
-  font-size: 9px;
+  font-size: 10px;
 }
 
 .isuzu-page:not(.isuzu-analytics-only) .isuzu-vehicle-panel .isuzu-table td {
   padding: 12px 11px;
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .isuzu-page:not(.isuzu-analytics-only) .isuzu-vehicle-panel .isuzu-table {
@@ -6215,21 +6215,21 @@
 }
 
 .home-tracking-heading h4 {
-  font-size: clamp(17px, 2vw, 21px);
+  font-size: clamp(18px, 2vw, 22px);
   font-weight: 750;
 }
 
 .home-tracking-heading > div > p:last-child {
   margin: 6px 0 0;
   color: #72787c;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.55;
 }
 
 .home-tracking-eyebrow {
   margin: 0 0 5px;
   color: #a25a50;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.13em;
 }
@@ -6245,7 +6245,7 @@
   border-radius: 9px;
   color: #934a42;
   background: rgb(180 91 80 / 6%);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 750;
   text-decoration: none;
   transition:
@@ -6255,7 +6255,7 @@
 }
 
 .home-tracking-link span {
-  font-size: 14px;
+  font-size: 15px;
   transition: transform 0.2s ease;
 }
 
@@ -6301,7 +6301,7 @@
   border-radius: 9px;
   color: #a44f46;
   background: rgb(180 91 80 / 10%);
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 800;
 }
 
@@ -6313,14 +6313,14 @@
 
 .home-tracking-metric > div > span {
   color: #777b7e;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 650;
 }
 
 .home-tracking-metric strong {
   overflow-wrap: anywhere;
   color: #34383b;
-  font-size: clamp(16px, 2vw, 21px);
+  font-size: clamp(17px, 2vw, 22px);
   font-weight: 800;
   letter-spacing: -0.035em;
 }
@@ -6336,7 +6336,7 @@
 
 .home-tracking-metric small {
   color: #8b8e90;
-  font-size: 9px;
+  font-size: 10px;
   line-height: 1.4;
 }
 
@@ -6360,14 +6360,14 @@
 }
 
 .home-tracking-panel-heading h5 {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 750;
 }
 
 .home-tracking-panel-heading > span {
   flex: 0 0 auto;
   color: #85888a;
-  font-size: 9px;
+  font-size: 10px;
 }
 
 .home-tracking-breakdown-list {
@@ -6408,7 +6408,7 @@
   width: 42px;
   height: 42px;
   border-radius: 13px;
-  font-size: 16px;
+  font-size: 17px;
 }
 
 .home-tracking-member-card-heading > div {
@@ -6419,7 +6419,7 @@
 
 .home-tracking-member-card-heading > div > small {
   color: #78827a;
-  font-size: 8px;
+  font-size: 9px;
   font-weight: 750;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -6427,14 +6427,14 @@
 
 .home-tracking-member-name {
   color: #293d30 !important;
-  font-size: 17px !important;
+  font-size: 18px !important;
   font-weight: 800 !important;
 }
 
 .home-tracking-member-purchase-count {
   margin-left: auto;
   color: #7b837d;
-  font-size: 9px;
+  font-size: 10px;
   white-space: nowrap;
 }
 
@@ -6452,7 +6452,7 @@
 .home-tracking-recent-avatar {
   color: #8f4b43;
   background: #f7e9e5;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
 }
 
@@ -6509,7 +6509,7 @@
 
 .home-tracking-member-balance small {
   color: #647a65;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -6517,7 +6517,7 @@
 
 .home-tracking-member-balance strong {
   color: #2e5939;
-  font-size: clamp(24px, 3vw, 32px);
+  font-size: clamp(25px, 3vw, 33px);
   font-weight: 850;
   letter-spacing: -0.035em;
   line-height: 1.1;
@@ -6525,7 +6525,7 @@
 
 .home-tracking-member-balance > span {
   color: #718174;
-  font-size: 9px;
+  font-size: 10px;
 }
 
 .home-tracking-member-period {
@@ -6544,12 +6544,12 @@
 
 .home-tracking-member-period small {
   color: #79827b;
-  font-size: 9px;
+  font-size: 10px;
 }
 
 .home-tracking-member-period strong {
   color: #434d46;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 800;
 }
 
@@ -6561,7 +6561,7 @@
 .home-tracking-breakdown-copy strong {
   overflow: hidden;
   color: #45494c;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -6570,7 +6570,7 @@
 .home-tracking-breakdown-copy small {
   flex: 0 0 auto;
   color: #8c9092;
-  font-size: 9px;
+  font-size: 10px;
 }
 
 .home-tracking-bar {
@@ -6593,7 +6593,7 @@
 
 .home-tracking-breakdown-amount {
   color: #4a4b4c;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 750;
   white-space: nowrap;
 }
@@ -6617,7 +6617,7 @@
 .home-tracking-week > span {
   padding-top: 10px;
   color: #6f7477;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 650;
 }
 
@@ -6640,12 +6640,12 @@
 .home-tracking-week-totals span,
 .home-tracking-week-person-metrics small {
   color: #858b88;
-  font-size: 8px;
+  font-size: 9px;
 }
 
 .home-tracking-week-totals strong {
   color: #4a4b4c;
-  font-size: 9px;
+  font-size: 10px;
   text-align: right;
   white-space: nowrap;
 }
@@ -6662,7 +6662,7 @@
 
 .home-tracking-week-person-name {
   color: #444c47;
-  font-size: 9px;
+  font-size: 10px;
 }
 
 .home-tracking-week-person-metrics {
@@ -6680,7 +6680,7 @@
 
 .home-tracking-week-person-metrics strong {
   color: #4a4b4c;
-  font-size: 9px;
+  font-size: 10px;
   text-align: right;
   white-space: nowrap;
 }
@@ -6693,7 +6693,7 @@
   margin: 0;
   padding: 8px 9px;
   color: #858b88;
-  font-size: 8px;
+  font-size: 9px;
 }
 
 .home-tracking-recent-list {
@@ -6726,7 +6726,7 @@
 .home-tracking-recent-description strong {
   overflow: hidden;
   color: #43474a;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -6735,14 +6735,14 @@
 .home-tracking-recent-description > span {
   overflow: hidden;
   color: #83878a;
-  font-size: 9px;
+  font-size: 10px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .home-tracking-repayment-status {
   color: #8b6a2f;
-  font-size: 8px;
+  font-size: 9px;
   font-weight: 700;
 }
 
@@ -6753,7 +6753,7 @@
 .home-tracking-recorded-by {
   overflow: hidden;
   color: #85898b;
-  font-size: 9px;
+  font-size: 10px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -6765,7 +6765,7 @@
 
 .home-tracking-recent-amount {
   color: #984b43;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   white-space: nowrap;
 }
@@ -6778,7 +6778,7 @@
   border-radius: 9px;
   color: #7d7774;
   background: #fdfaf9;
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.5;
 }
 
@@ -6928,7 +6928,7 @@
 
 .finance-transaction-description > small {
   color: #8a7959;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
 }
 
@@ -6953,7 +6953,7 @@
 .audit-history-list pre {
   margin: 0;
   color: #64716e;
-  font-size: 12px;
+  font-size: 13px;
   overflow-wrap: anywhere;
 }
 
@@ -7036,7 +7036,7 @@
   height: 40px;
   border: 1px solid rgb(255 255 255 / 75%);
   border-radius: 13px;
-  font-size: 17px;
+  font-size: 18px;
   box-shadow: 0 3px 9px rgb(30 55 65 / 8%);
 }
 
@@ -7078,20 +7078,20 @@
 
 .isuzu-page:not(.isuzu-analytics-only) .isuzu-kpi > div > span {
   color: #415762;
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .isuzu-page:not(.isuzu-analytics-only) .isuzu-kpi > div > strong {
   color: #203d4b;
   font-family: inherit;
-  font-size: clamp(19px, 2vw, 25px);
+  font-size: clamp(20px, 2vw, 26px);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
 
 .isuzu-page:not(.isuzu-analytics-only) .isuzu-kpi > div > small {
   color: #697f88;
-  font-size: 9px;
+  font-size: 10px;
 }
 
 .isuzu-page:not(.isuzu-analytics-only) .isuzu-check-panel,
@@ -7119,7 +7119,7 @@
 .isuzu-page:not(.isuzu-analytics-only) .isuzu-check-panel .isuzu-panel-heading h3,
 .isuzu-page:not(.isuzu-analytics-only) .isuzu-check-history .isuzu-panel-heading h3 {
   color: #203d4b;
-  font-size: 18px;
+  font-size: 19px;
   font-weight: 750;
   letter-spacing: -0.02em;
 }
@@ -7134,7 +7134,7 @@
 .isuzu-page:not(.isuzu-analytics-only) .isuzu-table thead th {
   color: #405967;
   background: #f0f5f7;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 750;
   letter-spacing: 0.045em;
   text-transform: uppercase;
@@ -7158,7 +7158,7 @@
   gap: 6px;
   padding: 6px 9px;
   border: 1px solid transparent;
-  font-size: 9px;
+  font-size: 10px;
 }
 
 .isuzu-page:not(.isuzu-analytics-only) .isuzu-status::before {
