@@ -171,7 +171,9 @@ describe('Isuzu', () => {
     const row = Array.from(
       element.querySelectorAll<HTMLTableRowElement>('.isuzu-vehicle-panel tbody tr'),
     ).find((candidate) => candidate.textContent?.includes(vehicle.reference));
-    row?.querySelector<HTMLButtonElement>('.isuzu-button-danger')?.click();
+    Array.from(row?.querySelectorAll<HTMLButtonElement>('button') ?? [])
+      .find((button) => button.textContent?.trim() === 'Supprimer')
+      ?.click();
     await fixture.whenStable();
     fixture.detectChanges();
 
