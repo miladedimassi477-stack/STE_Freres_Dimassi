@@ -165,7 +165,7 @@
                   <strong>{{ formatAmount(stats.advancesPaid) }}</strong>
                 </div>
                 <div class="finance-cost-line">
-                  <span><i class="finance-dot finance-dot-other"></i> Autres dépenses</span>
+                  <span><i class="finance-dot finance-dot-other"></i> Garage</span>
                   <strong>{{ formatAmount(stats.otherCashOutflow) }}</strong>
                 </div>
                 <div class="finance-cost-total">
@@ -476,6 +476,21 @@
               <span>Règlements <strong>{{ stats.paymentCount }}</strong></span>
             </div>
 
+            <section class="hrms-advance-day-averages" aria-labelledby="hrms-advance-days-title">
+              <header class="hrms-detail-heading">
+                <h5 id="hrms-advance-days-title">Avances moyennes par jour de travail</h5>
+                <span>Moyenne sur les semaines du mois</span>
+              </header>
+              <div>
+                @for (average of stats.advanceDayAverages; track $index) {
+                  <span>
+                    {{ ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'][$index] }}
+                    <strong>{{ formatAmount(average) }}</strong>
+                  </span>
+                }
+              </div>
+            </section>
+
             <div class="hrms-analytics-details">
               <section class="hrms-weekly-panel" aria-labelledby="hrms-weekly-title">
                 <header class="hrms-detail-heading">
@@ -554,6 +569,12 @@
                           <th scope="col">Jours travaillés</th>
                           <th scope="col">Absences</th>
                           <th scope="col">Avances</th>
+                          <th scope="col">Lun</th>
+                          <th scope="col">Mar</th>
+                          <th scope="col">Mer</th>
+                          <th scope="col">Jeu</th>
+                          <th scope="col">Ven</th>
+                          <th scope="col">Sam</th>
                           <th scope="col">Salaires remis</th>
                         </tr>
                       </thead>
@@ -577,6 +598,9 @@
                               {{ formatAmount(worker.advancesPaid) }}
                               <small>{{ worker.advanceCount }} avance(s)</small>
                             </td>
+                            @for (amount of worker.advanceAmountsByDay; track $index) {
+                              <td>{{ formatAmount(amount) }}</td>
+                            }
                             <td>
                               {{ formatAmount(worker.payrollCashPaid) }}
                               <small>{{ worker.paymentCount }} règlement(s)</small>
@@ -833,6 +857,14 @@
                     <small>Dépensé au total</small>
                     <strong>{{ formatAmount(member.amount) }}</strong>
                     <span>Montant cumulé pour ce mois</span>
+                  </div>
+                  <div
+                    class="home-tracking-member-earning"
+                    [class.home-tracking-member-earning-negative]="member.earningShare < 0"
+                  >
+                    <span>Part de bénéfice net · 50 %</span>
+                    <strong>{{ formatAmount(member.earningShare) }}</strong>
+                    <small>Résultat net de l’entreprise divisé entre Sami et Zied</small>
                   </div>
                   <div class="home-tracking-member-categories">
                     @for (category of member.categories; track category.name) {

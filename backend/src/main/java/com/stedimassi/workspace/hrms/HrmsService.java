@@ -272,6 +272,46 @@ public class HrmsService {
         return toAdvanceResponse(advance);
     }
 
+    @Transactional
+    public void deleteAdvance(Long advanceId, Long userId) {
+        HrmsAdvance advance = advances.findByIdForUpdate(advanceId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Advance not found."));
+        if (advance.getRemainingBalance().compareTo(advance.getAmount()) != 0
+                || settlements.existsByWorker_IdAndWeekStart(
+                        advance.getWorker().getId(),
+                        mondayOf(advance.getIssuedOn())
+                )) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "An advance cannot be deleted after its balance has been used by payroll."
+            );
+        }
+        CompanyMoneyMovement movement = movements.findByAdvance_Id(advanceId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.CONFLICT,
+                        "This legacy advance has no linked finance record and cannot be deleted."
+                ));
+        AppUser actor = findUser(userId);
+        audit.record(
+                "ADVANCE",
+                advanceId,
+                "DELETED",
+                actor,
+                advanceSnapshot(advance),
+                null
+        );
+        audit.record(
+                "MONEY_MOVEMENT",
+                movement.getId(),
+                "DELETED",
+                actor,
+                movementSnapshot(movement),
+                null
+        );
+        movements.delete(movement);
+        advances.delete(advance);
+    }
+
     @Transactional(readOnly = true)
     public List<PayrollResponse> getPayroll(LocalDate weekStart) {
         requireMonday(weekStart);

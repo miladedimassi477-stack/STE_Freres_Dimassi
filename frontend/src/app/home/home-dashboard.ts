@@ -41,6 +41,7 @@ interface WorkerMonthStats {
   attendanceRate: number | null;
   advanceCount: number;
   advancesPaid: number;
+  advanceAmountsByDay: number[];
   paymentCount: number;
   payrollCashPaid: number;
 }
@@ -81,6 +82,7 @@ interface TrackingMember {
   name: string;
   amount: number;
   count: number;
+  earningShare: number;
   categories: TrackingCategory[];
 }
 
@@ -98,6 +100,7 @@ interface HrmsMonthStats {
   advanceCount: number;
   advancesPaid: number;
   averageAdvancePerWeek: number;
+  advanceDayAverages: number[];
   outstandingAdvanceBalance: number;
   paymentCount: number;
   payrollCashPaid: number;
@@ -666,6 +669,7 @@ export class HomeDashboard implements OnInit {
         attendanceRate: null,
         advanceCount: 0,
         advancesPaid: 0,
+        advanceAmountsByDay: [0, 0, 0, 0, 0, 0],
         paymentCount: 0,
         payrollCashPaid: 0,
       });
@@ -725,6 +729,7 @@ export class HomeDashboard implements OnInit {
 
     let advanceCount = 0;
     let advancesPaid = 0;
+    const advanceTotalsByDay = [0, 0, 0, 0, 0, 0];
     for (const advance of monthlyAdvances) {
       advanceCount += 1;
       advancesPaid += advance.amount;
@@ -732,6 +737,11 @@ export class HomeDashboard implements OnInit {
       if (worker) {
         worker.advanceCount += 1;
         worker.advancesPaid += advance.amount;
+      }
+      const dayIndex = (new Date(`${advance.date}T12:00:00`).getDay() + 6) % 7;
+      if (dayIndex < 6) {
+        advanceTotalsByDay[dayIndex] += advance.amount;
+        if (worker) worker.advanceAmountsByDay[dayIndex] += advance.amount;
       }
       const week = weekBuilders.get(this.getWeekStart(advance.date));
       if (week) week.advancesPaid += advance.amount;
@@ -837,7 +847,13 @@ export class HomeDashboard implements OnInit {
       (left, right) =>
         right.occurredOn.localeCompare(left.occurredOn) || right.id.localeCompare(left.id),
     );
-    const tracking = this.buildTrackingStats(trackableMovements, start, end);
+    const netCashMovement = totalCashInflow - totalCashOutflow;
+    const tracking = this.buildTrackingStats(
+      trackableMovements,
+      start,
+      end,
+      netCashMovement,
+    );
 
     return {
       activeWorkerCount: workers.filter((worker) => worker.active).length,
@@ -851,6 +867,9 @@ export class HomeDashboard implements OnInit {
       advanceCount,
       advancesPaid,
       averageAdvancePerWeek: weekBuilders.size ? advancesPaid / weekBuilders.size : 0,
+      advanceDayAverages: advanceTotalsByDay.map((total) =>
+        weekBuilders.size ? total / weekBuilders.size : 0,
+      ),
       outstandingAdvanceBalance,
       paymentCount,
       payrollCashPaid,
@@ -859,7 +878,7 @@ export class HomeDashboard implements OnInit {
       otherCashOutflow,
       totalCashInflow,
       totalCashOutflow,
-      netCashMovement: totalCashInflow - totalCashOutflow,
+      netCashMovement,
       workers,
       weeks,
       transactions,
@@ -871,6 +890,7 @@ export class HomeDashboard implements OnInit {
     trackableMovements: MoneyMovement[],
     periodStart: string,
     periodEnd: string,
+    netCashMovement: number,
   ): TrackingMonthStats {
     const expenses = trackableMovements.filter(
       (movement) =>
@@ -884,7 +904,7 @@ export class HomeDashboard implements OnInit {
       );
       const byCategory = new Map<string, { amount: number; count: number }>();
       for (const movement of memberExpenses) {
-        const category = movement.category.trim() || 'Autres achats';
+        const category = movement.category.trim() || 'Garage';
         const total = byCategory.get(category) ?? { amount: 0, count: 0 };
         total.amount += movement.amount;
         total.count += 1;
@@ -898,6 +918,7 @@ export class HomeDashboard implements OnInit {
         name,
         amount: memberExpenses.reduce((total, movement) => total + movement.amount, 0),
         count: memberExpenses.length,
+        earningShare: netCashMovement / 2,
         categories: [...byCategory.entries()]
           .map(([categoryName, category]) => ({
             name: categoryName,

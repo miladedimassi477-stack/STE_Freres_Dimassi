@@ -151,6 +151,17 @@
             <span>Dépenses totales</span>
             <strong>{{ formatAmount(member.spent) }}</strong>
           </div>
+          @if (isHighestSpender(member.name) && canSettle()) {
+            <button
+              class="tracking-settle-button"
+              type="button"
+              [disabled]="settling()"
+              (click)="openSettlementConfirmation()"
+            >
+              <span aria-hidden="true">✓</span>
+              Confirmer le paiement reçu
+            </button>
+          }
         </article>
       }
     }
@@ -261,7 +272,11 @@
           <h2>{{ formatAmount(balance.amount) }}</h2>
         </div>
       </div>
-      <span><strong>{{ balance.debtor }}</strong> doit donner la différence à <strong>{{ balance.creditor }}</strong>.</span>
+      <div class="tracking-total-due-copy">
+        <span>
+          STE DIMASSI doit payer la différence à <strong>{{ balance.creditor }}</strong>.
+        </span>
+      </div>
     } @else {
       <div>
         <span class="tracking-total-due-icon" aria-hidden="true">✓</span>
@@ -273,4 +288,57 @@
       <span>Sami et Zied ont dépensé le même montant.</span>
     }
   </section>
+
+  @if (settlementConfirmationOpen()) {
+    <div class="tracking-settlement-backdrop" (click)="closeSettlementConfirmation()">
+      <section
+        class="tracking-settlement-confirmation"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="settlement-confirm-title"
+        (click)="$event.stopPropagation()"
+      >
+        <div>
+          <p class="tracking-kicker">CONFIRMATION DU RÈLEMENT</p>
+          <h3 id="settlement-confirm-title">Confirmer le paiement reçu ?</h3>
+          <p>
+            Saisissez combien STE DIMASSI a payé à
+            <strong>{{ settlement()?.creditor }}</strong>.
+          </p>
+          <label class="tracking-settlement-amount">
+            <span>Montant payé par STE DIMASSI</span>
+            <input
+              type="number"
+              min="0.001"
+              step="0.001"
+              [max]="settlement()?.amount ?? 0"
+              [value]="settlementAmount()"
+              (input)="updateSettlementAmount($event)"
+            />
+          </label>
+        </div>
+        @if (settlementError()) {
+          <p class="tracking-settlement-error" role="alert">{{ settlementError() }}</p>
+        }
+        <footer>
+          <button
+            class="tracking-confirm-cancel"
+            type="button"
+            [disabled]="settling()"
+            (click)="closeSettlementConfirmation()"
+          >
+            Annuler
+          </button>
+          <button
+            class="tracking-confirm-pay"
+            type="button"
+            [disabled]="settling()"
+            (click)="confirmSettlement()"
+          >
+            {{ settling() ? 'Enregistrement…' : 'Confirmer le montant reçu' }}
+          </button>
+        </footer>
+      </section>
+    </div>
+  }
 </main>

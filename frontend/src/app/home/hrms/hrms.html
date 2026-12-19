@@ -140,6 +140,14 @@
                         <option value="HALF_DAY">Demi-journée</option>
                         <option value="FULL_DAY">Journée complète</option>
                       </select>
+                      <span
+                        class="attendance-day-advance"
+                        [class.attendance-day-advance-active]="getAdvanceAmount(worker.id, dayIndex) > 0"
+                      >
+                        <span aria-hidden="true">↗</span>
+                        Avance
+                        <strong>{{ formatAmount(getAdvanceAmount(worker.id, dayIndex)) }}</strong>
+                      </span>
                     </label>
                   }
                 </div>
@@ -472,6 +480,17 @@
                     </svg>
                     Modifier
                   </button>
+                  <button
+                    class="text-button advance-action-button advance-delete-button"
+                    type="button"
+                    [disabled]="isWeekSettled(advance.workerId) || advance.remainingBalance < advance.amount"
+                    (click)="deleteAdvance(advance)"
+                  >
+                    <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                      <path d="M4.5 5.5h11M8 5.5V3.8h4v1.7M6.2 5.5l.7 11h6.2l.7-11M8.5 8v6M11.5 8v6" />
+                    </svg>
+                    Supprimer
+                  </button>
                 </div>
               </article>
             }
@@ -654,9 +673,16 @@
           </select></label
         >
         <label
-          >Date du versement <span>*</span
-          ><input name="date" type="date" required [value]="editingAdvance()?.date ?? selectedWeek()"
-        /></label>
+          >Jour du versement <span>*</span
+          ><select name="dayIndex" required [value]="advanceDayIndex()"
+            (change)="selectAdvanceDay($event)">
+            @for (day of weekDays(); track day.date; let dayIndex = $index) {
+              <option [value]="dayIndex" [selected]="dayIndex === advanceDayIndex()">
+                {{ day.label }} · {{ day.dayNumber }}
+              </option>
+            }
+          </select></label
+        >
         <label
           >Montant remis <span>*</span
           ><input

@@ -93,6 +93,14 @@ export interface MoneyMovementRequest {
   description: string | null;
 }
 
+export interface MoneyReimbursementEvent {
+  id: number;
+  memberName: string;
+  amount: number;
+  reimbursedOn: string;
+  reimbursedBy: string;
+}
+
 export interface Payroll {
   workerId: number;
   workerName: string;
@@ -149,6 +157,14 @@ export class HrmsApi {
     );
   }
 
+  getMoneyReimbursements(): Promise<MoneyReimbursementEvent[]> {
+    return firstValueFrom(
+      this.http.get<MoneyReimbursementEvent[]>(
+        `${API_BASE_URL}/hrms/money-movements/reimbursements`,
+      ),
+    );
+  }
+
   getAuditHistory(entityType: AuditRecord['entityType'], entityId: number): Promise<AuditRecord[]> {
     const params = new HttpParams().set('entityType', entityType).set('entityId', entityId);
     return firstValueFrom(
@@ -171,6 +187,15 @@ export class HrmsApi {
   deleteMoneyMovement(id: number): Promise<void> {
     return firstValueFrom(
       this.http.delete<void>(`${API_BASE_URL}/hrms/money-movements/${id}`),
+    );
+  }
+
+  reimburseMyOutstandingExpenses(amount: number): Promise<MoneyReimbursementEvent> {
+    return firstValueFrom(
+      this.http.patch<MoneyReimbursementEvent>(
+        `${API_BASE_URL}/hrms/money-movements/reimburse-self`,
+        { amount },
+      ),
     );
   }
 
@@ -218,6 +243,10 @@ export class HrmsApi {
     return firstValueFrom(
       this.http.put<Advance>(`${API_BASE_URL}/hrms/advances/${id}`, data),
     );
+  }
+
+  deleteAdvance(id: number): Promise<void> {
+    return firstValueFrom(this.http.delete<void>(`${API_BASE_URL}/hrms/advances/${id}`));
   }
 
   settlePayroll(workerId: number, weekStart: string, advanceDeduction: number): Promise<Payment> {

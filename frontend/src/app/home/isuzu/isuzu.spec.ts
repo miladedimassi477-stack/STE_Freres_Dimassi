@@ -256,7 +256,7 @@ describe('Isuzu', () => {
     expect(dialog.querySelector<HTMLInputElement>('[name="fodecRate"]')?.value).toBe('1');
     expect(dialog.querySelector<HTMLInputElement>('[name="vatRate"]')?.value).toBe('19');
     expect(element.querySelector('.invoice-amount-words')?.textContent).toContain(
-      'Six cents dinars tunisiens et neuf cent cinquante millimes',
+      'Cinq cents dinars tunisiens',
     );
     expect(element.querySelector('.invoice-signatures')).toBeNull();
     expect(element.querySelector('.invoice-signature-text')?.textContent).toBe(
@@ -297,7 +297,33 @@ describe('Isuzu', () => {
     expect(element.querySelector<HTMLDialogElement>('dialog.isuzu-invoice-dialog')?.open).toBe(true);
   });
 
-  it('opens the browser print dialog from the delivery-note preview', async () => {
+  it('prints individual invoice and quote documents for delivered vehicles', async () => {
+    const element = fixture.nativeElement as HTMLElement;
+
+    vehicleDocumentButton(element, 'ISZ-002', 'Facture').click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(element.querySelector('.invoice-kind strong')?.textContent).toContain('FACTURE');
+    expect(element.querySelector('.invoice-meta-row')?.textContent).toContain('FACTURE N°');
+    expect(element.querySelector('.isuzu-printable-bill')?.textContent).not.toContain(
+      'BON DE LIVRAISON',
+    );
+
+    (element.querySelector('.isuzu-invoice-editor .isuzu-button-secondary') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    vehicleDocumentButton(element, 'ISZ-003', 'Devis').click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(element.querySelector('.invoice-kind strong')?.textContent).toContain('DEVIS');
+    expect(element.querySelector('.invoice-meta-row')?.textContent).toContain('DEVIS N°');
+  });
+
+  it('opens the local browser print dialog from the delivery-note preview', async () => {
     const element = fixture.nativeElement as HTMLElement;
     const print = vi.spyOn(window, 'print').mockImplementation(() => undefined);
     vehiclePrintButton(element, 'ISZ-002').click();
@@ -306,6 +332,7 @@ describe('Isuzu', () => {
     fixture.detectChanges();
 
     element.querySelector<HTMLButtonElement>('.isuzu-invoice-editor .isuzu-button-primary')!.click();
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
 
     expect(print).toHaveBeenCalledOnce();
     expect(document.body.classList.contains('isuzu-print-mode')).toBe(true);
@@ -340,11 +367,11 @@ describe('Isuzu', () => {
 
     expect(element.querySelector('.invoice-client-card')?.textContent).toContain('Client de test');
     expect(element.querySelector('.invoice-totals')?.textContent).toContain('FODEC');
-    expect(element.querySelector('.invoice-totals')?.textContent).toContain('4,50');
-    expect(element.querySelector('.invoice-totals')?.textContent).toContain('454,50');
-    expect(element.querySelector('.invoice-totals')?.textContent).toContain('541,855');
+    expect(element.querySelector('.invoice-totals')?.textContent).toContain('3,744');
+    expect(element.querySelector('.invoice-totals')?.textContent).toContain('450,00');
+    expect(element.querySelector('.invoice-totals')?.textContent).toContain('451,00');
     expect(element.querySelector('.invoice-amount-words')?.textContent).toContain(
-      'Cinq cent quarante et un dinars tunisiens et huit cent cinquante-cinq millimes',
+      'Quatre cent cinquante et un dinars tunisiens',
     );
     expect(api.invoice.amount).toBe(500);
   });
@@ -377,10 +404,10 @@ describe('Isuzu', () => {
     expect(printableBill.style.getPropertyValue('--invoice-items-print-height')).toBe('');
     expect(element.querySelector('.invoice-delivery-table')?.textContent).toContain('CH-001');
     expect(element.querySelector('.invoice-delivery-table')?.textContent).toContain('CH-002');
-    expect(element.querySelector('.invoice-totals')?.textContent).toContain('13,00');
-    expect(element.querySelector('.invoice-totals')?.textContent).toContain('1 313,00');
+    expect(element.querySelector('.invoice-totals')?.textContent).toContain('10,816');
+    expect(element.querySelector('.invoice-totals')?.textContent).toContain('1 300,00');
     const grandTotal = element.querySelector('.invoice-grand-total strong')?.textContent?.replace(/[ \u00a0\u202f]/g, '');
-    expect(grandTotal).toContain('1562,47');
+    expect(grandTotal).toContain('1300,00');
   });
 
   it('groups an unpaid delivered vehicle with a paid vehicle', async () => {
@@ -406,6 +433,42 @@ describe('Isuzu', () => {
     expect(element.querySelector('.invoice-delivery-table')?.textContent).toContain('CH-001');
     expect(api.getInvoice).not.toHaveBeenCalled();
     expect(api.receiveCheck).not.toHaveBeenCalled();
+  });
+
+  it('creates grouped invoice and quote documents for delivered and paid vehicles', async () => {
+    const element = fixture.nativeElement as HTMLElement;
+    for (const reference of ['ISZ-002', 'ISZ-003']) {
+      const checkbox = vehicleInvoiceCheckbox(element, reference);
+      checkbox.checked = true;
+      checkbox.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    fixture.detectChanges();
+
+    const invoiceButton = [...element.querySelectorAll<HTMLButtonElement>(
+      '.isuzu-button-invoice-group',
+    )].find((button) => button.textContent?.includes('facture groupée'))!;
+    invoiceButton.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(element.querySelectorAll('.invoice-items tbody tr')).toHaveLength(2);
+    expect(element.querySelector('.invoice-kind strong')?.textContent).toContain('FACTURE');
+    expect(element.querySelector('.invoice-meta-row')?.textContent).toContain('FACTURE N°');
+    expect(element.querySelector('.invoice-kind')?.textContent).toContain('À ENCAISSER');
+
+    (element.querySelector('.isuzu-invoice-editor .isuzu-button-secondary') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    const quoteButton = element.querySelector<HTMLButtonElement>('.isuzu-button-quote-group')!;
+    quoteButton.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(element.querySelectorAll('.invoice-items tbody tr')).toHaveLength(2);
+    expect(element.querySelector('.invoice-kind strong')?.textContent).toContain('DEVIS');
+    expect(element.querySelector('.invoice-meta-row')?.textContent).toContain('DEVIS N°');
   });
 });
 
@@ -555,6 +618,21 @@ function vehiclePrintButton(element: HTMLElement, reference: string): HTMLButton
   ).find((candidate) => candidate.textContent?.includes(reference));
   const button = row?.querySelector<HTMLButtonElement>('.isuzu-button-print');
   if (!button) throw new Error(`No print action found for ${reference}.`);
+  return button;
+}
+
+function vehicleDocumentButton(
+  element: HTMLElement,
+  reference: string,
+  label: string,
+): HTMLButtonElement {
+  const row = [...element.querySelectorAll<HTMLElement>('.isuzu-table tbody tr')].find(
+    (item) => item.textContent?.includes(reference),
+  );
+  const button = [...row?.querySelectorAll<HTMLButtonElement>('button') ?? []].find(
+    (item) => item.textContent?.trim() === label,
+  );
+  if (!button) throw new Error(`No ${label} action found for ${reference}.`);
   return button;
 }
 

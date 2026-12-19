@@ -238,6 +238,11 @@
   background: #e4f6eb;
 }
 
+.isuzu-button-document {
+  color: #5f4f9a;
+  background: #eeeafa;
+}
+
 .isuzu-button:disabled {
   opacity: 0.5;
   cursor: not-allowed;

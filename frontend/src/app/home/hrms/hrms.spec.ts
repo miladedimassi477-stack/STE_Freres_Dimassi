@@ -73,6 +73,10 @@ describe('Hrms', () => {
       '.hrms-dialog select[name="workerId"]',
     ) as HTMLSelectElement;
     expect(workerSelect.value).toBe(String(worker.id));
+    const daySelect = element().querySelector(
+      '.hrms-dialog select[name="dayIndex"]',
+    ) as HTMLSelectElement;
+    expect(daySelect.value).toBe(String(currentWorkDayIndex()));
   });
 
   it('submits an advance for the worker selected in the form', async () => {
@@ -100,10 +104,28 @@ describe('Hrms', () => {
 
     expect(api.createAdvance).toHaveBeenCalledWith(selectedWorker.id, {
       amount: 125,
-      date: selectedWorker.createdWeek,
+      date: shiftedDate(selectedWorker.createdWeek, currentWorkDayIndex()),
       note: null,
     });
+
     expect(api.createAdvance).not.toHaveBeenCalledWith(firstWorker.id, expect.anything());
+  });
+
+  it('shows the worker advance total beneath the respective attendance day', async () => {
+    const worker = makeWorker();
+    const dayIndex = currentWorkDayIndex();
+    api.workersStore.push(worker);
+    api.payrollStore.push(makePayroll(worker));
+    api.advancesStore.push(
+      makeAdvance(worker, 17, shiftedDate(worker.createdWeek, dayIndex), 'Current day'),
+    );
+    await mount();
+
+    const day = element().querySelectorAll('.attendance-day')[dayIndex] as HTMLElement;
+    expect(day.querySelector('.attendance-day-advance')?.textContent).toContain('25,00');
+    expect(day.querySelector('.attendance-day-advance')?.classList).toContain(
+      'attendance-day-advance-active',
+    );
   });
 
   it('keeps the original worker selected when editing an advance', async () => {
@@ -131,6 +153,25 @@ describe('Hrms', () => {
       date: advance.date,
       note: advance.note,
     });
+  });
+
+  it('deletes an unused advance from the advance history', async () => {
+    const worker = makeWorker(2, 'Nour Ben Ali');
+    const advance = makeAdvance(worker, 17, worker.createdWeek, 'Emergency');
+    api.workersStore.push(worker);
+    api.payrollStore.push(makePayroll(worker));
+    api.advancesStore.push(advance);
+    await mount();
+    await clickTab(1);
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+
+    const deleteButton = Array.from(element().querySelectorAll('.advance-row button'))
+      .find((button) => button.textContent?.trim() === 'Supprimer') as HTMLButtonElement;
+    deleteButton.click();
+    await fixture.whenStable();
+
+    expect(api.deleteAdvance).toHaveBeenCalledWith(advance.id);
+    expect(api.advancesStore).not.toContain(advance);
   });
 
   it('shows advance and payment histories only for the selected week', async () => {
@@ -233,6 +274,10 @@ function createApi() {
       advance.date = data.date;
       advance.note = data.note;
       return advance;
+    }),
+    deleteAdvance: vi.fn(async (id: number) => {
+      const index = advancesStore.findIndex((entry) => entry.id === id);
+      if (index >= 0) advancesStore.splice(index, 1);
     }),
     createWorker: vi.fn(async (data: Omit<Worker, 'id' | 'createdWeek' | 'active' | 'attendance'>) => {
       const worker: Worker = {
@@ -387,6 +432,11 @@ function mondayOfToday(): string {
   date.setHours(12, 0, 0, 0);
   date.setDate(date.getDate() - ((date.getDay() + 6) % 7));
   return date.toISOString().slice(0, 10);
+}
+
+function currentWorkDayIndex(): number {
+  const dayIndex = (new Date().getDay() + 6) % 7;
+  return dayIndex < 6 ? dayIndex : 0;
 }
 
 function shiftedDate(date: string, days: number): string {

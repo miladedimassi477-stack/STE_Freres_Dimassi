@@ -217,26 +217,26 @@ describe('PlateauSpecial', () => {
         ?.value,
     ).toBe(
       new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(
-        1000,
+        1000 / (1.01 * 1.19),
       ),
     );
     expect(
       carrierDevisDialog.querySelector<HTMLInputElement>('[name="carrierTotalVat"]')?.value,
     ).toBe(
       new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(
-        191.9,
+        159.664,
       ),
     );
     expect(
       carrierDevisDialog.querySelector<HTMLInputElement>('[name="carrierTotalIncludingTax"]')?.value,
     ).toBe(
       new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(
-        1201.9,
+        1000,
       ),
     );
     expect(
       carrierDevisDialog.querySelector<HTMLTextAreaElement>('[name="carrierAmountInWords"]')?.value,
-    ).toBe('Mille deux cent un dinars tunisiens et neuf cents millimes');
+    ).toBe('Mille dinars tunisiens');
     carrierDevisDialog.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
     await fixture.whenStable();
 
@@ -259,7 +259,7 @@ describe('PlateauSpecial', () => {
       devisDialog.querySelector<HTMLInputElement>('[name="itemTotalBeforeTax"]')?.value,
     ).toBe(
       new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(
-        1000,
+        1000 / (1.01 * 1.19),
       ),
     );
 
@@ -274,7 +274,7 @@ describe('PlateauSpecial', () => {
         itemDescription: 'Fabrication métallique',
         unitPrice: 1000,
         devisDate: expect.any(String),
-        amountInWords: 'Mille deux cent un dinars tunisiens et neuf cents millimes',
+        amountInWords: 'Mille dinars tunisiens',
       }),
     );
     expect(devisDialog.querySelector<HTMLTextAreaElement>('[name="amountInWords"]')?.value).toBe(
@@ -357,6 +357,21 @@ describe('PlateauSpecial', () => {
     );
     expect(devisDialog.querySelector<HTMLInputElement>('[name="totalIncludingTax"]')?.value).toBe(
       '0,000',
+    );
+
+    const unitPrice = devisDialog.querySelector<HTMLInputElement>('[name="itemUnitPrice"]')!;
+    unitPrice.value = '1201.9';
+    unitPrice.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    expect(devisDialog.querySelector<HTMLInputElement>('[name="totalBeforeTax"]')?.value).toBe(
+      new Intl.NumberFormat('fr-FR', {
+        minimumFractionDigits: 3,
+        maximumFractionDigits: 3,
+      }).format(1000),
+    );
+    expect(devisDialog.querySelector<HTMLInputElement>('[name="totalIncludingTax"]')?.value).toBe(
+      '1 201,900',
     );
   });
 

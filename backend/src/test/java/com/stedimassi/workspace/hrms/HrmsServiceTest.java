@@ -88,6 +88,53 @@ class HrmsServiceTest {
     }
 
     @Test
+    void deletesUnusedAdvanceAndLinkedFinanceRecord() {
+        HrmsWorker worker = worker(WORKER_ID, "Amina Ben Ali");
+        AppUser administrator = user();
+        HrmsAdvance advance = new HrmsAdvance(
+                worker,
+                WEEK_START,
+                new BigDecimal("80.000"),
+                "Advance",
+                administrator
+        );
+        CompanyMoneyMovement movement = new CompanyMoneyMovement(
+                CashDirection.OUTFLOW,
+                CompanyMoneyMovement.WORKER_ADVANCE_CATEGORY,
+                worker,
+                null,
+                new BigDecimal("80.000"),
+                WEEK_START,
+                "Worker advance: Amina Ben Ali",
+                administrator,
+                advance
+        );
+        when(advances.findByIdForUpdate(42L)).thenReturn(Optional.of(advance));
+        when(movements.findByAdvance_Id(42L)).thenReturn(Optional.of(movement));
+
+        service.deleteAdvance(42L, USER_ID);
+
+        verify(movements).delete(movement);
+        verify(advances).delete(advance);
+        verify(audit).record(
+                eq("ADVANCE"),
+                eq(42L),
+                eq("DELETED"),
+                eq(administrator),
+                any(),
+                isNull()
+        );
+        verify(audit).record(
+                eq("MONEY_MOVEMENT"),
+                isNull(),
+                eq("DELETED"),
+                eq(administrator),
+                any(),
+                isNull()
+        );
+    }
+
+    @Test
     void keepsAdvanceBalancesAndDetailsIsolatedBetweenWorkers() {
         HrmsWorker firstWorker = worker(WORKER_ID, "Amina Ben Ali");
         HrmsWorker secondWorker = worker(OTHER_WORKER_ID, "Nour Ben Ali");

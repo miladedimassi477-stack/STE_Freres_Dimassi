@@ -5,6 +5,7 @@ import {
   HrmsApi,
   MoneyMovement,
   MoneyMovementRequest,
+  MoneyReimbursementEvent,
 } from '../hrms/hrms-api.service';
 
 interface BuyDraft {
@@ -44,6 +45,7 @@ export class TrackingSystem implements OnInit {
   protected readonly loading = signal(true);
   protected readonly loadError = signal('');
   protected readonly movements = signal<MoneyMovement[]>([]);
+  protected readonly reimbursements = signal<MoneyReimbursementEvent[]>([]);
   protected readonly formOpen = signal(false);
   protected readonly submitting = signal(false);
   protected readonly formError = signal('');
@@ -56,6 +58,10 @@ export class TrackingSystem implements OnInit {
   protected readonly dateFrom = signal('');
   protected readonly dateTo = signal('');
   protected readonly filterError = signal('');
+  protected readonly settlementConfirmationOpen = signal(false);
+  protected readonly settlementAmount = signal('');
+  protected readonly settling = signal(false);
+  protected readonly settlementError = signal('');
   protected readonly categories = computed(() =>
     [...new Set(this.movements().map((movement) => movement.category.trim()).filter(Boolean))].sort(
       (first, second) => first.localeCompare(second, 'fr'),
@@ -80,9 +86,11 @@ export class TrackingSystem implements OnInit {
       const expenses = this.movements().filter((movement) =>
         this.sameAccount(movement.createdBy, name),
       );
-      const spent = this.roundMoney(
-        expenses.reduce((total, movement) => total + movement.amount, 0),
-      );
+      const grossSpent = expenses.reduce((total, movement) => total + movement.amount, 0);
+      const reimbursed = this.reimbursements()
+        .filter((event) => this.sameAccount(event.memberName, name))
+        .reduce((total, event) => total + event.amount, 0);
+      const spent = Math.max(0, this.roundMoney(grossSpent - reimbursed));
       return {
         name,
         spent,
@@ -98,6 +106,16 @@ export class TrackingSystem implements OnInit {
       : { debtor: sami.name, creditor: zied.name, amount: difference };
   });
 
+  protected readonly canSettle = computed(() => {
+    const balance = this.settlement();
+    return Boolean(balance && this.isCurrentUser(balance.creditor));
+  });
+
+  protected isHighestSpender(name: string): boolean {
+    const balance = this.settlement();
+    return Boolean(balance && this.sameAccount(balance.creditor, name));
+  }
+
   ngOnInit(): void {
     void this.loadSpendingData();
   }
@@ -108,7 +126,10 @@ export class TrackingSystem implements OnInit {
     this.loadError.set('');
 
     try {
-      const movements = await this.api.getTrackableMoneyMovements();
+      const [movements, reimbursements] = await Promise.all([
+        this.api.getTrackableMoneyMovements(),
+        this.api.getMoneyReimbursements(),
+      ]);
       if (sequence !== this.loadSequence) return;
       this.movements.set(
         movements
@@ -118,6 +139,7 @@ export class TrackingSystem implements OnInit {
               right.occurredOn.localeCompare(left.occurredOn) || right.id - left.id,
           ),
       );
+      this.reimbursements.set(reimbursements);
     } catch (error: unknown) {
       if (sequence === this.loadSequence) {
         this.loadError.set(this.getLoadErrorMessage(error));
@@ -215,6 +237,54 @@ export class TrackingSystem implements OnInit {
     return this.sameAccount(this.auth.user()?.displayName ?? '', name);
   }
 
+  protected openSettlementConfirmation(): void {
+    if (!this.canSettle()) return;
+    this.settlementError.set('');
+    const balance = this.settlement();
+    if (!balance) return;
+    this.settlementAmount.set(String(balance.amount));
+    this.settlementConfirmationOpen.set(true);
+  }
+
+  protected closeSettlementConfirmation(): void {
+    if (this.settling()) return;
+    this.settlementConfirmationOpen.set(false);
+    this.settlementError.set('');
+  }
+
+  protected async confirmSettlement(): Promise<void> {
+    const balance = this.settlement();
+    const amount = Number(this.settlementAmount());
+    if (
+      !balance ||
+      !this.canSettle() ||
+      this.settling() ||
+      !Number.isFinite(amount) ||
+      amount <= 0 ||
+      amount > balance.amount
+    ) {
+      this.settlementError.set(
+        `Saisissez un montant supérieur à zéro et inférieur ou égal à ${this.formatAmount(balance?.amount ?? 0)}.`,
+      );
+      return;
+    }
+
+    this.settling.set(true);
+    this.settlementError.set('');
+    try {
+      await this.api.reimburseMyOutstandingExpenses(amount);
+      this.settlementConfirmationOpen.set(false);
+      this.feedback.set(
+        `STE DIMASSI a payé ${this.formatAmount(amount)} à ${balance.creditor}.`,
+      );
+      await this.loadSpendingData();
+    } catch (error: unknown) {
+      this.settlementError.set(this.getSettlementErrorMessage(error));
+    } finally {
+      this.settling.set(false);
+    }
+  }
+
   protected updateFilter(field: ExpenseFilter, event: Event): void {
     const value = (event.target as HTMLInputElement | HTMLSelectElement).value;
     if (field === 'member') this.selectedMember.set(value);
@@ -225,6 +295,10 @@ export class TrackingSystem implements OnInit {
     const from = field === 'from' ? value : this.dateFrom();
     const to = field === 'to' ? value : this.dateTo();
     this.filterError.set(from && to && from > to ? 'La date de début doit précéder la date de fin.' : '');
+  }
+
+  protected updateSettlementAmount(event: Event): void {
+    this.settlementAmount.set((event.target as HTMLInputElement).value);
   }
 
   protected resetFilters(): void {
@@ -256,7 +330,7 @@ export class TrackingSystem implements OnInit {
 
   private createDraft(): BuyDraft {
     return {
-      category: 'Autres achats',
+      category: 'Garage',
       amount: '',
       occurredOn: this.maxDate,
       description: '',
@@ -307,6 +381,7 @@ export class TrackingSystem implements OnInit {
       if (error.status === 0) {
         return 'Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.';
       }
+
       if (error.status === 401 || error.status === 403) {
         return 'Vous ne pouvez supprimer que les dépenses de votre compte.';
       }
@@ -316,6 +391,22 @@ export class TrackingSystem implements OnInit {
       return `La dépense n’a pas pu être supprimée (HTTP ${error.status}).`;
     }
     return 'Une erreur inattendue a empêché la suppression de cette dépense.';
+  }
+
+  private getSettlementErrorMessage(error: unknown): string {
+    if (error instanceof HttpErrorResponse) {
+      if (error.status === 0) {
+        return 'Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.';
+      }
+      if (error.status === 401 || error.status === 403) {
+        return 'Votre session a expiré. Reconnectez-vous pour confirmer le règlement.';
+      }
+      if (error.status === 409) {
+        return 'Le règlement ne peut pas être enregistré dans l’état actuel des dépenses.';
+      }
+      return `Le règlement n’a pas pu être enregistré (HTTP ${error.status}).`;
+    }
+    return 'Une erreur inattendue a empêché l’enregistrement du règlement.';
   }
 
 }

@@ -57,6 +57,7 @@ interface InvoiceItemDraft {
 }
 
 type EditableInvoiceItemField = Exclude<keyof InvoiceItemDraft, 'vehicleId'>;
+type DocumentKind = 'DELIVERY' | 'INVOICE' | 'QUOTE';
 
 interface InvoiceDraft {
   sellerName: string;
@@ -126,6 +127,7 @@ export class Isuzu {
   protected readonly selectedVehicleIds = signal<number[]>([]);
   protected readonly selectedInvoiceVehicleIds = signal<number[]>([]);
   protected readonly invoice = signal(false);
+  protected readonly documentKind = signal<DocumentKind>('DELIVERY');
   protected readonly invoiceDraft = signal<InvoiceDraft>(this.createEmptyInvoiceDraft());
   protected readonly invoicePaid = computed(() => {
     const items = this.invoiceDraft().items;
@@ -150,15 +152,18 @@ export class Isuzu {
     const fodecRate = number(draft.fodecRate);
     const lines = draft.items.map((item) => {
       const quantity = number(item.quantity);
-      const unitPrice = number(item.unitPrice);
+      const unitPriceTtc = number(item.unitPrice);
       const vatRate = number(item.vatRate);
       const discountRate = number(item.discountRate);
+      const taxMultiplier = (1 + fodecRate / 100) * (1 + vatRate / 100);
+      const unitPrice = round(unitPriceTtc / taxMultiplier);
       const lineGross = round(quantity * unitPrice);
       const lineDiscount = round(lineGross * (discountRate / 100));
       const lineNet = round(Math.max(0, lineGross - lineDiscount));
       const lineFodec = round(lineNet * (fodecRate / 100));
       const lineTaxBase = round(lineNet + lineFodec);
       const lineTax = round(lineTaxBase * (vatRate / 100));
+      const lineTtc = round(quantity * unitPriceTtc * (1 - discountRate / 100));
       gross = round(gross + lineGross);
       discount = round(discount + lineDiscount);
       netBeforeTax = round(netBeforeTax + lineNet);
@@ -170,21 +175,20 @@ export class Isuzu {
       group.tax = round(group.tax + lineTax);
       taxGroups.set(vatRate, group);
 
-      const discountedUnitPrice = round(unitPrice * (1 - discountRate / 100));
-      const unitFodec = round(discountedUnitPrice * (fodecRate / 100));
       return {
         gross: lineGross,
         discount: lineDiscount,
         fodec: lineFodec,
         netBeforeTax: lineNet,
         tax: lineTax,
+        ttc: lineTtc,
         unitPrice,
-        unitPriceWithTax: round((discountedUnitPrice + unitFodec) * (1 + vatRate / 100)),
+        unitPriceWithTax: round(unitPriceTtc * (1 - discountRate / 100)),
       };
     });
     const fiscalStamp = number(draft.fiscalStamp);
     const totalHtva = round(netBeforeTax + fodec);
-    const totalTtc = round(totalHtva + tax);
+    const totalTtc = round(lines.reduce((total, line) => total + line.ttc, 0));
 
     return {
       lines,
@@ -543,20 +547,25 @@ export class Isuzu {
     }
   }
 
-  protected async showInvoice(vehicle: IsuzuVehicle): Promise<void> {
-    await this.prepareInvoice([vehicle.id]);
+  protected async showInvoice(
+    vehicle: IsuzuVehicle,
+    kind: DocumentKind = 'DELIVERY',
+  ): Promise<void> {
+    await this.prepareInvoice([vehicle.id], kind);
   }
 
-  protected async showSelectedVehiclesInvoice(): Promise<void> {
+  protected async showSelectedVehiclesInvoice(
+    kind: DocumentKind = 'DELIVERY',
+  ): Promise<void> {
     const vehicleIds = this.selectedInvoiceVehicles().map((vehicle) => vehicle.id);
     if (vehicleIds.length < 2) {
-      this.invoiceError.set('Sélectionnez au moins deux véhicules livrés pour créer un bon groupé.');
+      this.invoiceError.set('Sélectionnez au moins deux véhicules livrés pour créer un document groupé.');
       return;
     }
-    await this.prepareInvoice(vehicleIds);
+    await this.prepareInvoice(vehicleIds, kind);
   }
 
-  private async prepareInvoice(vehicleIds: number[]): Promise<void> {
+  private async prepareInvoice(vehicleIds: number[], kind: DocumentKind): Promise<void> {
     this.invoiceLoading.set(true);
     this.invoiceError.set('');
     this.invoice.set(false);
@@ -587,7 +596,8 @@ export class Isuzu {
           },
         };
       });
-      this.invoiceDraft.set(this.createInvoiceDraft(bills));
+      this.documentKind.set(kind);
+      this.invoiceDraft.set(this.createInvoiceDraft(bills, kind));
       this.invoice.set(true);
       const dialog = this.invoiceDialog?.nativeElement;
       if (!dialog) throw new Error('The invoice dialog is not available.');
@@ -640,7 +650,23 @@ export class Isuzu {
 
   protected printInvoice(): void {
     document.body.classList.add('isuzu-print-mode');
-    window.print();
+    window.focus();
+    window.setTimeout(() => window.print(), 0);
+  }
+
+  protected documentTitle(): string {
+    switch (this.documentKind()) {
+      case 'INVOICE':
+        return 'FACTURE';
+      case 'QUOTE':
+        return 'DEVIS';
+      default:
+        return 'BON DE LIVRAISON';
+    }
+  }
+
+  protected documentNumberLabel(): string {
+    return `${this.documentTitle()} N°`;
   }
 
   @HostListener('window:afterprint')
@@ -742,6 +768,7 @@ export class Isuzu {
 
   private createInvoiceDraft(
     invoices: Array<{ vehicleId: number; bill: IsuzuInvoice }>,
+    kind: DocumentKind,
   ): InvoiceDraft {
     const firstBill = invoices[0].bill;
     return {
@@ -749,8 +776,10 @@ export class Isuzu {
       ...COMPANY_BILLING_DEFAULTS,
       invoiceNumber:
         invoices.length === 1
-          ? firstBill.billNumber
-          : `ISUZU-GROUPE-${this.today().replace(/-/g, '')}`,
+          ? kind === 'DELIVERY'
+            ? firstBill.billNumber
+            : `${kind === 'INVOICE' ? 'FACTURE' : 'DEVIS'}-${firstBill.vehicleReference}`
+          : `${kind === 'DELIVERY' ? 'ISUZU' : kind === 'INVOICE' ? 'FACTURE' : 'DEVIS'}-GROUPE-${this.today().replace(/-/g, '')}`,
       invoiceDate: this.today(),
       preparedBy: '',
       ...CLIENT_BILLING_DEFAULTS,

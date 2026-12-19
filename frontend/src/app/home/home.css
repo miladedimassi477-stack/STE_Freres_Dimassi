@@ -1654,6 +1654,34 @@
   font-variant-numeric: tabular-nums;
 }
 
+.hrms-advance-day-averages {
+  margin: 0 0 18px;
+  padding: 12px;
+  border: 1px solid rgb(38 48 59 / 6%);
+  border-radius: 9px;
+  background: rgb(250 249 246 / 75%);
+}
+
+.hrms-advance-day-averages > div {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.hrms-advance-day-averages > div span {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  color: var(--text-muted);
+  font-size: 10px;
+}
+
+.hrms-advance-day-averages > div strong {
+  color: var(--text-strong);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
 .hrms-analytics-details {
   display: grid;
   grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
@@ -4284,6 +4312,30 @@
   color: #34474b;
 }
 
+.isuzu-paid-bulk-actions {
+  flex-wrap: wrap;
+}
+
+.isuzu-paid-bulk-actions > span {
+  flex: 1 1 320px;
+}
+
+.isuzu-paid-bulk-actions .isuzu-button {
+  flex: 0 1 auto;
+}
+
+.isuzu-document-actions {
+  display: grid;
+  gap: 5px;
+  min-width: 125px;
+}
+
+.isuzu-document-actions .isuzu-button {
+  width: 100%;
+  padding: 7px 9px;
+  font-size: 10px;
+}
+
 .isuzu-invoice-select {
   width: 17px;
   height: 17px;
@@ -5243,6 +5295,123 @@
 .tracking-total-due > span {
   color: #75817c;
   font-size: 11px;
+}
+
+.tracking-total-due-copy {
+  display: grid;
+  justify-items: end;
+  gap: 9px;
+}
+
+.tracking-settle-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 12px;
+  border: 1px solid #bcd6c7;
+  border-radius: 999px;
+  color: #286349;
+  background: #eff8f3;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: 160ms ease;
+}
+
+.tracking-settle-button:hover:not(:disabled) {
+  border-color: #88b99d;
+  background: #dff4e8;
+  transform: translateY(-1px);
+}
+
+.tracking-settlement-confirmation {
+  display: grid;
+  gap: 14px;
+  padding: 18px 20px;
+  border: 1px solid #d7ded8;
+  border-radius: 15px;
+  background: linear-gradient(135deg, #f7fbf8, #fffdfa);
+  box-shadow: 0 12px 30px rgb(43 56 53 / 8%);
+}
+
+.tracking-settlement-backdrop {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgb(25 38 34 / 48%);
+  backdrop-filter: blur(4px);
+}
+
+.tracking-settlement-backdrop .tracking-settlement-confirmation {
+  width: min(100%, 440px);
+  box-shadow: 0 24px 70px rgb(25 38 34 / 24%);
+}
+
+.tracking-settlement-confirmation h3 {
+  margin: 5px 0;
+  color: #30463d;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 18px;
+}
+
+.tracking-settlement-confirmation p {
+  margin: 0;
+  color: #6d7974;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.tracking-settlement-amount {
+  display: grid;
+  max-width: 260px;
+  gap: 6px;
+  color: #64736d;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.tracking-settlement-amount input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #d6dfda;
+  border-radius: 9px;
+  color: #30463d;
+  background: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tracking-settlement-confirmation footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.tracking-confirm-cancel,
+.tracking-confirm-pay {
+  padding: 9px 13px;
+  border-radius: 9px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.tracking-confirm-cancel {
+  border: 1px solid #dbe2de;
+  color: #64736d;
+  background: #fff;
+}
+
+.tracking-confirm-pay {
+  border: 1px solid #3d7d60;
+  color: #fff;
+  background: #3d7d60;
 }
 
 .tracking-member-cards {
@@ -6548,6 +6717,45 @@
 .home-tracking-member-balance > span {
   color: #718174;
   font-size: 10px;
+}
+
+.home-tracking-member-earning {
+  display: grid;
+  gap: 4px;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid #dce5df;
+  border-radius: 10px;
+  background: #f5faf7;
+}
+
+.home-tracking-member-earning > span {
+  color: #5f7568;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.home-tracking-member-earning strong {
+  color: #28664a;
+  font-size: 19px;
+  font-variant-numeric: tabular-nums;
+}
+
+.home-tracking-member-earning small {
+  color: #738179;
+  font-size: 9px;
+  line-height: 1.45;
+}
+
+.home-tracking-member-earning-negative {
+  border-color: #e7d8d2;
+  background: #fff7f5;
+}
+
+.home-tracking-member-earning-negative strong {
+  color: #a05045;
 }
 
 .home-tracking-member-period {

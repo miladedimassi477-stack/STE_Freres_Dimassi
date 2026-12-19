@@ -6,6 +6,7 @@ import {
   HrmsApi,
   MoneyMovement,
   MoneyMovementRequest,
+  MoneyReimbursementEvent,
 } from '../hrms/hrms-api.service';
 import { TrackingSystem } from './tracking-system';
 
@@ -43,14 +44,80 @@ describe('TrackingSystem', () => {
     expect(ziedCard.querySelector('.tracking-member-due strong')?.textContent).toContain('110,00');
     expect(element.querySelector('.tracking-total-due')?.textContent).toContain('40,00');
     expect(element.querySelector('.tracking-total-due')?.textContent).toContain('Zied');
-    expect(element.querySelector('.tracking-total-due')?.textContent).toContain('Sami');
-    expect(element.querySelectorAll('.tracking-reimburse-button')).toHaveLength(0);
+    expect(element.querySelector('.tracking-total-due')?.textContent).toContain('STE DIMASSI');
+    expect(element.querySelector('.tracking-total-due')?.textContent).toContain('Zied');
+    expect(element.querySelectorAll('.tracking-settle-button')).toHaveLength(0);
     expect(element.querySelector('.tracking-purchase-row')).toBeNull();
     expect(element.querySelector('.tracking-detail-panel')).toBeNull();
     expect(element.querySelector('.tracking-expense-table-wrap')?.textContent).toContain(
       'Plein de carburant',
     );
 
+  });
+
+  it('lets the highest spender confirm STE DIMASSI’s payment', async () => {
+    signedInUser.set({ id: 2, displayName: 'Zied', email: 'zied@example.test' });
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    const settleButton = element.querySelector<HTMLButtonElement>('.tracking-settle-button')!;
+
+    settleButton.click();
+    fixture.detectChanges();
+    expect(element.querySelector('.tracking-settlement-confirmation')).not.toBeNull();
+    expect(api.reimburseMyOutstandingExpenses).not.toHaveBeenCalled();
+
+    const amountInput = element.querySelector<HTMLInputElement>(
+      '.tracking-settlement-amount input',
+    )!;
+    amountInput.value = '25';
+    amountInput.dispatchEvent(new Event('input', { bubbles: true }));
+
+    (element.querySelector('.tracking-confirm-pay') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    await fixture.whenStable();
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    fixture.detectChanges();
+
+    expect(api.reimburseMyOutstandingExpenses).toHaveBeenCalledWith(25);
+    expect(element.querySelector('.tracking-total-due h2')?.textContent?.trim()).toBe('15,00');
+    expect(
+      element.querySelector('.tracking-member-card-sami')?.textContent,
+    ).toContain('70,00');
+    expect(
+      element.querySelector('.tracking-member-card-zied')?.textContent,
+    ).toContain('85,00');
+    expect(element.querySelector('.tracking-settle-button')).not.toBeNull();
+  });
+
+  it('shows zero spending when reimbursement records exceed missing expenses', async () => {
+    api.getTrackableMoneyMovements.mockResolvedValue([]);
+    api.getMoneyReimbursements.mockResolvedValue([
+      {
+        id: 1,
+        memberName: 'Sami',
+        amount: 70,
+        reimbursedOn: todayIso(),
+        reimbursedBy: 'Sami',
+      },
+      {
+        id: 2,
+        memberName: 'Zied',
+        amount: 50,
+        reimbursedOn: todayIso(),
+        reimbursedBy: 'Zied',
+      },
+    ]);
+    const component = fixture.componentInstance as unknown as {
+      loadSpendingData(): Promise<void>;
+    };
+    await component.loadSpendingData();
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('.tracking-member-card-sami')?.textContent).toContain('0,00');
+    expect(element.querySelector('.tracking-member-card-zied')?.textContent).toContain('0,00');
+    expect(element.querySelector('.tracking-total-due h2')?.textContent?.trim()).toBe('0,00');
   });
 
   it('filters the expense list by member and purchase date', () => {
@@ -116,8 +183,20 @@ describe('TrackingSystem', () => {
       occurredOn: todayIso(),
       description: 'Rouleau de câble',
     });
+
     expect(api.getTrackableMoneyMovements).toHaveBeenCalledTimes(2);
     expect(element.querySelector('.tracking-member-card-zied')?.textContent).toContain('135,00');
+  });
+
+  it('defaults new tracking expenses to the Garage category', async () => {
+    const element = fixture.nativeElement as HTMLElement;
+    (element.querySelector('.tracking-add-button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    const category = element.querySelector<HTMLInputElement>(
+      '.tracking-buy-fields input[type="text"]',
+    )!;
+    expect(category.value).toBe('Garage');
   });
 
   it('deletes only the current user’s expense', async () => {
@@ -146,8 +225,10 @@ function createApi(getSignedInName: () => string) {
     makeMovement(2, 'Sami', 20, '2026-10-12'),
     makeMovement(3, 'Zied', 110, null, 'Achat confidentiel'),
   ];
+  const reimbursements: MoneyReimbursementEvent[] = [];
   return {
     getTrackableMoneyMovements: vi.fn(async () => [...movements]),
+    getMoneyReimbursements: vi.fn(async () => [...reimbursements]),
     createMoneyMovement: vi.fn(async (request: MoneyMovementRequest) => {
       const movement: MoneyMovement = {
         id: movements.length + 1,
@@ -169,6 +250,17 @@ function createApi(getSignedInName: () => string) {
     deleteMoneyMovement: vi.fn(async (id: number) => {
       const index = movements.findIndex((movement) => movement.id === id);
       if (index >= 0) movements.splice(index, 1);
+    }),
+    reimburseMyOutstandingExpenses: vi.fn(async (amount: number) => {
+      const event: MoneyReimbursementEvent = {
+        id: reimbursements.length + 1,
+        memberName: getSignedInName(),
+        amount,
+        reimbursedOn: todayIso(),
+        reimbursedBy: getSignedInName(),
+      };
+      reimbursements.push(event);
+      return event;
     }),
   };
 }

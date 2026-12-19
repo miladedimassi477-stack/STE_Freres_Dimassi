@@ -177,7 +177,7 @@
               <h4>Nouveau produit</h4>
               <div class="isuzu-form-grid">
                 <label>
-                  <span>Série</span>
+                  <span>Numéro de châssis</span>
                   <input
                     type="text"
                     maxlength="80"
@@ -260,7 +260,7 @@
           </div>
           <div class="isuzu-paid-bulk-actions">
             <span>
-              Sélectionnez les véhicules livrés à réunir sur un bon de livraison.
+              Sélectionnez les véhicules livrés à réunir sur un document groupé.
               @if (selectedInvoiceVehicles().length > 0) {
                 <strong
                   >{{ selectedInvoiceVehicles().length }} sélectionné(s) ·
@@ -275,6 +275,22 @@
               (click)="showSelectedVehiclesInvoice()"
             >
               Préparer un bon de livraison groupé
+            </button>
+            <button
+              class="isuzu-button isuzu-button-primary isuzu-button-invoice-group"
+              type="button"
+              [disabled]="selectedInvoiceVehicles().length < 2 || invoiceLoading()"
+              (click)="showSelectedVehiclesInvoice('INVOICE')"
+            >
+              Préparer une facture groupée
+            </button>
+            <button
+              class="isuzu-button isuzu-button-secondary isuzu-button-quote-group"
+              type="button"
+              [disabled]="selectedInvoiceVehicles().length < 2 || invoiceLoading()"
+              (click)="showSelectedVehiclesInvoice('QUOTE')"
+            >
+              Préparer un devis groupé
             </button>
           </div>
           <div class="isuzu-vehicle-search-row">
@@ -296,7 +312,7 @@
             <table class="isuzu-table">
               <thead>
                 <tr>
-                  <th scope="col">Bon de livraison groupé</th>
+                  <th scope="col">Document groupé</th>
                   <th scope="col">Série</th>
                   <th scope="col">Type / tonnage</th>
                   <th scope="col">État</th>
@@ -315,7 +331,7 @@
                           type="checkbox"
                           [checked]="selectedInvoiceVehicleIds().includes(vehicle.id)"
                           [attr.aria-label]="
-                            'Inclure ' + vehicle.reference + ' dans le bon de livraison groupé'
+                            'Inclure ' + vehicle.reference + ' dans un document groupé'
                           "
                           [disabled]="invoiceLoading()"
                           (change)="toggleInvoiceVehicle(vehicle.id, $event)"
@@ -412,14 +428,32 @@
                           </button>
                         }
                       } @else if (vehicle.status === 'DELIVERED' || vehicle.status === 'PAID') {
-                        <button
-                          class="isuzu-button isuzu-button-print"
-                          type="button"
-                          [disabled]="invoiceLoading()"
-                          (click)="showInvoice(vehicle)"
-                        >
-                          Imprimer le bon de livraison
-                        </button>
+                        <div class="isuzu-document-actions">
+                          <button
+                            class="isuzu-button isuzu-button-print"
+                            type="button"
+                            [disabled]="invoiceLoading()"
+                            (click)="showInvoice(vehicle)"
+                          >
+                            Bon de livraison
+                          </button>
+                          <button
+                            class="isuzu-button isuzu-button-document"
+                            type="button"
+                            [disabled]="invoiceLoading()"
+                            (click)="showInvoice(vehicle, 'INVOICE')"
+                          >
+                            Facture
+                          </button>
+                          <button
+                            class="isuzu-button isuzu-button-document"
+                            type="button"
+                            [disabled]="invoiceLoading()"
+                            (click)="showInvoice(vehicle, 'QUOTE')"
+                          >
+                            Devis
+                          </button>
+                        </div>
                       } @else {
                         <span class="isuzu-muted">Disponible pour un chèque</span>
                       }
@@ -657,13 +691,13 @@
         (close)="handleInvoiceDialogClose()"
       >
         @if (invoice()) {
-          <section class="isuzu-invoice-studio" aria-label="Personnalisation du bon de livraison">
+          <section class="isuzu-invoice-studio" [attr.aria-label]="'Personnalisation de ' + documentTitle().toLowerCase()">
             <section class="isuzu-panel isuzu-invoice-editor">
               <header class="isuzu-panel-heading">
                 <div>
                   <p class="isuzu-section-kicker">DOCUMENT PERSONNALISABLE</p>
                   <h3 id="isuzu-invoice-dialog-title">
-                    Préparer le bon de livraison
+                    Préparer {{ documentTitle().toLowerCase() }}
                   </h3>
                   <p>
                     Les modifications concernent cet aperçu imprimable uniquement. Les données des
@@ -677,7 +711,7 @@
                     type="button"
                     (click)="printInvoice()"
                   >
-                    Imprimer / Enregistrer en PDF
+                    Imprimer sur l’imprimante locale
                   </button>
                   <button
                     class="isuzu-button isuzu-button-secondary"
@@ -831,7 +865,7 @@
                         (input)="updateInvoiceItem(index, 'unit', $event)"
                     /></label>
                     <label
-                      >Prix unitaire H.T<input
+                      >Prix unitaire T.T.C<input
                         type="number"
                         min="0"
                         step="0.001"
@@ -965,7 +999,7 @@
                 </div>
                 <div class="invoice-kind">
                   <span>DOCUMENT COMMERCIAL</span>
-                  <strong>BON DE LIVRAISON</strong>
+                  <strong>{{ documentTitle() }}</strong>
                   <small>
                     {{ invoicePaid() ? 'RÉGLÉ' : 'À ENCAISSER' }}
                   </small>
@@ -975,7 +1009,7 @@
               <div class="invoice-rule"></div>
               <div class="invoice-meta-row">
                 <div>
-                  <span>BON DE LIVRAISON N°</span
+                  <span>{{ documentNumberLabel() }}</span
                   ><strong>{{ invoiceDraft().invoiceNumber || '—' }}</strong>
                 </div>
                 <div>
@@ -1150,7 +1184,7 @@
               }
 
               <div class="invoice-page-number">
-                STE FRERES DIMASSI DE CONSTRUCTION METALLIQUE · BON DE LIVRAISON ·
+                STE FRERES DIMASSI DE CONSTRUCTION METALLIQUE · {{ documentTitle() }} ·
                 1 / 1
               </div>
             </article>

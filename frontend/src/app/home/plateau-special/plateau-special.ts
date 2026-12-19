@@ -502,16 +502,19 @@ export class PlateauSpecial implements OnInit {
   private calculateDevisTotals(
     draft: Pick<GeneralDevisDraft, 'quantity' | 'unitPrice' | 'fodecRate' | 'vatRate'>,
   ): DevisTotals {
-    const totalHt = this.roundAmount(draft.quantity * draft.unitPrice);
+    const taxMultiplier = (1 + draft.fodecRate / 100) * (1 + draft.vatRate / 100);
+    const unitPriceHt = draft.unitPrice / taxMultiplier;
+    const totalHt = this.roundAmount(draft.quantity * unitPriceHt);
     const totalFodec = this.roundAmount(totalHt * (draft.fodecRate / 100));
     const totalHtva = this.roundAmount(totalHt + totalFodec);
     const totalVat = this.roundAmount(totalHtva * (draft.vatRate / 100));
+    const totalTtc = this.roundAmount(draft.quantity * draft.unitPrice);
     return {
       totalHt,
       totalFodec,
       totalHtva,
       totalVat,
-      totalTtc: this.roundAmount(totalHtva + totalVat),
+      totalTtc,
     };
   }
 

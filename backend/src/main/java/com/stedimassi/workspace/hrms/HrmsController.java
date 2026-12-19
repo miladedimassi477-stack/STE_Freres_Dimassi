@@ -140,6 +140,16 @@ public class HrmsController {
         return hrms.updateAdvance(advanceId, request, userId);
     }
 
+    @DeleteMapping("/advances/{advanceId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteAdvance(
+            @PathVariable Long advanceId,
+            HttpSession session
+    ) {
+        Long userId = SessionAuthentication.requireUserId(session);
+        hrms.deleteAdvance(advanceId, userId);
+    }
+
     @GetMapping("/payroll")
     public List<PayrollResponse> getPayroll(
             @RequestParam LocalDate weekStart,

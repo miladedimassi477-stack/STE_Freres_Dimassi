@@ -60,22 +60,32 @@ export class Billing {
   protected readonly draft = signal<BillingDraft>(this.createDraft());
   protected readonly totals = computed(() => {
     const draft = this.draft();
+    const fodecRate = this.number(draft.fodecRate);
+    const vatRate = this.number(draft.vatRate);
+    const taxMultiplier = (1 + fodecRate / 100) * (1 + vatRate / 100);
     const totalHt = this.round(
+      draft.lines.reduce((sum, line) => {
+        const unitPriceTtc = this.number(line.unitPrice);
+        const unitPriceHt = unitPriceTtc / taxMultiplier;
+        return sum + this.number(line.quantity) * unitPriceHt;
+      }, 0),
+    );
+    const fodec = this.round(totalHt * (fodecRate / 100));
+    const totalHtva = this.round(totalHt + fodec);
+    const vat = this.round(totalHtva * (vatRate / 100));
+    const totalTtc = this.round(
       draft.lines.reduce(
         (sum, line) => sum + this.number(line.quantity) * this.number(line.unitPrice),
         0,
       ),
     );
-    const fodec = this.round(totalHt * (this.number(draft.fodecRate) / 100));
-    const totalHtva = this.round(totalHt + fodec);
-    const vat = this.round(totalHtva * (this.number(draft.vatRate) / 100));
 
     return {
       totalHt,
       fodec,
       totalHtva,
       vat,
-      totalTtc: this.round(totalHtva + vat),
+      totalTtc,
     };
   });
   protected readonly documentTitle = computed(() => {
@@ -138,11 +148,18 @@ export class Billing {
   }
 
   protected lineUnitPrice(line: BillingLine): string {
-    return this.formatAmount(this.number(line.unitPrice));
+    const fodecRate = this.number(this.draft().fodecRate);
+    const vatRate = this.number(this.draft().vatRate);
+    const taxMultiplier = (1 + fodecRate / 100) * (1 + vatRate / 100);
+    return this.formatAmount(this.number(line.unitPrice) / taxMultiplier);
   }
 
   protected lineTotal(line: BillingLine): string {
-    return this.formatAmount(this.round(this.number(line.quantity) * this.number(line.unitPrice)));
+    const fodecRate = this.number(this.draft().fodecRate);
+    const vatRate = this.number(this.draft().vatRate);
+    const taxMultiplier = (1 + fodecRate / 100) * (1 + vatRate / 100);
+    const unitPriceHt = this.number(line.unitPrice) / taxMultiplier;
+    return this.formatAmount(this.round(this.number(line.quantity) * unitPriceHt));
   }
 
   protected formatDate(value: string): string {

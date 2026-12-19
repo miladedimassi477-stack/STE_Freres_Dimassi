@@ -81,9 +81,9 @@ describe('Billing', () => {
     unitPrice.dispatchEvent(new Event('input'));
     fixture.detectChanges();
 
-    expect(element.querySelector('.billing-total-due')?.textContent).toContain('240,380');
+    expect(element.querySelector('.billing-total-due')?.textContent).toContain('200,000');
     expect(element.querySelector('.billing-amount-words')?.textContent).toContain(
-      'Deux cent quarante dinars tunisiens et trois cent quatre-vingts millimes',
+      'Deux cents dinars tunisiens',
     );
   });
 

@@ -108,6 +108,12 @@ describe('HomeDashboard', () => {
     expect(hrmsText).toContain('50 %');
     expect(hrmsText).toContain('Avance moyenne / semaine');
     expect(hrmsText).toContain(formatAmount(100 / weekStarts.length));
+    expect(hrmsText).toContain('Avances moyennes par jour de travail');
+    expect(element.querySelectorAll('.hrms-advance-day-averages > div span')).toHaveLength(6);
+    const firstWorkingDay = workingDaysInMonth(month)[0];
+    const firstDayIndex = (new Date(`${firstWorkingDay}T12:00:00`).getDay() + 6) % 7;
+    const dayAverage = element.querySelectorAll('.hrms-advance-day-averages > div span')[firstDayIndex];
+    expect(dayAverage.textContent).toContain(formatAmount(100 / weekStarts.length));
     expect(hrmsText).toContain('Salaires payés');
     expect(hrmsText).toContain('300,00');
     expect(hrmsText).toContain('Avances à récupérer');
@@ -129,6 +135,9 @@ describe('HomeDashboard', () => {
     expect(trackingText).toContain('Suivi des dépenses');
     expect(trackingText).toContain('Dépenses de Sami et Zied');
     expect(trackingText).toContain('Dépensé au total');
+    expect(trackingText).toContain('Part de bénéfice net');
+    expect(trackingText).toContain('Résultat net de l’entreprise');
+    expect(trackingText).toContain(formatAmount(275));
     expect(trackingText).toContain('Carburant');
     expect(trackingText).toContain('Sami');
     expect(trackingText).toContain(formatAmount(50));
@@ -142,6 +151,9 @@ describe('HomeDashboard', () => {
     expect(
       memberCharts.find((row) => row.textContent?.includes('Sami'))?.textContent,
     ).toContain(formatAmount(50));
+    expect(
+      memberCharts.find((row) => row.textContent?.includes('Sami'))?.textContent,
+    ).toContain(formatAmount(275));
     expect(
       memberCharts.find((row) => row.textContent?.includes('Zied'))?.textContent,
     ).toContain(formatAmount(0));
@@ -163,6 +175,10 @@ describe('HomeDashboard', () => {
     expect(workerRow?.textContent).toContain('1 complètes');
     expect(workerRow?.textContent).toContain('1 demi-journées');
     expect(workerRow?.textContent).toContain('1 règlement(s)');
+    expect(workerRow?.querySelectorAll('td')).toHaveLength(11);
+    expect(workerRow?.querySelectorAll('td')[4 + firstDayIndex]?.textContent).toContain(
+      formatAmount(100),
+    );
   });
 
   it('shows annual finance summaries and all twelve monthly chart groups', () => {

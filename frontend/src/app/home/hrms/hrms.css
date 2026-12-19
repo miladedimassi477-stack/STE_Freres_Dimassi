@@ -829,6 +829,44 @@
   box-shadow: 0 0 0 3px rgb(104 127 125 / 12%);
 }
 
+.attendance-day-advance {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  padding: 5px 6px;
+  border: 1px solid rgb(38 48 59 / 8%);
+  border-radius: 999px;
+  color: var(--text-muted);
+  background: rgb(38 48 59 / 4%);
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.attendance-day-advance > span {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.attendance-day-advance strong {
+  color: var(--text-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+.attendance-day-advance-active {
+  border-color: rgb(183 161 109 / 28%);
+  color: #756132;
+  background: rgb(190 178 148 / 18%);
+}
+
+.attendance-day-advance-active > span,
+.attendance-day-advance-active strong {
+  color: #756132;
+}
+
 .advance-link {
   color: #536d6b;
 }
@@ -976,6 +1014,16 @@
   transform: translateY(-1px);
   background: #e8f0e9;
   box-shadow: 0 4px 10px rgb(35 43 50 / 8%);
+}
+
+.advance-delete-button {
+  border-color: #eccfc8;
+  color: #9b3f34;
+  background: #fff4f1;
+}
+
+.advance-delete-button:hover:not(:disabled) {
+  background: #fde7e2;
 }
 
 .advance-action-button:focus-visible {

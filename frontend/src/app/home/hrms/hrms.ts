@@ -46,6 +46,7 @@ export class Hrms implements OnInit {
   protected readonly editingWorker = signal<Worker | null>(null);
   protected readonly editingAdvance = signal<Advance | null>(null);
   protected readonly advanceWorkerId = signal<number | ''>('');
+  protected readonly advanceDayIndex = signal(this.getCurrentWorkDayIndex());
   protected readonly advanceFormOpen = signal(false);
   protected readonly paymentWorker = signal<Worker | null>(null);
   protected readonly paymentDeduction = signal(0);
@@ -106,7 +107,7 @@ export class Hrms implements OnInit {
   });
   protected readonly pendingPayrollTotal = computed(() =>
     this.activeWorkers()
-      .filter((worker) => this.canClosePayroll(worker))
+      .filter((worker) => !this.isWeekSettled(worker.id))
       .reduce((total, worker) => total + this.getPayAmount(worker), 0),
   );
   protected readonly settledPayrollTotal = computed(() =>
@@ -223,6 +224,14 @@ export class Hrms implements OnInit {
     return `${recorded} / 6 jours saisis`;
   }
 
+  protected getAdvanceAmount(workerId: number, dayIndex: number): number {
+    const date = this.weekDays()[dayIndex]?.date;
+    if (!date) return 0;
+    return this.advances()
+      .filter((advance) => advance.workerId === workerId && advance.date === date)
+      .reduce((total, advance) => total + advance.amount, 0);
+  }
+
   protected formatAmount(amount: number): string {
     return new Intl.NumberFormat('fr-FR', {
       minimumFractionDigits: 2,
@@ -309,6 +318,7 @@ export class Hrms implements OnInit {
     this.formError.set('');
     this.editingAdvance.set(advance ?? null);
     this.advanceWorkerId.set(advance?.workerId ?? workerId);
+    this.advanceDayIndex.set(advance ? this.getDayIndex(advance.date) : this.getCurrentWorkDayIndex());
     this.advanceFormOpen.set(true);
   }
 
@@ -317,8 +327,13 @@ export class Hrms implements OnInit {
     this.advanceWorkerId.set(value ? Number(value) : '');
   }
 
+  protected selectAdvanceDay(event: Event): void {
+    this.advanceDayIndex.set(Number((event.target as HTMLSelectElement).value));
+  }
+
   protected closeAdvanceForm(): void {
     this.advanceWorkerId.set('');
+    this.advanceDayIndex.set(this.getCurrentWorkDayIndex());
     this.editingAdvance.set(null);
     this.advanceFormOpen.set(false);
     this.formError.set('');
@@ -328,7 +343,7 @@ export class Hrms implements OnInit {
     event.preventDefault();
     const data = new FormData(event.currentTarget as HTMLFormElement);
     const workerId = this.editingAdvance()?.workerId ?? this.advanceWorkerId();
-    const date = String(data.get('date') ?? '');
+    const date = this.shiftedDate(this.selectedWeek(), this.advanceDayIndex());
     const amount = Number(data.get('amount'));
     const note = String(data.get('note') ?? '').trim();
     const selectedWorker = typeof workerId === 'number'
@@ -338,7 +353,6 @@ export class Hrms implements OnInit {
     if (
       typeof workerId !== 'number' ||
       !selectedWorker ||
-      !date ||
       this.getMonday(new Date(`${date}T12:00:00`)) !== this.selectedWeek() ||
       this.isWeekSettled(workerId) ||
       !Number.isFinite(amount) ||
@@ -358,6 +372,22 @@ export class Hrms implements OnInit {
       await this.loadData();
     } catch (error: unknown) {
       this.formError.set(this.getErrorMessage(error));
+    }
+  }
+
+  protected async deleteAdvance(advance: Advance): Promise<void> {
+    if (
+      !window.confirm(
+        `Supprimer l’avance de ${this.formatAmount(advance.amount)} pour ${advance.workerName} ?`,
+      )
+    ) {
+      return;
+    }
+    try {
+      await this.api.deleteAdvance(advance.id);
+      await this.loadData();
+    } catch (error: unknown) {
+      this.pageError.set(this.getErrorMessage(error));
     }
   }
 
@@ -532,6 +562,16 @@ export class Hrms implements OnInit {
     const shifted = new Date(`${date}T12:00:00`);
     shifted.setDate(shifted.getDate() + days);
     return this.toIsoDate(shifted);
+  }
+
+  private getDayIndex(date: string): number {
+    const day = new Date(`${date}T12:00:00`);
+    return (day.getDay() + 6) % 7;
+  }
+
+  private getCurrentWorkDayIndex(): number {
+    const dayIndex = (new Date().getDay() + 6) % 7;
+    return dayIndex < 6 ? dayIndex : 0;
   }
 
   private toIsoDate(date: Date): string {

@@ -30,6 +30,9 @@ services:
       DB_URL: "jdbc:mysql://db:3306/ste_dimassi?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
       DB_USERNAME: ${DB_USERNAME:-ste_app}
       DB_PASSWORD: "${DB_PASSWORD:?Set DB_PASSWORD in .env}"
+      DB_DRIVER: "${DB_DRIVER:-com.mysql.cj.jdbc.Driver}"
+      DB_DIALECT: "${DB_DIALECT:-org.hibernate.dialect.MySQLDialect}"
+      DB_FLYWAY_LOCATIONS: "${DB_FLYWAY_LOCATIONS:-classpath:db/migration}"
       APP_CORS_ALLOWED_ORIGINS: "${APP_CORS_ALLOWED_ORIGINS:-http://localhost:4200,http://127.0.0.1:4200}"
       SMTP_HOST: "${SMTP_HOST:-}"
       SMTP_PORT: "${SMTP_PORT:-587}"
