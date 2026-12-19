@@ -110,6 +110,19 @@ public class IsuzuService {
     }
 
     @Transactional
+    public void deleteVehicle(Long vehicleId) {
+        IsuzuVehicle vehicle = vehicles.findByIdForUpdate(vehicleId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Vehicle not found."));
+        if (vehicle.getStatus() != IsuzuVehicleStatus.IN_YARD) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Only products currently in fabrication can be deleted."
+            );
+        }
+        vehicles.delete(vehicle);
+    }
+
+    @Transactional
     public VehicleResponse recordDelivery(Long vehicleId, DeliveryRequest request) {
         IsuzuVehicle vehicle = vehicles.findByIdForUpdate(vehicleId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Vehicle not found."));

@@ -194,6 +194,23 @@ export class PlateauSpecial implements OnInit {
     }
   }
 
+  protected async deleteCarrier(carrier: PlateauCarrier): Promise<void> {
+    if (
+      !window.confirm(
+        `Supprimer le dossier ${carrier.reference} ? Cette action est irréversible.`,
+      )
+    ) {
+      return;
+    }
+    try {
+      await this.api.deleteCarrier(carrier.id);
+      this.feedback.set(`Le dossier ${carrier.reference} a été supprimé.`);
+      await this.loadDashboard();
+    } catch (error: unknown) {
+      this.error.set(this.getErrorMessage(error));
+    }
+  }
+
   protected openDeliveryDialog(carrier: PlateauCarrier): void {
     this.deliveryCarrier = carrier;
     this.deliveryDate = this.todayDate;

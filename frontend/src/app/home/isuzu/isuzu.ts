@@ -419,6 +419,23 @@ export class Isuzu {
     }
   }
 
+  protected async deleteVehicle(vehicle: IsuzuVehicle): Promise<void> {
+    if (
+      !window.confirm(
+        `Supprimer le produit ${vehicle.reference} ? Cette action est irréversible.`,
+      )
+    ) {
+      return;
+    }
+    try {
+      await this.api.deleteVehicle(vehicle.id);
+      this.feedback.set(`Le produit ${vehicle.reference} a été supprimé.`);
+      await this.loadDashboard();
+    } catch (error: unknown) {
+      this.error.set(this.getErrorMessage(error));
+    }
+  }
+
   protected startDelivery(vehicle: IsuzuVehicle): void {
     this.deliveryVehicleId.set(vehicle.id);
     this.deliveryDraft.set(this.createDeliveryDraft());

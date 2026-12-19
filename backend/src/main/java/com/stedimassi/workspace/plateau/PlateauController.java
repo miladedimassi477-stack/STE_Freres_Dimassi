@@ -9,6 +9,7 @@ import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -40,6 +41,16 @@ public class PlateauController {
     ) {
         Long userId = SessionAuthentication.requireUserId(session);
         return plateau.createCarrier(request, userId);
+    }
+
+    @DeleteMapping("/carriers/{carrierId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteCarrier(
+            @PathVariable Long carrierId,
+            HttpSession session
+    ) {
+        SessionAuthentication.requireUserId(session);
+        plateau.deleteCarrier(carrierId);
     }
 
     @PutMapping("/carriers/{carrierId}/delivery")

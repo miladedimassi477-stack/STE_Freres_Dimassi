@@ -100,6 +100,18 @@ public class PlateauService {
     }
 
     @Transactional
+    public void deleteCarrier(Long carrierId) {
+        PlateauCarrier carrier = findCarrierForUpdate(carrierId);
+        if (carrier.getStatus() != PlateauCarrierStatus.IN_PROGRESS) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Only dossiers currently in fabrication can be deleted."
+            );
+        }
+        carriers.delete(carrier);
+    }
+
+    @Transactional
     public CarrierResponse recordDelivery(Long carrierId, DeliveryRequest request) {
         PlateauCarrier carrier = findCarrierForUpdate(carrierId);
         if (carrier.getStatus() != PlateauCarrierStatus.IN_PROGRESS) {

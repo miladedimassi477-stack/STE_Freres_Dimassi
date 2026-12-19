@@ -419,13 +419,22 @@
                             </div>
                           </form>
                         } @else {
-                          <button
-                            class="isuzu-button isuzu-button-secondary"
-                            type="button"
-                            (click)="startDelivery(vehicle)"
-                          >
-                            Enregistrer la livraison
-                          </button>
+                          <div class="isuzu-row-actions">
+                            <button
+                              class="isuzu-button isuzu-button-secondary"
+                              type="button"
+                              (click)="startDelivery(vehicle)"
+                            >
+                              Enregistrer la livraison
+                            </button>
+                            <button
+                              class="isuzu-button isuzu-button-danger"
+                              type="button"
+                              (click)="deleteVehicle(vehicle)"
+                            >
+                              Supprimer
+                            </button>
+                          </div>
                         }
                       } @else if (vehicle.status === 'DELIVERED' || vehicle.status === 'PAID') {
                         <div class="isuzu-document-actions">

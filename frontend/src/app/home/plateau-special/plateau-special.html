@@ -186,13 +186,22 @@
                 </td>
                 <td>
                   @if (carrier.status === 'IN_PROGRESS') {
-                    <button
-                      class="plateau-row-button"
-                      type="button"
-                      (click)="openDeliveryDialog(carrier)"
-                    >
-                      Marquer livré <span aria-hidden="true">→</span>
-                    </button>
+                    <div class="plateau-row-actions">
+                      <button
+                        class="plateau-row-button"
+                        type="button"
+                        (click)="openDeliveryDialog(carrier)"
+                      >
+                        Marquer livré <span aria-hidden="true">→</span>
+                      </button>
+                      <button
+                        class="plateau-row-button plateau-row-delete"
+                        type="button"
+                        (click)="deleteCarrier(carrier)"
+                      >
+                        Supprimer
+                      </button>
+                    </div>
                   } @else if (carrier.status === 'DELIVERED') {
                     <button
                       class="plateau-row-button plateau-row-pay"

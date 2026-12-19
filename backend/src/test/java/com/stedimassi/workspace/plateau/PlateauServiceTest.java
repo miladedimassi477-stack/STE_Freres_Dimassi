@@ -62,6 +62,31 @@ class PlateauServiceTest {
     }
 
     @Test
+    void deletesADossierStillInFabrication() {
+        PlateauCarrier carrier = carrier("PS-2026-014", "18500.000");
+        when(carriers.findByIdForUpdate(14L)).thenReturn(Optional.of(carrier));
+
+        service.deleteCarrier(14L);
+
+        verify(carriers).delete(carrier);
+    }
+
+    @Test
+    void rejectsDeletingADossierAfterDelivery() {
+        PlateauCarrier carrier = carrier("PS-2026-015", "18500.000");
+        carrier.markDelivered(today);
+        when(carriers.findByIdForUpdate(15L)).thenReturn(Optional.of(carrier));
+
+        ResponseStatusException error = assertThrows(
+                ResponseStatusException.class,
+                () -> service.deleteCarrier(15L)
+        );
+
+        assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
+        verify(carriers, never()).delete(any(PlateauCarrier.class));
+    }
+
+    @Test
     void movesCarrierFromFabricationToDelivered() {
         PlateauCarrier carrier = carrier("PS-2026-015", "18500.000");
         when(carriers.findByIdForUpdate(15L)).thenReturn(Optional.of(carrier));

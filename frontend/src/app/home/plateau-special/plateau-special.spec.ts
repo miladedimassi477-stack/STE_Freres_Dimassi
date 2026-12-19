@@ -131,6 +131,27 @@ describe('PlateauSpecial', () => {
     expect(fixture.nativeElement.textContent).toContain('PS-2026-001');
   });
 
+  it('deletes an in-fabrication dossier after confirmation', async () => {
+    const target = carrier({ id: 9, reference: 'PS-2026-009', status: 'IN_PROGRESS' });
+    api.getDashboard
+      .mockResolvedValueOnce(dashboardWith([target]))
+      .mockResolvedValueOnce(dashboardWith([]));
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const element = fixture.nativeElement as HTMLElement;
+    element.querySelector<HTMLButtonElement>('.plateau-table-footer button')!.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    element.querySelector<HTMLButtonElement>('.plateau-row-delete')!.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(api.deleteCarrier).toHaveBeenCalledWith(target.id);
+    expect(element.querySelector('.plateau-table tbody')?.textContent).not.toContain(
+      target.reference,
+    );
+  });
+
   it('records a full payment then loads the paid carrier devis', async () => {
     const deliveredCarrier = carrier({ id: 7, status: 'DELIVERED', amountDue: 12800 });
     const paidCarrier = carrier({
@@ -390,6 +411,7 @@ function createApiMock() {
   return {
     getDashboard: vi.fn<PlateauSpecialApi['getDashboard']>().mockResolvedValue(dashboardWith([])),
     createCarrier: vi.fn<PlateauSpecialApi['createCarrier']>().mockResolvedValue(carrier()),
+    deleteCarrier: vi.fn<PlateauSpecialApi['deleteCarrier']>().mockResolvedValue(undefined),
     recordDelivery: vi.fn<PlateauSpecialApi['recordDelivery']>().mockResolvedValue(carrier()),
     recordPayment: vi.fn<PlateauSpecialApi['recordPayment']>().mockResolvedValue(carrier()),
     getCarrierDevis: vi

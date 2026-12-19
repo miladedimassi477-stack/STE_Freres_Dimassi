@@ -91,6 +91,12 @@ export class IsuzuApi {
     );
   }
 
+  deleteVehicle(vehicleId: number): Promise<void> {
+    return firstValueFrom(
+      this.http.delete<void>(`${API_BASE_URL}/isuzu/vehicles/${vehicleId}`),
+    );
+  }
+
   recordDelivery(
     vehicleId: number,
     data: { driverName: string; deliveredOn: string },

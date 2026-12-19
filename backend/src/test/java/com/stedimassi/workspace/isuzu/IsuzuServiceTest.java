@@ -61,6 +61,36 @@ class IsuzuServiceTest {
     }
 
     @Test
+    void deletesAProductStillInFabrication() {
+        IsuzuVehicle vehicle = new IsuzuVehicle(
+                "ISZ-001",
+                "Plateforme",
+                new BigDecimal("12.500"),
+                DATE,
+                user()
+        );
+        when(vehicles.findByIdForUpdate(1L)).thenReturn(Optional.of(vehicle));
+
+        service.deleteVehicle(1L);
+
+        verify(vehicles).delete(vehicle);
+    }
+
+    @Test
+    void rejectsDeletingAProductAfterDelivery() {
+        IsuzuVehicle vehicle = deliveredVehicle("ISZ-002", "425.500");
+        when(vehicles.findByIdForUpdate(2L)).thenReturn(Optional.of(vehicle));
+
+        ResponseStatusException error = assertThrows(
+                ResponseStatusException.class,
+                () -> service.deleteVehicle(2L)
+        );
+
+        assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
+        verify(vehicles, never()).delete(any(IsuzuVehicle.class));
+    }
+
+    @Test
     void recordsTheDriverAndDeliveryDateBeforeCheckPayment() {
         IsuzuVehicle vehicle = new IsuzuVehicle(
                 "ISZ-002",

@@ -163,6 +163,22 @@ describe('Isuzu', () => {
     });
   });
 
+  it('deletes an in-fabrication product after confirmation', async () => {
+    const element = fixture.nativeElement as HTMLElement;
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const vehicle = api.dashboard.vehicles[0];
+
+    const row = Array.from(
+      element.querySelectorAll<HTMLTableRowElement>('.isuzu-vehicle-panel tbody tr'),
+    ).find((candidate) => candidate.textContent?.includes(vehicle.reference));
+    row?.querySelector<HTMLButtonElement>('.isuzu-button-danger')?.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(api.deleteVehicle).toHaveBeenCalledWith(vehicle.id);
+    expect(api.dashboard.vehicles).not.toContain(vehicle);
+  });
+
   it('calculates delivered unpaid amount when the backend response omits the metric', () => {
     delete api.dashboard.analytics.deliveredUnpaidAmount;
     fixture.detectChanges();
@@ -601,6 +617,10 @@ function createApi() {
     dashboard,
     invoice,
     createVehicle: vi.fn(async () => vehicles[0]),
+    deleteVehicle: vi.fn(async (vehicleId: number) => {
+      const index = vehicles.findIndex((vehicle) => vehicle.id === vehicleId);
+      if (index >= 0) vehicles.splice(index, 1);
+    }),
     recordDelivery: vi.fn(async () => vehicles[1]),
     receiveCheck: vi.fn(async (request: { checkNumber: string }) => ({
       ...check,

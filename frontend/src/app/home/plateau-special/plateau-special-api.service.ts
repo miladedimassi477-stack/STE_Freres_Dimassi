@@ -110,6 +110,12 @@ export class PlateauSpecialApi {
     return firstValueFrom(this.http.post<PlateauCarrier>(`${this.baseUrl}/carriers`, data));
   }
 
+  deleteCarrier(carrierId: number): Promise<void> {
+    return firstValueFrom(
+      this.http.delete<void>(`${this.baseUrl}/carriers/${carrierId}`),
+    );
+  }
+
   recordDelivery(carrierId: number, deliveredOn: string): Promise<PlateauCarrier> {
     return firstValueFrom(
       this.http.put<PlateauCarrier>(`${this.baseUrl}/carriers/${carrierId}/delivery`, {

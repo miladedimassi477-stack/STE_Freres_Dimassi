@@ -512,6 +512,18 @@ app-plateau-special {
   color: #477251;
   background: #eff7f0;
 }
+
+.plateau-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.plateau-row-delete {
+  border-color: #eccfc8;
+  color: #9b3f34;
+  background: #fff4f1;
+}
 .plateau-table-footer {
   display: flex;
   justify-content: space-between;
