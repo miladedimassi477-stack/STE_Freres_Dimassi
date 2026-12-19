@@ -181,6 +181,23 @@ describe('Isuzu', () => {
     expect(api.dashboard.vehicles).not.toContain(vehicle);
   });
 
+  it('shows delete for delivered and paid products', () => {
+    const element = fixture.nativeElement as HTMLElement;
+    const rows = element.querySelectorAll<HTMLTableRowElement>(
+      '.isuzu-vehicle-panel tbody tr',
+    );
+
+    for (const reference of ['ISZ-002', 'ISZ-003']) {
+      const row = Array.from(rows).find((candidate) =>
+        candidate.textContent?.includes(reference),
+      );
+      expect(
+        Array.from(row?.querySelectorAll<HTMLButtonElement>('button') ?? [])
+          .some((button) => button.textContent?.trim() === 'Supprimer'),
+      ).toBe(true);
+    }
+  });
+
   it('calculates delivered unpaid amount when the backend response omits the metric', () => {
     delete api.dashboard.analytics.deliveredUnpaidAmount;
     fixture.detectChanges();

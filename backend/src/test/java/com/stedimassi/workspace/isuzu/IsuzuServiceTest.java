@@ -77,17 +77,30 @@ class IsuzuServiceTest {
     }
 
     @Test
-    void rejectsDeletingAProductAfterDelivery() {
+    void deletesAProductAfterDelivery() {
         IsuzuVehicle vehicle = deliveredVehicle("ISZ-002", "425.500");
         when(vehicles.findByIdForUpdate(2L)).thenReturn(Optional.of(vehicle));
 
-        ResponseStatusException error = assertThrows(
-                ResponseStatusException.class,
-                () -> service.deleteVehicle(2L)
-        );
+        service.deleteVehicle(2L);
 
-        assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
-        verify(vehicles, never()).delete(any(IsuzuVehicle.class));
+        verify(vehicles).delete(vehicle);
+    }
+
+    @Test
+    void deletesAPaidProduct() {
+        IsuzuVehicle vehicle = deliveredVehicle("ISZ-003", "500.000");
+        vehicle.markPaid(new IsuzuCheck(
+                "CH-003",
+                "Banque STE",
+                DATE,
+                new BigDecimal("500.000"),
+                user()
+        ));
+        when(vehicles.findByIdForUpdate(3L)).thenReturn(Optional.of(vehicle));
+
+        service.deleteVehicle(3L);
+
+        verify(vehicles).delete(vehicle);
     }
 
     @Test
