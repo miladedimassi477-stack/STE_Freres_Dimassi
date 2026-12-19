@@ -312,6 +312,54 @@ input {
     color: #111 !important;
     background: #fff !important;
     box-shadow: none !important;
+    zoom: var(--print-report-scale, 1);
+  }
+
+  body.print-report-mode .print-report-active .billing-paper-header {
+    grid-template-columns: 150px minmax(0, 1fr) auto;
+  }
+
+  body.print-report-mode .print-report-active .billing-paper-header img {
+    width: 150px;
+  }
+
+  body.print-report-mode .print-report-active .billing-document-kind {
+    display: grid;
+    justify-items: end;
+    gap: 4px;
+    text-align: right;
+  }
+
+  body.print-report-mode .print-report-active .billing-document-kind span,
+  body.print-report-mode .print-report-active .billing-document-kind small {
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+  }
+
+  body.print-report-mode .print-report-active .billing-document-kind strong {
+    font-size: 18px;
+  }
+
+  body.print-report-mode .print-report-active .billing-document-meta {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 8px 10px;
+    border: 1px solid #555;
+  }
+
+  body.print-report-mode .print-report-active .billing-document-meta dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  body.print-report-mode .print-report-active .billing-client-card {
+    min-height: 76px;
+    border-color: #555 !important;
+  }
+
+  body.print-report-mode .print-report-active .billing-items {
+    height: 82mm;
+    table-layout: fixed;
   }
 
   body.print-report-mode .print-report-active button,

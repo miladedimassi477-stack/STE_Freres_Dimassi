@@ -53,7 +53,7 @@
   display: grid;
   gap: 2px;
   color: var(--text-muted);
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.14em;
 }
@@ -240,7 +240,7 @@
   border-radius: 7px;
   color: #8c8a83;
   background: #efede7;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
 }
 
@@ -322,7 +322,7 @@
 .service-copy strong {
   overflow: visible;
   color: var(--text-strong);
-  font-size: 10px;
+  font-size: 11px;
   white-space: normal;
 }
 
@@ -378,7 +378,7 @@
 
 .help-note strong {
   color: var(--text-strong);
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .help-note small {
@@ -467,7 +467,7 @@
   border-radius: 20px;
   color: #64806d;
   background: rgb(255 255 255 / 56%);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
 }
 
@@ -559,7 +559,7 @@
 }
 
 .welcome-portrait figcaption {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.02em;
 }
@@ -942,7 +942,7 @@
 }
 
 .plateau-status-analysis {
-  margin-top: 12px;
+  margin-top: auto;
   padding: 13px;
   border: 1px solid rgb(38 48 59 / 7%);
   border-radius: 11px;
@@ -1079,6 +1079,7 @@
   gap: 5px 9px;
   min-width: 0;
   padding: 9px 10px;
+  font-size: 11px;
   border: 1px solid rgb(38 48 59 / 6%);
   border-radius: 9px;
   background: rgb(248 247 242 / 72%);
@@ -4837,7 +4838,7 @@
 @media print {
   @page {
     size: A4 portrait;
-    margin: 6mm;
+    margin: 8mm;
   }
 
   body.isuzu-print-mode {
@@ -4868,7 +4869,7 @@
     width: 100% !important;
     max-width: none !important;
     max-height: none !important;
-    height: auto !important;
+    height: 273mm !important;
     margin: 0 !important;
     padding: 0 !important;
     overflow: visible !important;
@@ -4895,7 +4896,10 @@
     position: absolute !important;
     inset: 0 auto auto 0;
     width: 100%;
+    height: 273mm;
     max-width: none;
+    display: flex;
+    flex-direction: column;
     margin: 0;
     padding: 0;
     border: 0;
@@ -4907,6 +4911,7 @@
     -webkit-print-color-adjust: exact;
     break-inside: avoid;
     page-break-inside: avoid;
+    overflow: hidden;
   }
 
   body.isuzu-print-mode .invoice-letterhead > img {
@@ -5044,7 +5049,13 @@
   }
 
   body.isuzu-print-mode .invoice-items {
-    font-size: 9px;
+    height: 82mm;
+    table-layout: fixed;
+    font-size: 11px;
+  }
+
+  body.isuzu-print-mode .isuzu-printable-bill-grouped .invoice-items {
+    height: 105mm;
   }
 
   body.isuzu-print-mode .invoice-items td {
@@ -5065,7 +5076,7 @@
 
   body.isuzu-print-mode .invoice-summary-row {
     gap: 14px;
-    margin-top: 12px;
+    margin-top: auto;
   }
 
   body.isuzu-print-mode .invoice-tax-summary h3,

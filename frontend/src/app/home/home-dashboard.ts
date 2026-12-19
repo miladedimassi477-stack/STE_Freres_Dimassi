@@ -900,7 +900,7 @@ export class HomeDashboard implements OnInit {
     );
     const members = ['Sami', 'Zied'].map((name) => {
       const memberExpenses = expenses.filter((movement) =>
-        movement.createdBy.trim().toLocaleLowerCase() === name.toLocaleLowerCase(),
+        this.sameAccount(movement.createdBy, name),
       );
       const byCategory = new Map<string, { amount: number; count: number }>();
       for (const movement of memberExpenses) {
@@ -929,6 +929,19 @@ export class HomeDashboard implements OnInit {
       };
     });
     return { members };
+  }
+
+  private sameAccount(first: string, second: string): boolean {
+    const normalizedFirst = first.trim().toLocaleLowerCase();
+    const normalizedSecond = second.trim().toLocaleLowerCase();
+    if (normalizedFirst === normalizedSecond) return true;
+
+    const firstParts = normalizedFirst.split(/\s+/);
+    const secondParts = normalizedSecond.split(/\s+/);
+    return (
+      (firstParts.length === 1 && secondParts[0] === normalizedFirst) ||
+      (secondParts.length === 1 && firstParts[0] === normalizedSecond)
+    );
   }
 
   private getWeekStarts(month: string): string[] {

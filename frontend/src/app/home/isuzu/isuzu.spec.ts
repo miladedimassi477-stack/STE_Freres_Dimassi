@@ -435,8 +435,7 @@ describe('Isuzu', () => {
     expect(element.querySelectorAll('.invoice-items tbody tr')).toHaveLength(2);
     expect(element.querySelectorAll('.invoice-delivery-table tbody tr')).toHaveLength(2);
     const printableBill = element.querySelector<HTMLElement>('.isuzu-printable-bill')!;
-    expect(printableBill.classList).not.toContain('isuzu-printable-bill-grouped');
-    expect(printableBill.style.getPropertyValue('--invoice-items-print-height')).toBe('');
+    expect(printableBill.classList).toContain('isuzu-printable-bill-grouped');
     expect(element.querySelector('.invoice-delivery-table')?.textContent).toContain('CH-001');
     expect(element.querySelector('.invoice-delivery-table')?.textContent).toContain('CH-002');
     expect(element.querySelector('.invoice-totals')?.textContent).toContain('10,816');

@@ -18,6 +18,7 @@ interface BuyDraft {
 interface MemberSpending {
   name: string;
   spent: number;
+  outstanding: number;
 }
 
 interface SpendingSettlement {
@@ -90,18 +91,18 @@ export class TrackingSystem implements OnInit {
       const reimbursed = this.reimbursements()
         .filter((event) => this.sameAccount(event.memberName, name))
         .reduce((total, event) => total + event.amount, 0);
-      const spent = Math.max(0, this.roundMoney(grossSpent - reimbursed));
       return {
         name,
-        spent,
+        spent: this.roundMoney(grossSpent),
+        outstanding: Math.max(0, this.roundMoney(grossSpent - reimbursed)),
       };
     }),
   );
   protected readonly settlement = computed<SpendingSettlement | null>(() => {
     const [sami, zied] = this.memberSummaries();
-    const difference = this.roundMoney(Math.abs(sami.spent - zied.spent));
+    const difference = this.roundMoney(Math.abs(sami.outstanding - zied.outstanding));
     if (difference === 0) return null;
-    return sami.spent > zied.spent
+    return sami.outstanding > zied.outstanding
       ? { debtor: zied.name, creditor: sami.name, amount: difference }
       : { debtor: sami.name, creditor: zied.name, amount: difference };
   });
@@ -297,16 +298,16 @@ export class TrackingSystem implements OnInit {
     this.filterError.set(from && to && from > to ? 'La date de début doit précéder la date de fin.' : '');
   }
 
-  protected updateSettlementAmount(event: Event): void {
-    this.settlementAmount.set((event.target as HTMLInputElement).value);
-  }
-
   protected resetFilters(): void {
     this.selectedMember.set('ALL');
     this.selectedCategory.set('ALL');
     this.dateFrom.set('');
     this.dateTo.set('');
     this.filterError.set('');
+  }
+
+  protected updateSettlementAmount(event: Event): void {
+    this.settlementAmount.set((event.target as HTMLInputElement).value);
   }
 
   protected formatAmount(amount: number): string {
@@ -338,7 +339,16 @@ export class TrackingSystem implements OnInit {
   }
 
   private sameAccount(first: string, second: string): boolean {
-    return first.trim().toLocaleLowerCase() === second.trim().toLocaleLowerCase();
+    const normalizedFirst = first.trim().toLocaleLowerCase();
+    const normalizedSecond = second.trim().toLocaleLowerCase();
+    if (normalizedFirst === normalizedSecond) return true;
+
+    const firstParts = normalizedFirst.split(/\s+/);
+    const secondParts = normalizedSecond.split(/\s+/);
+    return (
+      (firstParts.length === 1 && secondParts[0] === normalizedFirst) ||
+      (secondParts.length === 1 && firstParts[0] === normalizedSecond)
+    );
   }
 
   private toIsoDate(date: Date): string {

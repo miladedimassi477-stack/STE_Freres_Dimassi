@@ -983,6 +983,7 @@
 
             <article
               class="isuzu-printable-bill"
+              [class.isuzu-printable-bill-grouped]="invoiceDraft().items.length > 1"
               aria-labelledby="isuzu-bill-title"
             >
               <header class="invoice-letterhead">

@@ -1,8 +1,8 @@
-CREATE DATABASE IF NOT EXISTS ste_dimassi
+CREATE DATABASE IF NOT EXISTS ste_dimassi_prod
   CHARACTER SET utf8mb4
   COLLATE utf8mb4_unicode_ci;
 
-USE ste_dimassi;
+USE ste_dimassi_prod;
 
 CREATE TABLE IF NOT EXISTS app_user (
   id BIGINT NOT NULL AUTO_INCREMENT,

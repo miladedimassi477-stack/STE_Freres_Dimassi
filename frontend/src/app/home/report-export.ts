@@ -21,18 +21,23 @@ export function downloadCsv<T>(filename: string, rows: T[], columns: CsvColumn<T
   URL.revokeObjectURL(url);
 }
 
-export function printReport(selector: string): void {
+export function printReport(selector: string, fitOnePage = false): void {
   const target = document.querySelector(selector);
   if (!(target instanceof HTMLElement)) {
     throw new Error(`Printable report element was not found: ${selector}`);
   }
   target.classList.add('print-report-active');
   document.body.classList.add('print-report-mode');
+  if (fitOnePage) {
+    const scale = Math.min(1, 720 / target.scrollHeight);
+    target.style.setProperty('--print-report-scale', String(scale));
+  }
   window.addEventListener(
     'afterprint',
     () => {
       target.classList.remove('print-report-active');
       document.body.classList.remove('print-report-mode');
+      target.style.removeProperty('--print-report-scale');
     },
     { once: true },
   );

@@ -140,23 +140,22 @@ describe('HomeDashboard', () => {
     expect(trackingText).toContain(formatAmount(275));
     expect(trackingText).toContain('Carburant');
     expect(trackingText).toContain('Sami');
-    expect(trackingText).toContain(formatAmount(50));
-    expect(trackingText).not.toContain('par Zied');
+    expect(trackingText).toContain(formatAmount(25));
     const memberCharts = [
       ...element.querySelectorAll('.home-tracking-member-breakdown-row'),
     ];
     expect(memberCharts.find((row) => row.textContent?.includes('Sami'))?.textContent).toContain(
-      formatAmount(50),
+      formatAmount(25),
     );
     expect(
       memberCharts.find((row) => row.textContent?.includes('Sami'))?.textContent,
-    ).toContain(formatAmount(50));
+    ).toContain(formatAmount(25));
     expect(
       memberCharts.find((row) => row.textContent?.includes('Sami'))?.textContent,
     ).toContain(formatAmount(275));
     expect(
       memberCharts.find((row) => row.textContent?.includes('Zied'))?.textContent,
-    ).toContain(formatAmount(0));
+    ).toContain(formatAmount(25));
     expect(trackingText).not.toContain('Worker advance');
     expect(trackingText).not.toContain('Ancien plein');
     const weeklyWages = [...element.querySelectorAll('.hrms-week-payroll')];
@@ -381,13 +380,14 @@ function createApi() {
       2,
       'OUTFLOW',
       'Carburant',
-      50,
+      25,
       dates[dates.length - 1],
       'Plein véhicule',
-      'Sami',
+      'Sami Dimassi',
       dates[0],
     ),
     makeMovement(7, 'OUTFLOW', 'Carburant', 75, previousMonthDate, 'Ancien plein', 'Zied', dates[0]),
+    makeMovement(9, 'OUTFLOW', 'Carburant', 25, dates[0], 'Plein Zied', 'Zied Dimassi'),
     makeMovement(3, 'OUTFLOW', 'WORKER_ADVANCE', 100, dates[0], 'Worker advance'),
     makeMovement(4, 'OUTFLOW', 'WORKER_PAYROLL', 300, dates[1], 'Weekly payroll'),
     makeMovement(5, 'INFLOW', 'Ventes', 500, previousMonthDate, 'Ancienne vente'),

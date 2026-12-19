@@ -149,7 +149,7 @@
 
           <div class="tracking-member-due">
             <span>Dépenses totales</span>
-            <strong>{{ formatAmount(member.spent) }}</strong>
+            <strong>{{ formatAmount(member.outstanding) }}</strong>
           </div>
           @if (isHighestSpender(member.name) && canSettle()) {
             <button

@@ -258,9 +258,14 @@
           <p>Matricule fiscal : {{ companyBilling.sellerTaxId }}</p>
           <p>RIB : {{ companyBilling.sellerRib }}</p>
         </div>
+        <div class="billing-document-kind">
+          <span>DOCUMENT COMMERCIAL</span>
+          <strong>{{ documentTitle() }}</strong>
+          <small>À ÉTABLIR</small>
+        </div>
       </header>
 
-      <div class="billing-document-heading">
+      <div class="billing-document-heading billing-document-meta">
         <h2>{{ documentTitle() }}</h2>
         <dl>
           <div>
@@ -274,7 +279,7 @@
         </dl>
       </div>
 
-      <section class="billing-client-details">
+      <section class="billing-client-details billing-client-card">
         <h3>Client</h3>
         @if (draft().clientCode) {
           <p>Code : {{ draft().clientCode }}</p>
@@ -304,45 +309,48 @@
         }
       </section>
 
-      <table class="billing-items">
-        <thead>
-          <tr>
-            <th>Réf.</th>
-            <th>Désignation</th>
-            <th>Qté</th>
-            <th>Unité</th>
-            <th>P.U. HT</th>
-            <th>Total HT</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (line of draft().lines; track $index) {
+      <div class="billing-document-bottom">
+        <table class="billing-items">
+          <thead>
             <tr>
-              <td>{{ line.reference || '—' }}</td>
-              <td>{{ line.description || '—' }}</td>
-              <td>{{ line.quantity }}</td>
-              <td>{{ line.unit }}</td>
-              <td>{{ lineUnitPrice(line) }}</td>
-              <td>{{ lineTotal(line) }}</td>
+              <th>Réf.</th>
+              <th>Désignation</th>
+              <th>Qté</th>
+              <th>Unité</th>
+              <th>P.U. HT</th>
+              <th>Total HT</th>
             </tr>
-          }
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            @for (line of draft().lines; track $index) {
+              <tr>
+                <td>{{ line.reference || '—' }}</td>
+                <td>{{ line.description || '—' }}</td>
+                <td>{{ line.quantity }}</td>
+                <td>{{ line.unit }}</td>
+                <td>{{ lineUnitPrice(line) }}</td>
+                <td>{{ lineTotal(line) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
 
-      <section class="billing-totals" aria-label="Totaux du document">
-        <div><span>Total HT</span><strong>{{ formatAmount(totals().totalHt) }} DT</strong></div>
-        <div>
-          <span>FODEC ({{ draft().fodecRate }} %)</span
-          ><strong>{{ formatAmount(totals().fodec) }} DT</strong>
-        </div>
-        <div><span>Total HTVA</span><strong>{{ formatAmount(totals().totalHtva) }} DT</strong></div>
-        <div>
-          <span>TVA ({{ draft().vatRate }} %)</span><strong>{{ formatAmount(totals().vat) }} DT</strong>
-        </div>
-        <div class="billing-total-due">
-          <span>Total TTC</span><strong>{{ formatAmount(totals().totalTtc) }} DT</strong>
-        </div>
-      </section>
+        <section class="billing-totals" aria-label="Récapitulatif des taxes">
+          <div><span>Total HT</span><strong>{{ formatAmount(totals().totalHt) }} DT</strong></div>
+          <div>
+            <span>FODEC ({{ draft().fodecRate }} %)</span
+            ><strong>{{ formatAmount(totals().fodec) }} DT</strong>
+          </div>
+          <div><span>Total HTVA</span><strong>{{ formatAmount(totals().totalHtva) }} DT</strong></div>
+          <div>
+            <span>TVA ({{ draft().vatRate }} %)</span
+            ><strong>{{ formatAmount(totals().vat) }} DT</strong>
+          </div>
+          <div class="billing-total-due">
+            <span>Total TTC</span><strong>{{ formatAmount(totals().totalTtc) }} DT</strong>
+          </div>
+        </section>
+      </div>
 
       <p class="billing-amount-words">
         Arrêté le présent document à la somme de

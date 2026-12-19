@@ -3,7 +3,7 @@ services:
     image: mysql:8.4
     restart: unless-stopped
     environment:
-      MYSQL_DATABASE: ste_dimassi
+      MYSQL_DATABASE: ${DB_NAME:-ste_dimassi_prod}
       MYSQL_USER: ${DB_USERNAME:-ste_app}
       MYSQL_PASSWORD: "${DB_PASSWORD:?Set DB_PASSWORD in .env}"
       MYSQL_ROOT_PASSWORD: "${DB_ROOT_PASSWORD:?Set DB_ROOT_PASSWORD in .env}"
@@ -27,7 +27,7 @@ services:
     restart: unless-stopped
     environment:
       APP_PORT: "8081"
-      DB_URL: "jdbc:mysql://db:3306/ste_dimassi?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
+      DB_URL: "jdbc:mysql://db:3306/${DB_NAME:-ste_dimassi_prod}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
       DB_USERNAME: ${DB_USERNAME:-ste_app}
       DB_PASSWORD: "${DB_PASSWORD:?Set DB_PASSWORD in .env}"
       DB_DRIVER: "${DB_DRIVER:-com.mysql.cj.jdbc.Driver}"
