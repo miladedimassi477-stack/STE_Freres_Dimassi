@@ -243,11 +243,6 @@
   background: #eeeafa;
 }
 
-.isuzu-button-danger {
-  color: #9b3f34;
-  background: #fde7e2;
-}
-
 .isuzu-button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
