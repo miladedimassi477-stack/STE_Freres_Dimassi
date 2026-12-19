@@ -45,6 +45,21 @@ describe('Hrms', () => {
     expect(element().textContent).not.toContain('Aperçu non connecté');
   });
 
+  it('shows the sum of accrued wages before advance deductions', async () => {
+    const firstWorker = makeWorker(1, 'Amina Ben Ali');
+    const secondWorker = makeWorker(2, 'Nour Ben Ali');
+    api.workersStore.push(firstWorker, secondWorker);
+    api.payrollStore.push(makePayroll(firstWorker), makePayroll(secondWorker));
+    api.payrollStore[0].earnedPay = 500;
+    api.payrollStore[1].earnedPay = 300;
+    await mount();
+    await clickTab(1);
+
+    const summaryCard = element().querySelector('.payroll-summary-card') as HTMLElement;
+    expect(summaryCard.textContent).toContain('Salaires acquis cette semaine');
+    expect(summaryCard.textContent).toContain('800,00');
+  });
+
   it('saves attendance changes through the backend API', async () => {
     const worker = makeWorker();
     api.workersStore.push(worker);

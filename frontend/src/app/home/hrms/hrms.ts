@@ -105,10 +105,8 @@ export class Hrms implements OnInit {
       .filter((payment) => payment.weekStart === weekStart)
       .sort((left, right) => right.paidOn.localeCompare(left.paidOn));
   });
-  protected readonly pendingPayrollTotal = computed(() =>
-    this.activeWorkers()
-      .filter((worker) => !this.isWeekSettled(worker.id))
-      .reduce((total, worker) => total + this.getPayAmount(worker), 0),
+  protected readonly accruedWagesTotal = computed(() =>
+    this.activeWorkers().reduce((total, worker) => total + this.getEarnedPay(worker), 0),
   );
   protected readonly settledPayrollTotal = computed(() =>
     this.settlements()
