@@ -648,6 +648,9 @@ function createApi() {
     getInvoice: vi.fn(async (vehicleId: number) =>
       vehicleId === 2 ? unpaidInvoice : vehicleId === 3 ? invoice : secondInvoice,
     ),
+    reserveDocumentNumber: vi.fn(async (kind: 'DELIVERY' | 'INVOICE' | 'QUOTE') =>
+      ({ documentNumber: `20261201-${kind}` }),
+    ),
   };
 }
 

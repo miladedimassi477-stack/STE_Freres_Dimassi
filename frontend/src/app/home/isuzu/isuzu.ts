@@ -613,8 +613,9 @@ export class Isuzu {
           },
         };
       });
+      const reserved = await this.api.reserveDocumentNumber(kind);
       this.documentKind.set(kind);
-      this.invoiceDraft.set(this.createInvoiceDraft(bills, kind));
+      this.invoiceDraft.set(this.createInvoiceDraft(bills, kind, reserved.documentNumber));
       this.invoice.set(true);
       const dialog = this.invoiceDialog?.nativeElement;
       if (!dialog) throw new Error('The invoice dialog is not available.');
@@ -786,17 +787,14 @@ export class Isuzu {
   private createInvoiceDraft(
     invoices: Array<{ vehicleId: number; bill: IsuzuInvoice }>,
     kind: DocumentKind,
+    documentNumber: string,
   ): InvoiceDraft {
     const firstBill = invoices[0].bill;
     return {
       sellerName: firstBill.companyName,
       ...COMPANY_BILLING_DEFAULTS,
       invoiceNumber:
-        invoices.length === 1
-          ? kind === 'DELIVERY'
-            ? firstBill.billNumber
-            : `${kind === 'INVOICE' ? 'FACTURE' : 'DEVIS'}-${firstBill.vehicleReference}`
-          : `${kind === 'DELIVERY' ? 'ISUZU' : kind === 'INVOICE' ? 'FACTURE' : 'DEVIS'}-GROUPE-${this.today().replace(/-/g, '')}`,
+        documentNumber,
       invoiceDate: this.today(),
       preparedBy: '',
       ...CLIENT_BILLING_DEFAULTS,

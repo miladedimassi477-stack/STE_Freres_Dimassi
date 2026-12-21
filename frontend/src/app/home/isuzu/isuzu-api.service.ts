@@ -61,6 +61,12 @@ export interface IsuzuAnalytics {
   outstandingAmount: number;
 }
 
+export type IsuzuDocumentType = 'DELIVERY' | 'INVOICE' | 'QUOTE';
+
+export interface IsuzuDocumentNumber {
+  documentNumber: string;
+}
+
 export interface IsuzuDashboard {
   analytics: IsuzuAnalytics;
   vehicles: IsuzuVehicle[];
@@ -121,6 +127,14 @@ export class IsuzuApi {
   getInvoice(vehicleId: number): Promise<IsuzuInvoice> {
     return firstValueFrom(
       this.http.get<IsuzuInvoice>(`${API_BASE_URL}/isuzu/vehicles/${vehicleId}/invoice`),
+    );
+  }
+
+  reserveDocumentNumber(documentType: IsuzuDocumentType): Promise<IsuzuDocumentNumber> {
+    return firstValueFrom(
+      this.http.post<IsuzuDocumentNumber>(`${API_BASE_URL}/isuzu/documents/number`, {
+        documentType,
+      }),
     );
   }
 }

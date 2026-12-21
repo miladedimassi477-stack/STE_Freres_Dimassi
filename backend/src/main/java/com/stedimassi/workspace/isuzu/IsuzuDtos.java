@@ -92,6 +92,16 @@ public final class IsuzuDtos {
     ) {
     }
 
+    public record DocumentNumberRequest(
+            @NotNull IsuzuDocumentType documentType
+    ) {
+    }
+
+    public record DocumentNumberResponse(
+            String documentNumber
+    ) {
+    }
+
     public record AnalyticsResponse(
             long inYardCount,
             long deliveredUnpaidCount,

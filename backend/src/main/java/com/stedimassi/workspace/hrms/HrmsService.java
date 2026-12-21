@@ -449,6 +449,12 @@ public class HrmsService {
         if (request.amount().compareTo(available) > 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The withdrawal exceeds the pool balance.");
         }
+        if (pool == MoneyPool.BANK && request.paymentMethod() == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "The bank withdrawal payment method is required."
+            );
+        }
         AppUser actor = findUser(userId);
         String category = pool == MoneyPool.BUREAU ? BUREAU_WITHDRAWAL_CATEGORY : BANK_WITHDRAWAL_CATEGORY;
         CompanyMoneyMovement movement = movements.save(new CompanyMoneyMovement(
@@ -460,6 +466,10 @@ public class HrmsService {
                 normalize(request.description()),
                 actor
         ));
+        if (pool == MoneyPool.BANK) {
+            movement.setBankPaymentMethod(request.paymentMethod());
+            movements.save(movement);
+        }
         audit.record("MONEY_MOVEMENT", movement.getId(), "CREATED", actor, null, movementSnapshot(movement));
         return toMoneyMovementResponse(movement);
     }
@@ -752,6 +762,9 @@ public class HrmsService {
         if (isBureauPoolMovement(movement)) {
             return updateBureauPoolMovement(movement, request, userId);
         }
+        if (isBankPoolMovement(movement)) {
+            return updateBankPoolMovement(movement, request, userId);
+        }
         if (isUserReimbursement(movement)) {
             return updateReimbursementMovement(movement, request, userId);
         }
@@ -887,6 +900,66 @@ public class HrmsService {
         return toMoneyMovementResponse(movement);
     }
 
+    private MoneyMovementResponse updateBankPoolMovement(
+            CompanyMoneyMovement movement,
+            MoneyMovementRequest request,
+            Long userId
+    ) {
+        if (request.direction() != movement.getDirection()
+                || !movement.getCategory().equalsIgnoreCase(request.category().trim())
+                || movement.getMoneyPool() != MoneyPool.BANK) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "A Bank entry's direction and category cannot be changed."
+            );
+        }
+        BigDecimal bankBalance = calculatePoolTotal(MoneyPool.BANK);
+        if (isBankMoneyIn(movement)
+                && bankBalance.subtract(movement.getAmount()).add(request.amount()).compareTo(ZERO) < 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "This edit cannot make the Bank balance negative."
+            );
+        }
+        if (isBankWithdrawal(movement)) {
+            if (request.paymentMethod() == null) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "The bank withdrawal payment method is required."
+                );
+            }
+            BigDecimal availableWithoutMovement = bankBalance.add(movement.getAmount());
+            if (request.amount().compareTo(availableWithoutMovement) > 0) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "The updated withdrawal exceeds the available Bank balance."
+                );
+            }
+        }
+        AppUser editor = findUser(userId);
+        MoneyMovementAuditSnapshot before = movementSnapshot(movement);
+        movement.update(
+                request.direction(),
+                movement.getCategory(),
+                request.amount(),
+                request.occurredOn(),
+                normalize(request.description())
+        );
+        if (isBankWithdrawal(movement)) {
+            movement.setBankPaymentMethod(request.paymentMethod());
+        }
+        movements.save(movement);
+        audit.record(
+                "MONEY_MOVEMENT",
+                movement.getId(),
+                "UPDATED",
+                editor,
+                before,
+                movementSnapshot(movement)
+        );
+        return toMoneyMovementResponse(movement);
+    }
+
     private MoneyMovementResponse updateReimbursementMovement(
             CompanyMoneyMovement movement,
             MoneyMovementRequest request,
@@ -986,6 +1059,26 @@ public class HrmsService {
                 throw new ResponseStatusException(
                         HttpStatus.CONFLICT,
                         "This entry cannot be deleted because the Bureau balance would become negative."
+                );
+            }
+            audit.record(
+                    "MONEY_MOVEMENT",
+                    movementId,
+                    "DELETED",
+                    actor,
+                    movementSnapshot(movement),
+                    null
+            );
+            movements.delete(movement);
+            return;
+        }
+        if (isBankPoolMovement(movement)) {
+            AppUser actor = findUser(userId);
+            if (isBankMoneyIn(movement)
+                    && calculatePoolTotal(MoneyPool.BANK).subtract(movement.getAmount()).compareTo(ZERO) < 0) {
+                throw new ResponseStatusException(
+                        HttpStatus.CONFLICT,
+                        "This entry cannot be deleted because the Bank balance would become negative."
                 );
             }
             audit.record(
@@ -1104,6 +1197,10 @@ public class HrmsService {
 
     private boolean isBureauPoolMovement(CompanyMoneyMovement movement) {
         return isBureauMoneyIn(movement) || isBureauWithdrawal(movement);
+    }
+
+    private boolean isBankPoolMovement(CompanyMoneyMovement movement) {
+        return isBankMoneyIn(movement) || isBankWithdrawal(movement);
     }
 
     private boolean isUserReimbursement(CompanyMoneyMovement movement) {
@@ -1491,7 +1588,8 @@ public class HrmsService {
                 movement.getReimbursedOn(),
                 movement.getReimbursedBy() == null
                         ? null
-                        : movement.getReimbursedBy().getDisplayName()
+                        : movement.getReimbursedBy().getDisplayName(),
+                movement.getBankPaymentMethod()
         );
     }
 

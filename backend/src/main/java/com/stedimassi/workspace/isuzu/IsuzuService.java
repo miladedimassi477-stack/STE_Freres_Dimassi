@@ -18,6 +18,7 @@ import com.stedimassi.workspace.user.AppUser;
 import com.stedimassi.workspace.user.AppUserRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -31,6 +32,27 @@ public class IsuzuService {
     private final CompanyMoneyMovementRepository movements;
     private final AppUserRepository users;
     private final BusinessAuditService audit;
+    private final IsuzuDocumentSequenceRepository documentSequences;
+    private final IsuzuDocumentAssignmentRepository documentAssignments;
+
+    @Autowired
+    public IsuzuService(
+            IsuzuVehicleRepository vehicles,
+            IsuzuCheckRepository checks,
+            CompanyMoneyMovementRepository movements,
+            AppUserRepository users,
+            BusinessAuditService audit,
+            IsuzuDocumentSequenceRepository documentSequences,
+            IsuzuDocumentAssignmentRepository documentAssignments
+    ) {
+        this.vehicles = vehicles;
+        this.checks = checks;
+        this.movements = movements;
+        this.users = users;
+        this.audit = audit;
+        this.documentSequences = documentSequences;
+        this.documentAssignments = documentAssignments;
+    }
 
     public IsuzuService(
             IsuzuVehicleRepository vehicles,
@@ -39,11 +61,7 @@ public class IsuzuService {
             AppUserRepository users,
             BusinessAuditService audit
     ) {
-        this.vehicles = vehicles;
-        this.checks = checks;
-        this.movements = movements;
-        this.users = users;
-        this.audit = audit;
+        this(vehicles, checks, movements, users, audit, null, null);
     }
 
     @Transactional(readOnly = true)
@@ -240,6 +258,23 @@ public class IsuzuService {
                 vehicle.getDeliveryDriver(),
                 vehicle.getDeliveredOn()
         );
+    }
+
+    @Transactional
+    public DocumentNumberResponse reserveDocumentNumber(IsuzuDocumentType documentType) {
+        LocalDate month = LocalDate.now().withDayOfMonth(1);
+        documentSequences.incrementSequence(month);
+        IsuzuDocumentSequence sequence = documentSequences.findById(month)
+                .orElseThrow(() -> new IllegalStateException("The ISUZU document sequence is unavailable."));
+
+        String number = String.format(
+                "%04d%02d%02d",
+                month.getYear(),
+                month.getMonthValue(),
+                sequence.getLastNumber()
+        );
+        documentAssignments.saveAndFlush(new IsuzuDocumentAssignment(number, documentType, month));
+        return new DocumentNumberResponse(number);
     }
 
     private List<CheckResponse> toCheckResponses(List<IsuzuCheck> checkList) {

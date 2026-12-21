@@ -85,6 +85,10 @@ public class CompanyMoneyMovement {
     @Column(name = "reimbursed_on")
     private LocalDate reimbursedOn;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "bank_payment_method", length = 16)
+    private BankPaymentMethod bankPaymentMethod;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "reimbursed_by_user_id")
     private AppUser reimbursedBy;
@@ -189,6 +193,10 @@ public class CompanyMoneyMovement {
         approvedAt = Instant.now();
     }
 
+    public void setBankPaymentMethod(BankPaymentMethod bankPaymentMethod) {
+        this.bankPaymentMethod = bankPaymentMethod;
+    }
+
     public void update(
             CashDirection direction,
             String category,
@@ -253,6 +261,10 @@ public class CompanyMoneyMovement {
 
     public LocalDate getOccurredOn() {
         return occurredOn;
+    }
+
+    public BankPaymentMethod getBankPaymentMethod() {
+        return bankPaymentMethod;
     }
 
     public String getDescription() {
