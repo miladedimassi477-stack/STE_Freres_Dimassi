@@ -281,12 +281,6 @@ button.bureau-count { padding: 5px 8px; cursor: pointer; }
 .bureau-pocket-y-label { fill: #7d8a82; font-size: 9px; }
 .bureau-pocket-axis-label { text-anchor: middle; }
 .bureau-pocket-y-label { text-anchor: end; }
-.bureau-pocket-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
-.bureau-pocket-card { min-height: 0; padding: 17px; border-radius: 15px; box-shadow: none; }
-.bureau-pocket-card .bureau-spending-summary { margin-bottom: 0; }
-.bureau-pocket-total { color: #315f4d; }
-.bureau-pocket-total small { color: #8a7959; font-size: 10px; }
-.bureau-pocket-balance.negative .bureau-pocket-total { color: #a45548; }
 .bureau-empty { margin: 0; color: #87928c; font-size: 12px; }
 
 .bureau-backdrop { position: fixed; z-index: 100; inset: 0; display: grid; overflow: auto; place-items: center; padding: 18px; background: rgb(19 34 31 / 62%); backdrop-filter: blur(7px); }
@@ -312,8 +306,7 @@ button.bureau-count { padding: 5px 8px; cursor: pointer; }
 
 @media (max-width: 1100px) {
   .bureau-overview,
-  .bureau-users,
-  .bureau-pocket-cards { grid-template-columns: minmax(0, 1fr); }
+  .bureau-users { grid-template-columns: minmax(0, 1fr); }
   .bureau-main-card { min-height: 320px; }
 }
 @media (max-width: 680px) {
@@ -340,7 +333,6 @@ button.bureau-count { padding: 5px 8px; cursor: pointer; }
   .bureau-difference-total { justify-content: center; text-align: center; }
   .bureau-difference-total > span { flex-basis: 100%; }
   .bureau-pocket-view { padding: 17px 14px; }
-  .bureau-pocket-cards { grid-template-columns: minmax(0, 1fr); }
   .bureau-pocket-chart-panel { padding: 14px 11px 10px; }
   .bureau-pocket-chart-heading { align-items: flex-start; flex-direction: column; }
   .bureau-modal { padding: 20px; border-radius: 17px; }

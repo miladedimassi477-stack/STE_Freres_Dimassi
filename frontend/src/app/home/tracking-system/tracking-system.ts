@@ -236,11 +236,6 @@ export class TrackingSystem implements OnInit {
     this.activeSection.set(section);
   }
 
-  protected pocketBalance(member: string): number {
-    const summary = this.pocketSummary();
-    return member === 'Sami' ? summary?.samiBalance ?? 0 : summary?.ziedBalance ?? 0;
-  }
-
   protected pocketChartPoints(member: PocketMember): PocketChartPoint[] {
     const periods = this.pocketSummary()?.monthly.slice(-12) ?? [];
     const { maximum, range } = this.pocketChartScale();
