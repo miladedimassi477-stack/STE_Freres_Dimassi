@@ -5,6 +5,7 @@ describe('Billing', () => {
   let fixture: ComponentFixture<Billing>;
 
   beforeEach(async () => {
+    window.localStorage.clear();
     await TestBed.configureTestingModule({ imports: [Billing] }).compileComponents();
     fixture = TestBed.createComponent(Billing);
     fixture.detectChanges();
@@ -36,6 +37,31 @@ describe('Billing', () => {
     expect(element.querySelector('.billing-document-heading h2')?.textContent).toBe('DEVIS');
     expect(element.querySelector<HTMLInputElement>('[name="lineUnit0"]')?.value).toBe('Espèce');
     expect(element.querySelector('.billing-items')?.textContent).toContain('Espèce');
+  });
+
+  it('generates monthly document numbers with a separate sequence for each document type', () => {
+    const element = fixture.nativeElement as HTMLElement;
+    const dateInput = element.querySelector<HTMLInputElement>('[name="documentDate"]')!;
+    const numberInput = element.querySelector<HTMLInputElement>('[name="documentNumber"]')!;
+    const typeSelect = element.querySelector<HTMLSelectElement>('[name="documentType"]')!;
+    const month = dateInput.value.replaceAll('-', '').slice(0, 6);
+
+    expect(numberInput.value).toBe(`${month}01`);
+
+    typeSelect.value = 'FACTURE';
+    typeSelect.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(numberInput.value).toBe(`${month}01`);
+
+    typeSelect.value = 'DEVIS';
+    typeSelect.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(numberInput.value).toBe(`${month}02`);
+
+    dateInput.value = '2027-01-15';
+    dateInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(numberInput.value).toBe('20270101');
   });
 
   it('uses the same bill preview for a facture with only its title changed', () => {

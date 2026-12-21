@@ -103,13 +103,26 @@ export class Billing {
   protected setDocumentType(event: Event): void {
     const value = this.eventValue(event);
     if (value === 'DEVIS' || value === 'BON_DE_LIVRAISON' || value === 'FACTURE') {
-      this.draft.update((draft) => ({ ...draft, documentType: value }));
+      this.draft.update((draft) => ({
+        ...draft,
+        documentType: value,
+        documentNumber: this.nextDocumentNumber(value, draft.documentDate),
+      }));
     }
   }
 
   protected updateField(field: BillingField, event: Event): void {
     const value = this.eventValue(event);
-    this.draft.update((draft) => ({ ...draft, [field]: value }));
+    this.draft.update((draft) => {
+      if (field === 'documentDate') {
+        return {
+          ...draft,
+          documentDate: value,
+          documentNumber: this.nextDocumentNumber(draft.documentType, value),
+        };
+      }
+      return { ...draft, [field]: value };
+    });
   }
 
   protected updateLine(index: number, field: BillingLineField, event: Event): void {
@@ -171,10 +184,12 @@ export class Billing {
   }
 
   private createDraft(): BillingDraft {
+    const documentDate = this.today();
+    const documentType: DocumentType = 'DEVIS';
     return {
-      documentType: 'DEVIS',
-      documentNumber: '',
-      documentDate: this.today(),
+      documentType,
+      documentNumber: this.nextDocumentNumber(documentType, documentDate),
+      documentDate,
       clientCode: '',
       clientName: '',
       clientTaxId: '',
@@ -225,5 +240,18 @@ export class Billing {
   private today(): string {
     const now = new Date();
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  }
+
+  private nextDocumentNumber(documentType: DocumentType, documentDate: string): string {
+    const month = /^(\d{4})-(\d{2})-\d{2}$/.exec(documentDate);
+    if (!month) return '';
+
+    const monthKey = `${month[1]}${month[2]}`;
+    const storageKey = `billing-document-sequence:${documentType}:${monthKey}`;
+    const storedSequence = Number(window.localStorage.getItem(storageKey) ?? 0);
+    const sequence =
+      Number.isSafeInteger(storedSequence) && storedSequence >= 0 ? storedSequence + 1 : 1;
+    window.localStorage.setItem(storageKey, String(sequence));
+    return `${monthKey}${String(sequence).padStart(2, '0')}`;
   }
 }
