@@ -28,16 +28,6 @@
       <span class="bureau-tab-number">02</span>
       <span class="bureau-tab-copy"><strong>Dépenses</strong><small>Sami et Zied</small></span>
     </button>
-    <button
-      class="bureau-tab"
-      type="button"
-      [class.bureau-tab-active]="activeSection() === 'pockets'"
-      [attr.aria-current]="activeSection() === 'pockets' ? 'page' : null"
-      (click)="selectSection('pockets')"
-    >
-      <span class="bureau-tab-number">03</span>
-      <span class="bureau-tab-copy"><strong>Soldes personnels</strong><small>Sami et Zied</small></span>
-    </button>
   </nav>
 
   @if (error()) {
@@ -212,58 +202,6 @@
     }
   </section>
   }
-  @if (activeSection() === 'pockets') {
-    <section class="bureau-pocket-view" aria-label="Soldes personnels de Sami et Zied">
-      @if (loading()) {
-        <p class="bureau-empty bureau-pocket-loading" role="status">Chargement des soldes…</p>
-      } @else {
-        <section class="bureau-pocket-chart-panel" aria-label="Graphique mensuel des soldes personnels">
-          <header class="bureau-pocket-chart-heading">
-            <h4>Évolution mensuelle des soldes</h4>
-            <div class="bureau-pocket-legend" aria-label="Légende">
-              <span><i class="sami" aria-hidden="true"></i>Sami</span>
-              <span><i class="zied" aria-hidden="true"></i>Zied</span>
-            </div>
-          </header>
-          <svg
-            class="bureau-pocket-chart"
-            viewBox="0 0 640 220"
-            role="img"
-            aria-label="Soldes mensuels de Sami et Zied en dinars tunisiens"
-          >
-            <g class="bureau-pocket-grid">
-              @for (tick of pocketChartYAxisTicks(); track $index) {
-                <line x1="88" x2="608" [attr.y1]="tick.y" [attr.y2]="tick.y" />
-                <text class="bureau-pocket-y-label" x="78" [attr.y]="tick.y + 4">{{ tick.label }}</text>
-              }
-            </g>
-            <polyline class="bureau-pocket-line sami" [attr.points]="pocketChartLine('Sami')" />
-            <polyline class="bureau-pocket-line zied" [attr.points]="pocketChartLine('Zied')" />
-            @for (point of pocketChartPoints('Sami'); track point.periodStart) {
-              <circle class="bureau-pocket-point sami" [attr.cx]="point.x" [attr.cy]="point.y" r="4">
-                <title>{{ point.tooltip }}</title>
-              </circle>
-              <text class="bureau-pocket-axis-label" [attr.x]="point.x" y="198">{{ point.label }}</text>
-            }
-            @for (point of pocketChartPoints('Zied'); track point.periodStart) {
-              <circle class="bureau-pocket-point zied" [attr.cx]="point.x" [attr.cy]="point.y" r="4">
-                <title>{{ point.tooltip }}</title>
-              </circle>
-            }
-          </svg>
-          <p class="bureau-pocket-footnote">Montants en TND. Passez la souris sur un point pour voir le solde du mois.</p>
-        </section>
-      }
-      <header class="bureau-section-heading bureau-pocket-heading">
-        <div>
-          <p>ARGENT PERSONNEL</p>
-          <h2>Soldes de Sami et Zied</h2>
-          <span>Chaque retrait du Bureau est partagé entre Sami et Zied. Les dépenses sont retirées du compte de leur auteur et les remboursements y sont ajoutés.</span>
-        </div>
-      </header>
-    </section>
-  }
-
   @if (modal()) {
     <div class="bureau-backdrop" (click)="closeModal()">
       <section

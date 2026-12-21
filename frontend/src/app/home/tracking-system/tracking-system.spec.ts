@@ -85,11 +85,12 @@ describe('TrackingSystem / Bureau', () => {
     fixture.detectChanges();
   });
 
-  it('shows the Bureau title, balance and three detail tabs', () => {
+  it('shows the Bureau title, balance and two detail tabs', () => {
     const element = fixture.nativeElement as HTMLElement;
     expect(element.textContent).toContain('Solde du Bureau');
     expect(element.textContent).toContain('300,00');
-    expect(element.querySelectorAll('.bureau-tab')).toHaveLength(3);
+    expect(element.querySelectorAll('.bureau-tab')).toHaveLength(2);
+    expect(element.textContent).not.toContain('Soldes personnels');
     expect(element.querySelector('.bureau-overview')).not.toBeNull();
   });
 
@@ -120,34 +121,9 @@ describe('TrackingSystem / Bureau', () => {
     expect(element.querySelectorAll('.bureau-users .bureau-user-card')).toHaveLength(2);
     expect(element.textContent).toContain('110,00');
 
-    tabs[2].click();
-    fixture.detectChanges();
-    expect(element.querySelector('.bureau-users')).toBeNull();
-    expect(element.querySelector('.bureau-pocket-view')).not.toBeNull();
-    expect(element.querySelector('.bureau-pocket-cards')).toBeNull();
-
-    const heading = element.querySelector('.bureau-pocket-heading');
-    const chart = element.querySelector('.bureau-pocket-chart-panel');
-    expect(heading).not.toBeNull();
-    expect(chart).not.toBeNull();
-    expect(chart!.compareDocumentPosition(heading!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-
     tabs[0].click();
     fixture.detectChanges();
     expect(element.querySelector('.bureau-history')).not.toBeNull();
-  });
-
-  it('shows one monthly comparison chart with a separate color for each user', () => {
-    const element = fixture.nativeElement as HTMLElement;
-    element.querySelectorAll<HTMLButtonElement>('.bureau-tab')[2].click();
-    fixture.detectChanges();
-    expect(element.querySelector('.bureau-pocket-periods')).toBeNull();
-    expect(element.querySelectorAll('.bureau-pocket-chart')).toHaveLength(1);
-    expect(element.querySelector('.bureau-pocket-line.sami')).not.toBeNull();
-    expect(element.querySelector('.bureau-pocket-line.zied')).not.toBeNull();
-    expect(element.querySelectorAll('.bureau-pocket-axis-label')).toHaveLength(1);
-    expect(element.querySelectorAll('.bureau-pocket-y-label')).toHaveLength(3);
-    expect(element.querySelectorAll('.bureau-pocket-point')).toHaveLength(2);
   });
 
   it('shows each user log count and a detailed comparison', () => {

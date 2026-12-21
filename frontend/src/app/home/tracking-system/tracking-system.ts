@@ -13,22 +13,7 @@ import {
 } from '../hrms/hrms-api.service';
 
 type ModalType = 'withdraw' | 'income' | 'spending' | 'ancient-spending' | 'ancient-settle' | 'reimburse' | 'edit' | 'delete' | null;
-type BureauSection = 'balance' | 'spending' | 'pockets';
-type PocketMember = 'Sami' | 'Zied';
-
-interface PocketChartPoint {
-  x: number;
-  y: number;
-  periodStart: string;
-  amount: number;
-  tooltip: string;
-  label: string;
-}
-
-interface PocketChartTick {
-  y: number;
-  label: string;
-}
+type BureauSection = 'balance' | 'spending';
 
 @Component({
   imports: [],
@@ -234,41 +219,6 @@ export class TrackingSystem implements OnInit {
 
   protected selectSection(section: BureauSection): void {
     this.activeSection.set(section);
-  }
-
-  protected pocketChartPoints(member: PocketMember): PocketChartPoint[] {
-    const periods = this.pocketSummary()?.monthly.slice(-12) ?? [];
-    const { maximum, range } = this.pocketChartScale();
-    const plotStart = 88;
-    const plotWidth = 520;
-    const plotTop = 28;
-    const plotHeight = 142;
-
-    return periods.map((period, index) => {
-      const amount = member === 'Sami' ? period.samiBalance : period.ziedBalance;
-      const x = periods.length === 1 ? plotStart + plotWidth / 2 : plotStart + index * plotWidth / (periods.length - 1);
-      const y = plotTop + ((maximum - amount) / range) * plotHeight;
-      return {
-        x,
-        y,
-        periodStart: period.periodStart,
-        amount,
-        label: this.formatPocketMonth(period.periodStart),
-        tooltip: `${this.formatPocketMonthYear(period.periodStart)} : ${this.formatAmount(amount)} TND`,
-      };
-    });
-  }
-
-  protected pocketChartLine(member: PocketMember): string {
-    return this.pocketChartPoints(member).map((point) => `${point.x},${point.y}`).join(' ');
-  }
-
-  protected pocketChartYAxisTicks(): PocketChartTick[] {
-    const { minimum, maximum } = this.pocketChartScale();
-    return [0, 1, 2].map((index) => ({
-      y: 28 + index * 71,
-      label: this.formatAmount(maximum - ((maximum - minimum) * index) / 2),
-    }));
   }
 
   protected get pocketTrackingStartDate(): string {
@@ -497,26 +447,6 @@ export class TrackingSystem implements OnInit {
     const a = first.trim().toLowerCase();
     const b = second.trim().toLowerCase();
     return a === b || a.startsWith(b) || b.startsWith(a);
-  }
-
-  private pocketChartScale(): { minimum: number; maximum: number; range: number } {
-    const periods = this.pocketSummary()?.monthly.slice(-12) ?? [];
-    const balances = periods.flatMap((period) => [period.samiBalance, period.ziedBalance]);
-    const minimum = Math.min(0, ...balances);
-    const maximum = Math.max(0, ...balances);
-    return { minimum, maximum, range: maximum - minimum || 1 };
-  }
-
-  private formatPocketMonth(date: string): string {
-    const value = new Date(`${date}T12:00:00`);
-    return new Intl.DateTimeFormat('fr-FR', { month: 'short' }).format(value).replace('.', '');
-  }
-
-  private formatPocketMonthYear(date: string): string {
-    return new Intl.DateTimeFormat('fr-FR', {
-      month: 'long',
-      year: 'numeric',
-    }).format(new Date(`${date}T12:00:00`));
   }
 
   private isoDate(date: Date): string {
