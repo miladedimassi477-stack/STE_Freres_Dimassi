@@ -192,7 +192,13 @@ export class Billing {
   }
 
   private createLine(): BillingLine {
-    return { reference: '', description: '', quantity: '1', unit: 'U', unitPrice: '' };
+    return {
+      reference: '',
+      description: '',
+      quantity: '1',
+      unit: 'Espèce',
+      unitPrice: '',
+    };
   }
 
   private number(value: string): number {

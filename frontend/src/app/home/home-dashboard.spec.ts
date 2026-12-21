@@ -77,7 +77,10 @@ describe('HomeDashboard', () => {
     expect(element.querySelector('.welcome-portrait figcaption')?.textContent).toContain(
       'yarhem lousif',
     );
-    expect(element.querySelectorAll('.quick-finance-button')).toHaveLength(2);
+    const quickFinanceButtons = [...element.querySelectorAll('.quick-finance-button')];
+    expect(quickFinanceButtons).toHaveLength(3);
+    expect(quickFinanceButtons[0].textContent).toContain('Ajouter une dépense');
+    expect(quickFinanceButtons[1].textContent).toContain('Retirer de l’argent');
     expect(element.querySelector('.company-finance-heading .finance-actions')).toBeNull();
     expect(element.querySelectorAll('.analytics-card')).toHaveLength(5);
     expect(element.querySelectorAll('.analytics-card > summary')).toHaveLength(5);

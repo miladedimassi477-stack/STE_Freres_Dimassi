@@ -3949,6 +3949,17 @@
   background: linear-gradient(135deg, #e8f7ef, #dcf0e5);
 }
 
+.quick-finance-spending {
+  border-color: rgb(116 87 160 / 18%);
+  color: #66518a;
+  background: linear-gradient(135deg, #f8f5fc, #eee8f6);
+}
+
+.quick-finance-spending:hover {
+  border-color: rgb(116 87 160 / 36%);
+  background: linear-gradient(135deg, #f3eef9, #e8dff2);
+}
+
 .quick-finance-expense {
   border-color: rgb(174 72 56 / 18%);
   color: #9c463d;

@@ -1,4 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { RouterLink } from '@angular/router';
 import {
   Component,
   ElementRef,
@@ -207,7 +208,7 @@ interface MoneyMovementDraft {
 }
 
 @Component({
-  imports: [Isuzu],
+  imports: [Isuzu, RouterLink],
   selector: 'app-home-dashboard',
   templateUrl: './home-dashboard.html',
 })

@@ -34,6 +34,8 @@ describe('Billing', () => {
       '07042009010110152322',
     );
     expect(element.querySelector('.billing-document-heading h2')?.textContent).toBe('DEVIS');
+    expect(element.querySelector<HTMLInputElement>('[name="lineUnit0"]')?.value).toBe('Espèce');
+    expect(element.querySelector('.billing-items')?.textContent).toContain('Espèce');
   });
 
   it('uses the same bill preview for a facture with only its title changed', () => {

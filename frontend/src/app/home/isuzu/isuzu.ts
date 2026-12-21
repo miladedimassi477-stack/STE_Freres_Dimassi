@@ -813,7 +813,7 @@ export class Isuzu {
           .filter((value): value is string => Boolean(value?.trim()))
           .join(' — '),
         quantity: '1',
-        unit: 'unité',
+        unit: 'Espèce',
         unitPrice: String(bill.amount),
         vatRate: '19',
         discountRate: '0',

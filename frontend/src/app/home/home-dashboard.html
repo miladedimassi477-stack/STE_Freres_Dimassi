@@ -28,6 +28,18 @@
       <div class="quick-finance-buttons">
         <button
           type="button"
+          class="quick-finance-button quick-finance-spending"
+          routerLink="/home/bureau"
+        >
+          <span class="quick-finance-button-icon" aria-hidden="true">＋</span>
+          <span>
+            <strong>Ajouter une dépense</strong>
+            <small>Enregistrer une dépense personnelle</small>
+          </span>
+          <span class="quick-finance-arrow" aria-hidden="true">→</span>
+        </button>
+        <button
+          type="button"
           class="quick-finance-button quick-finance-expense"
           (click)="openMovementForm('OUTFLOW')"
         >
