@@ -128,6 +128,15 @@ describe('TrackingSystem / Bureau', () => {
     expect(element.textContent).toContain('90,00');
     expect(element.textContent).toContain('70,00');
 
+    const heading = element.querySelector('.bureau-pocket-heading');
+    const cards = element.querySelector('.bureau-pocket-cards');
+    const chart = element.querySelector('.bureau-pocket-chart-panel');
+    expect(heading).not.toBeNull();
+    expect(cards).not.toBeNull();
+    expect(chart).not.toBeNull();
+    expect(cards!.compareDocumentPosition(chart!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(cards!.compareDocumentPosition(heading!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+
     tabs[0].click();
     fixture.detectChanges();
     expect(element.querySelector('.bureau-history')).not.toBeNull();

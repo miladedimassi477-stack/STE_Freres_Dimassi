@@ -30,7 +30,6 @@ public interface CompanyMoneyMovementRepository extends JpaRepository<CompanyMon
             CashDirection direction
     );
 
-    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     List<CompanyMoneyMovement> findAllByMoneyPoolOrderByOccurredOnDescCreatedAtDesc(
             MoneyPool moneyPool
     );

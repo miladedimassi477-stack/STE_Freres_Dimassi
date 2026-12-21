@@ -29,7 +29,7 @@
         <button
           type="button"
           class="quick-finance-button quick-finance-spending"
-          routerLink="/home/bureau"
+          (click)="openPersonalSpendingForm()"
         >
           <span class="quick-finance-button-icon" aria-hidden="true">＋</span>
           <span>
@@ -897,7 +897,11 @@
         <div>
           <p class="finance-eyebrow">NOUVEAU MOUVEMENT</p>
           <h5 id="movement-dialog-title">
-            {{ movementDraft().direction === 'INFLOW' ? 'Enregistrer une entrée' : 'Retirer des fonds' }}
+            @if (personalSpending()) {
+              Ajouter une dépense
+            } @else {
+              {{ movementDraft().direction === 'INFLOW' ? 'Enregistrer une entrée' : 'Retirer des fonds' }}
+            }
           </h5>
         </div>
         <button
@@ -910,37 +914,39 @@
         </button>
       </header>
       <div class="money-movement-fields">
-        <label>
-          <span>Type de mouvement</span>
-          <select
-            [value]="movementDraft().direction"
-            (change)="updateMovementDirection($event)"
-          >
-            <option value="INFLOW">Argent reçu</option>
-            <option value="OUTFLOW">Argent retiré</option>
-          </select>
-        </label>
-        <label>
-          <span>Catégorie des fonds</span>
-          <select
-            [value]="movementDraft().moneyPool"
-            (change)="updateMovementPool($event)"
-          >
-            <option value="BUREAU">Bureau</option>
-            <option value="BANK">Banque</option>
-          </select>
-        </label>
-        <label>
-          <span>Catégorie</span>
-          <input
-            type="text"
-            maxlength="50"
-            autofocus
-            [value]="movementDraft().category"
-            (input)="updateMovementText('category', $event)"
-            placeholder="Ex. vente, carburant, réparation (facultatif)"
-          />
-        </label>
+        @if (!personalSpending()) {
+          <label>
+            <span>Type de mouvement</span>
+            <select
+              [value]="movementDraft().direction"
+              (change)="updateMovementDirection($event)"
+            >
+              <option value="INFLOW">Argent reçu</option>
+              <option value="OUTFLOW">Argent retiré</option>
+            </select>
+          </label>
+          <label>
+            <span>Catégorie des fonds</span>
+            <select
+              [value]="movementDraft().moneyPool"
+              (change)="updateMovementPool($event)"
+            >
+              <option value="BUREAU">Bureau</option>
+              <option value="BANK">Banque</option>
+            </select>
+          </label>
+          <label>
+            <span>Catégorie</span>
+            <input
+              type="text"
+              maxlength="50"
+              autofocus
+              [value]="movementDraft().category"
+              (input)="updateMovementText('category', $event)"
+              placeholder="Ex. vente, carburant, réparation (facultatif)"
+            />
+          </label>
+        }
         <label>
           <span>Montant</span>
           <input
@@ -948,6 +954,7 @@
             min="0.001"
             step="0.001"
             required
+            [attr.autofocus]="personalSpending() ? '' : null"
             [value]="movementDraft().amount"
             (input)="updateMovementText('amount', $event)"
           />
@@ -957,8 +964,8 @@
           <input
             type="date"
             required
-            [min]="selectedMonthStart()"
-            [max]="selectedMonthEnd()"
+            [min]="personalSpending() ? personalSpendingStartDate : selectedMonthStart()"
+            [max]="personalSpending() ? maxDate : selectedMonthEnd()"
             [value]="movementDraft().occurredOn"
             (input)="updateMovementText('occurredOn', $event)"
           />

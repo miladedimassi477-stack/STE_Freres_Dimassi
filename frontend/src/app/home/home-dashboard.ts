@@ -1,5 +1,4 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { RouterLink } from '@angular/router';
 import {
   Component,
   ElementRef,
@@ -74,25 +73,6 @@ interface CompanyTransaction {
   amount: number;
 }
 
-interface PoolMovementSummary {
-  bureauMoneyIn: number;
-  plateauBureauAdvance: number;
-  plateauBureauPayment: number;
-  bureauWithdrawals: number;
-  bureauReimbursements: number;
-  bureauPayrollPaid: number;
-  bankCheques: number;
-  plateauBankPayments: number;
-  bankWithdrawals: number;
-  bureauInflow: number;
-  bureauOutflow: number;
-  bankInflow: number;
-  bankOutflow: number;
-  totalInflow: number;
-  totalOutflow: number;
-  netCashMovement: number;
-}
-
 interface TrackingMember {
   name: string;
   bureauWithdrawals: number;
@@ -122,19 +102,6 @@ interface HrmsMonthStats {
   payrollCarryOver: number;
   advanceDeducted: number;
   otherCashOutflow: number;
-  bureauMoneyIn: number;
-  plateauBureauAdvance: number;
-  plateauBureauPayment: number;
-  bureauWithdrawals: number;
-  bureauReimbursements: number;
-  bureauPayrollPaid: number;
-  bankCheques: number;
-  plateauBankPayments: number;
-  bankWithdrawals: number;
-  bureauInflow: number;
-  bureauOutflow: number;
-  bankInflow: number;
-  bankOutflow: number;
   totalCashInflow: number;
   totalCashOutflow: number;
   netCashMovement: number;
@@ -147,10 +114,6 @@ interface HrmsMonthStats {
 interface AnnualMonthStats {
   key: string;
   label: string;
-  bureauInflow: number;
-  bureauOutflow: number;
-  bankInflow: number;
-  bankOutflow: number;
   inflow: number;
   outflow: number;
   net: number;
@@ -161,14 +124,9 @@ interface AnnualFinanceStats {
   totalInflow: number;
   totalOutflow: number;
   netCashMovement: number;
-  bureauInflow: number;
-  bureauOutflow: number;
-  bankInflow: number;
-  bankOutflow: number;
-  bureauWithdrawals: number;
-  bureauReimbursements: number;
-  bureauPayrollPaid: number;
-  bankWithdrawals: number;
+  payrollPaid: number;
+  advancesPaid: number;
+  otherExpenses: number;
   transactionCount: number;
   averageMonthlyInflow: number;
   averageMonthlyOutflow: number;
@@ -176,15 +134,6 @@ interface AnnualFinanceStats {
   bestIncomeMonth: AnnualMonthStats | null;
   highestExpenseMonth: AnnualMonthStats | null;
   months: AnnualMonthStats[];
-  bureauMoneyIn: number;
-  plateauBureauAdvance: number;
-  plateauBureauPayment: number;
-  bureauWithdrawals: number;
-  bureauReimbursements: number;
-  bureauPayrollPaid: number;
-  bankCheques: number;
-  plateauBankPayments: number;
-  bankWithdrawals: number;
 }
 
 interface WeekMonthBuilder {
@@ -208,7 +157,7 @@ interface MoneyMovementDraft {
 }
 
 @Component({
-  imports: [Isuzu, RouterLink],
+  imports: [Isuzu],
   selector: 'app-home-dashboard',
   templateUrl: './home-dashboard.html',
 })
@@ -222,6 +171,8 @@ export class HomeDashboard implements OnInit {
 
   protected readonly selectedMonth = signal(this.getMonthKey(new Date()));
   protected readonly maxMonth = this.getMonthKey(new Date());
+  protected readonly maxDate = this.toIsoDate(new Date());
+  protected readonly personalSpendingStartDate = '2024-06-16';
   protected readonly annualYear = signal(new Date().getFullYear());
   protected readonly maxYear = new Date().getFullYear();
   protected readonly selectedMonthStart = computed(() => `${this.selectedMonth()}-01`);
@@ -271,6 +222,7 @@ export class HomeDashboard implements OnInit {
   protected readonly auditLoading = signal(false);
   protected readonly auditDialogOpen = signal(false);
   protected readonly movementDraft = signal<MoneyMovementDraft>(this.createMovementDraft('INFLOW'));
+  protected readonly personalSpending = signal(false);
   @ViewChild('movementDialog', { static: true })
   private movementDialog?: ElementRef<HTMLDialogElement>;
 
@@ -367,9 +319,16 @@ export class HomeDashboard implements OnInit {
     try {
       const start = `${year}-01-01`;
       const end = `${year}-12-31`;
-      const movements = await this.hrmsApi.getMoneyMovements(start, end);
+      const [advances, payments, movements, trackableMovements] = await Promise.all([
+        this.hrmsApi.getAdvances(),
+        this.hrmsApi.getPayments(),
+        this.hrmsApi.getMoneyMovements(start, end),
+        this.hrmsApi.getTrackableMoneyMovements(),
+      ]);
       if (sequence !== this.annualLoadSequence) return;
-      this.annualStats.set(this.buildAnnualStats(year, movements));
+      this.annualStats.set(
+        this.buildAnnualStats(year, advances, payments, movements, trackableMovements),
+      );
     } catch (error: unknown) {
       if (sequence === this.annualLoadSequence) {
         this.annualError.set(this.getErrorMessage(error));
@@ -448,7 +407,21 @@ export class HomeDashboard implements OnInit {
   }
 
   protected openMovementForm(direction: CashDirection): void {
+    this.personalSpending.set(false);
     this.movementDraft.set(this.createMovementDraft(direction));
+    this.movementError.set('');
+    this.movementFeedback.set('');
+    const dialog = this.movementDialog?.nativeElement;
+    if (!dialog) throw new Error('The money movement dialog is not available.');
+    if (!dialog.open) dialog.showModal();
+  }
+
+  protected openPersonalSpendingForm(): void {
+    this.personalSpending.set(true);
+    this.movementDraft.set({
+      ...this.createMovementDraft('OUTFLOW'),
+      category: 'Spending',
+    });
     this.movementError.set('');
     this.movementFeedback.set('');
     const dialog = this.movementDialog?.nativeElement;
@@ -458,6 +431,7 @@ export class HomeDashboard implements OnInit {
 
   protected closeMovementForm(): void {
     this.movementError.set('');
+    this.personalSpending.set(false);
     this.movementDialog?.nativeElement.close();
   }
 
@@ -467,6 +441,7 @@ export class HomeDashboard implements OnInit {
 
   protected handleMovementDialogClose(): void {
     this.movementError.set('');
+    this.personalSpending.set(false);
   }
 
   protected updateMovementText(
@@ -499,6 +474,7 @@ export class HomeDashboard implements OnInit {
 
     const draft = this.movementDraft();
     const amount = Number(draft.amount);
+    const isPersonalSpending = this.personalSpending();
     if (!draft.occurredOn || !Number.isFinite(amount) || amount <= 0) {
       this.movementError.set('Choisissez un fonds, une date et un montant supérieur à zéro.');
       return;
@@ -513,14 +489,24 @@ export class HomeDashboard implements OnInit {
         occurredOn: draft.occurredOn,
         description: draft.description.trim() || draft.category.trim() || null,
       };
-      if (draft.direction === 'INFLOW') {
+      if (isPersonalSpending) {
+        await this.hrmsApi.createMoneyMovement({
+          direction: 'OUTFLOW',
+          category: 'Spending',
+          amount,
+          occurredOn: draft.occurredOn,
+          description: draft.description.trim(),
+        });
+      } else if (draft.direction === 'INFLOW') {
         await this.hrmsApi.addPoolEntry(draft.moneyPool, request);
       } else {
         await this.hrmsApi.withdrawPool(draft.moneyPool, request);
       }
       this.movementDialog?.nativeElement.close();
       this.movementFeedback.set(
-        draft.direction === 'INFLOW'
+        isPersonalSpending
+          ? 'Dépense ajoutée.'
+          : draft.direction === 'INFLOW'
           ? 'Entrée enregistrée.'
           : 'Retrait enregistré.',
       );
@@ -884,6 +870,7 @@ export class HomeDashboard implements OnInit {
         auditType: 'ADVANCE' as const,
         auditId: advance.id,
         direction: 'OUTFLOW' as const,
+        moneyPool: 'BUREAU' as const,
         category: 'Avance salarié',
         description: advance.note?.trim() || advance.workerName,
         occurredOn: advance.date,
@@ -894,6 +881,7 @@ export class HomeDashboard implements OnInit {
         auditType: 'PAYROLL' as const,
         auditId: payment.id,
         direction: 'OUTFLOW' as const,
+        moneyPool: 'BUREAU' as const,
         category: 'Salaire',
         description: payment.workerName,
         occurredOn: payment.paidOn,
@@ -904,6 +892,7 @@ export class HomeDashboard implements OnInit {
         auditType: 'MONEY_MOVEMENT' as const,
         auditId: movement.id,
         direction: movement.direction,
+        moneyPool: movement.moneyPool ?? 'BUREAU',
         category: movement.category,
         description: movement.description?.trim() || movement.category,
         occurredOn: movement.occurredOn,

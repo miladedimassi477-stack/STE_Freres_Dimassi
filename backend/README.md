@@ -51,7 +51,7 @@ Flyway runs the versioned SQL migrations in `src/main/resources/db/migration` au
 
 The schema seeds two local development accounts: `sami@stedimassi.local` / `sami123` and `zied@stedimassi.local` / `zied123`. Passwords are stored as BCrypt hashes. These short example passwords are for local testing only; change them before using the app with real company data.
 
-To provision Miled as an administrator, set `APP_BOOTSTRAP_USER_NAME=Miled`, `APP_BOOTSTRAP_USER_EMAIL=miled@stedimassi.local`, `APP_BOOTSTRAP_USER_PASSWORD` to a unique password of at least 12 characters, and `APP_BOOTSTRAP_USER_ROLE=ADMIN` in the API process environment. Keep the password in an environment/secret manager, not in source control. The initializer creates the account only when the email is unused; it will not silently promote an existing regular account.
+To provision Miled as an administrator, set `APP_BOOTSTRAP_USER_NAME=Miled`, `APP_BOOTSTRAP_USER_EMAIL=miled@stedimassi.local`, `APP_BOOTSTRAP_USER_PASSWORD` to a unique password of at least 12 characters, and `APP_BOOTSTRAP_USER_ROLE=ADMIN` in the API process environment. For Docker Compose, add those values to the ignored `.env` file; `.env.example` shows the expected keys. Keep the password in an environment/secret manager, not in source control. The initializer creates the account only when the email is unused; it will not silently promote an existing regular account.
 2. With XAMPP MySQL running on port `3306`, start the backend from the `backend` folder:
 
    ```powershell

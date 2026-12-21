@@ -264,10 +264,50 @@ describe('HomeDashboard', () => {
       occurredOn: expect.any(String),
       description: 'Règlement client',
     });
+
     expect(dialog.open).toBe(false);
     expect(element.querySelector('.finance-feedback')?.textContent).toContain(
       'Entrée enregistrée',
     );
+  });
+
+  it('opens a personal spending popup and records the entered amount', async () => {
+    const element = fixture.nativeElement as HTMLElement;
+    const dialog = element.querySelector('dialog') as HTMLDialogElement;
+    (element.querySelector('.quick-finance-spending') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(dialog.open).toBe(true);
+    expect(element.querySelector('#movement-dialog-title')?.textContent).toContain(
+      'Ajouter une dépense',
+    );
+    expect(element.querySelector('.money-movement-form select')).toBeNull();
+
+    const amount = element.querySelector(
+      '.money-movement-form input[type="number"]',
+    ) as HTMLInputElement;
+    amount.value = '68';
+    amount.dispatchEvent(new Event('input'));
+    const description = element.querySelector(
+      '.money-movement-description input',
+    ) as HTMLInputElement;
+    description.value = 'Achat de fournitures';
+    description.dispatchEvent(new Event('input'));
+    const form = element.querySelector('.money-movement-form') as HTMLFormElement;
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    fixture.detectChanges();
+
+    expect(api.createMoneyMovement).toHaveBeenCalledWith({
+      direction: 'OUTFLOW',
+      category: 'Spending',
+      amount: 68,
+      occurredOn: expect.any(String),
+      description: 'Achat de fournitures',
+    });
+    expect(dialog.open).toBe(false);
   });
 
   it('records an expense immediately in monthly finance totals', async () => {
