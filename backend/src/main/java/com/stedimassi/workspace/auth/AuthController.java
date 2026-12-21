@@ -6,6 +6,7 @@ import com.stedimassi.workspace.alerts.SystemAlertService;
 import com.stedimassi.workspace.security.SessionAuthentication;
 import com.stedimassi.workspace.user.AppUser;
 import com.stedimassi.workspace.user.AppUserRepository;
+import com.stedimassi.workspace.user.UserRole;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -69,7 +70,7 @@ public class AuthController {
         HttpSession session = servletRequest.getSession(true);
         servletRequest.changeSessionId();
         session.setAttribute(SessionAuthentication.USER_ID_ATTRIBUTE, user.getId());
-        return new UserIdentity(user.getId(), user.getDisplayName(), user.getEmail());
+        return new UserIdentity(user.getId(), user.getDisplayName(), user.getEmail(), user.getRole());
     }
 
     @GetMapping("/csrf")
@@ -97,7 +98,7 @@ public class AuthController {
     public record CsrfResponse(String token) {
     }
 
-    public record UserIdentity(Long id, String displayName, String email) {
+    public record UserIdentity(Long id, String displayName, String email, UserRole role) {
     }
 
     public record ErrorResponse(String message) {

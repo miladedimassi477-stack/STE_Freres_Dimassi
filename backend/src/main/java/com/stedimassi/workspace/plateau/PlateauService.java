@@ -12,6 +12,7 @@ import com.stedimassi.workspace.hrms.CashDirection;
 import com.stedimassi.workspace.hrms.BusinessAuditService;
 import com.stedimassi.workspace.hrms.CompanyMoneyMovement;
 import com.stedimassi.workspace.hrms.CompanyMoneyMovementRepository;
+import com.stedimassi.workspace.hrms.MoneyPool;
 import com.stedimassi.workspace.user.AppUser;
 import com.stedimassi.workspace.user.AppUserRepository;
 import org.springframework.http.HttpStatus;
@@ -22,7 +23,6 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 public class PlateauService {
     private static final BigDecimal ZERO = new BigDecimal("0.000");
-    private static final String PAYMENT_CATEGORY = "PLATEAU_CARRIER_PAYMENT";
     private static final String COMPANY_NAME = "STE FRERES DIMASSI DE CONSTRUCTION METALLIQUE";
 
     private final PlateauCarrierRepository carriers;
@@ -56,7 +56,7 @@ public class PlateauService {
                 .filter(carrier -> carrier.getStatus() == PlateauCarrierStatus.DELIVERED)
                 .toList();
         BigDecimal deliveredAmount = deliveredUnpaid.stream()
-                .map(PlateauCarrier::getAmountDue)
+                .map(PlateauCarrier::getBalanceDue)
                 .reduce(ZERO, BigDecimal::add);
         long paid = carrierList.stream()
                 .filter(carrier -> carrier.getStatus() == PlateauCarrierStatus.PAID)
@@ -77,8 +77,15 @@ public class PlateauService {
         if (request.desiredDeliveryOn() != null && request.desiredDeliveryOn().isBefore(LocalDate.now())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The requested delivery date cannot be in the past.");
         }
+        if (request.advanceAmount().compareTo(request.amountDue()) > 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "The advance cannot be greater than the carrier's agreed price."
+            );
+        }
 
         String temporaryReference = reference == null ? "TMP-" + UUID.randomUUID() : reference;
+        AppUser createdBy = findUser(userId);
         PlateauCarrier carrier = carriers.save(new PlateauCarrier(
                 temporaryReference,
                 request.clientName().trim(),
@@ -88,13 +95,24 @@ public class PlateauService {
                 request.widthMeters(),
                 request.heightMeters(),
                 request.amountDue(),
+                request.advanceAmount(),
                 request.desiredDeliveryOn(),
                 request.description().trim(),
-                findUser(userId)
+                createdBy
         ));
         if (reference == null) {
             carrier.setReference("PS-" + LocalDate.now().getYear() + "-" + String.format("%05d", carrier.getId()));
             carrier = carriers.save(carrier);
+        }
+        if (carrier.getAdvanceAmount().compareTo(ZERO) > 0) {
+            recordPlateauIncome(
+                    CompanyMoneyMovement.PLATEAU_CARRIER_ADVANCE_CATEGORY,
+                    MoneyPool.BUREAU,
+                    carrier.getAdvanceAmount(),
+                    carrier.getCreatedOn(),
+                    "Plateau carrier advance " + carrier.getReference(),
+                    createdBy
+            );
         }
         return toCarrierResponse(carrier);
     }
@@ -106,6 +124,12 @@ public class PlateauService {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
                     "Only dossiers currently in fabrication can be deleted."
+            );
+        }
+        if (carrier.getAdvanceAmount().compareTo(ZERO) > 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "A dossier with a recorded advance cannot be deleted."
             );
         }
         carriers.delete(carrier);
@@ -125,6 +149,14 @@ public class PlateauService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The delivery date is invalid.");
         }
         carrier.markDelivered(request.deliveredOn());
+        if (carrier.getBalanceDue().compareTo(ZERO) == 0) {
+            carrier.markPaid(
+                    carrier.getCreatedOn(),
+                    PlateauPaymentMethod.BUREAU,
+                    null,
+                    carrier.getCreatedBy()
+            );
+        }
         return toCarrierResponse(carriers.save(carrier));
     }
 
@@ -140,40 +172,24 @@ public class PlateauService {
         if (request.paidOn().isBefore(carrier.getDeliveredOn()) || request.paidOn().isAfter(LocalDate.now())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The payment date is invalid.");
         }
-        if (request.amount().compareTo(carrier.getAmountDue()) != 0) {
+        if (request.amount().compareTo(carrier.getBalanceDue()) != 0) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "The payment amount must match the carrier's agreed price."
+                    "The payment amount must match the carrier's remaining balance."
             );
         }
 
         AppUser paidBy = findUser(userId);
-        carrier.markPaid(request.paidOn(), request.method(), normalize(request.reference()), paidBy);
+        PlateauPaymentMethod paymentMethod = PlateauPaymentMethod.valueOf(request.pool().name());
+        carrier.markPaid(request.paidOn(), paymentMethod, normalize(request.reference()), paidBy);
         PlateauCarrier paidCarrier = carriers.save(carrier);
-        CompanyMoneyMovement movement = movements.save(new CompanyMoneyMovement(
-                CashDirection.INFLOW,
+        recordPlateauIncome(
                 CompanyMoneyMovement.PLATEAU_CARRIER_PAYMENT_CATEGORY,
-                null,
-                null,
-                carrier.getAmountDue(),
+                request.pool() == PlateauPaymentPool.BUREAU ? MoneyPool.BUREAU : MoneyPool.BANK,
+                carrier.getBalanceDue(),
                 request.paidOn(),
                 "Plateau carrier " + carrier.getReference(),
                 paidBy
-        ));
-        audit.record(
-                "MONEY_MOVEMENT",
-                movement.getId(),
-                "CREATED",
-                paidBy,
-                null,
-                new MoneyMovementAuditSnapshot(
-                        movement.getDirection(),
-                        movement.getCategory(),
-                        movement.getAmount(),
-                        movement.getOccurredOn(),
-                        movement.getDescription(),
-                        movement.getApprovalStatus()
-                )
         );
         return toCarrierResponse(paidCarrier);
     }
@@ -198,6 +214,7 @@ public class PlateauService {
                 carrier.getHeightMeters(),
                 carrier.getDescription(),
                 carrier.getAmountDue(),
+                carrier.getAdvanceAmount(),
                 carrier.getDeliveredOn(),
                 carrier.getPaidOn(),
                 carrier.getPaymentMethod(),
@@ -289,6 +306,8 @@ public class PlateauService {
                 carrier.getWidthMeters(),
                 carrier.getHeightMeters(),
                 carrier.getAmountDue(),
+                carrier.getAdvanceAmount(),
+                carrier.getBalanceDue(),
                 carrier.getDesiredDeliveryOn(),
                 carrier.getDescription(),
                 carrier.getStatus(),
@@ -298,6 +317,40 @@ public class PlateauService {
                 carrier.getPaymentMethod(),
                 carrier.getPaymentReference(),
                 carrier.getInvoiceNumber()
+        );
+    }
+
+    private void recordPlateauIncome(
+            String category,
+            MoneyPool pool,
+            BigDecimal amount,
+            LocalDate occurredOn,
+            String description,
+            AppUser createdBy
+    ) {
+        CompanyMoneyMovement movement = movements.save(new CompanyMoneyMovement(
+                CashDirection.INFLOW,
+                pool,
+                category,
+                amount,
+                occurredOn,
+                description,
+                createdBy
+        ));
+        audit.record(
+                "MONEY_MOVEMENT",
+                movement.getId(),
+                "CREATED",
+                createdBy,
+                null,
+                new MoneyMovementAuditSnapshot(
+                        movement.getDirection(),
+                        movement.getCategory(),
+                        movement.getAmount(),
+                        movement.getOccurredOn(),
+                        movement.getDescription(),
+                        movement.getApprovalStatus()
+                )
         );
     }
 

@@ -5,10 +5,11 @@ import { API_BASE_URL } from '../../auth.service';
 
 export type AttendanceStatus = 'ABSENT' | 'HALF_DAY' | 'FULL_DAY';
 export type CashDirection = 'INFLOW' | 'OUTFLOW';
+export type MoneyPool = 'BUREAU' | 'BANK';
 
 export interface AuditRecord {
   id: number;
-  entityType: 'ADVANCE' | 'MONEY_MOVEMENT' | 'PAYROLL';
+  entityType: 'ADVANCE' | 'MONEY_MOVEMENT' | 'PAYROLL' | 'HISTORICAL_SPENDING';
   entityId: number;
   action: string;
   actor: string;
@@ -73,6 +74,7 @@ export interface Payment {
 export interface MoneyMovement {
   id: number;
   direction: CashDirection;
+  moneyPool?: MoneyPool;
   category: string;
   workerId: number | null;
   workerName: string | null;
@@ -93,12 +95,75 @@ export interface MoneyMovementRequest {
   description: string | null;
 }
 
+export interface AncientExpenseRequest {
+  memberName: string;
+  amount: number;
+  occurredOn: string;
+  description: string;
+}
+
+export interface HistoricalSpendingSummary {
+  samiOutstanding: number;
+  ziedOutstanding: number;
+  difference: number;
+  highestSpender: string | null;
+  closed: boolean;
+  settledAmount: number;
+}
+
 export interface MoneyReimbursementEvent {
   id: number;
   memberName: string;
   amount: number;
   reimbursedOn: string;
   reimbursedBy: string;
+}
+
+export interface PoolSummary {
+  bureauTotal: number;
+  bankTotal: number;
+  companyTotal: number;
+}
+
+export interface FinanceEntryRequest {
+  amount: number;
+  occurredOn: string;
+  description: string | null;
+}
+
+export interface SpendingDifference {
+  difference: number;
+  highestSpender: string | null;
+  bureauTotal: number;
+}
+
+export interface PersonalPocketPeriod {
+  periodStart: string;
+  periodEnd: string;
+  samiBalance: number;
+  ziedBalance: number;
+}
+
+export interface PersonalPocketSummary {
+  trackingStartedOn: string;
+  samiBalance: number;
+  ziedBalance: number;
+  weekly: PersonalPocketPeriod[];
+  monthly: PersonalPocketPeriod[];
+  yearly: PersonalPocketPeriod[];
+}
+
+export interface UserSpending {
+  name: string;
+  spendingTotal: number;
+}
+
+export interface MonthlyIncome {
+  month: string;
+  bureauIncome: number;
+  bankIncome: number;
+  totalIncome: number;
+  previousMonthDifference: number;
 }
 
 export interface Payroll {
@@ -178,6 +243,12 @@ export class HrmsApi {
     );
   }
 
+  createAncientExpense(data: AncientExpenseRequest): Promise<MoneyMovement> {
+    return firstValueFrom(
+      this.http.post<MoneyMovement>(`${API_BASE_URL}/hrms/money-movements/ancient`, data),
+    );
+  }
+
   updateMoneyMovement(id: number, data: MoneyMovementRequest): Promise<MoneyMovement> {
     return firstValueFrom(
       this.http.put<MoneyMovement>(`${API_BASE_URL}/hrms/money-movements/${id}`, data),
@@ -196,6 +267,62 @@ export class HrmsApi {
         `${API_BASE_URL}/hrms/money-movements/reimburse-self`,
         { amount },
       ),
+    );
+  }
+
+  getPoolSummary(): Promise<PoolSummary> {
+    return firstValueFrom(this.http.get<PoolSummary>(`${API_BASE_URL}/hrms/finance/pools`));
+  }
+
+  addPoolEntry(pool: MoneyPool, data: FinanceEntryRequest): Promise<MoneyMovement> {
+    return firstValueFrom(
+      this.http.post<MoneyMovement>(`${API_BASE_URL}/hrms/finance/pools/${pool}/entry`, data),
+    );
+  }
+
+  withdrawPool(pool: MoneyPool, data: FinanceEntryRequest): Promise<MoneyMovement> {
+    return firstValueFrom(
+      this.http.post<MoneyMovement>(`${API_BASE_URL}/hrms/finance/pools/${pool}/withdraw`, data),
+    );
+  }
+
+  getUserSpendingTotals(): Promise<UserSpending[]> {
+    return firstValueFrom(
+      this.http.get<UserSpending[]>(`${API_BASE_URL}/hrms/finance/spending`),
+    );
+  }
+
+  getSpendingDifference(): Promise<SpendingDifference> {
+    return firstValueFrom(
+      this.http.get<SpendingDifference>(`${API_BASE_URL}/hrms/finance/spending/difference`),
+    );
+  }
+
+  getHistoricalSpendingSummary(): Promise<HistoricalSpendingSummary> {
+    return firstValueFrom(
+      this.http.get<HistoricalSpendingSummary>(`${API_BASE_URL}/hrms/finance/historical-spending`),
+    );
+  }
+
+  settleHistoricalSpendingDifference(): Promise<HistoricalSpendingSummary> {
+    return firstValueFrom(
+      this.http.post<HistoricalSpendingSummary>(
+        `${API_BASE_URL}/hrms/finance/historical-spending/settle`,
+        {},
+      ),
+    );
+  }
+
+  getPersonalPocketSummary(): Promise<PersonalPocketSummary> {
+    return firstValueFrom(
+      this.http.get<PersonalPocketSummary>(`${API_BASE_URL}/hrms/finance/personal-pockets`),
+    );
+  }
+
+  getMonthlyIncome(year: number): Promise<MonthlyIncome[]> {
+    const params = new HttpParams().set('year', year);
+    return firstValueFrom(
+      this.http.get<MonthlyIncome[]>(`${API_BASE_URL}/hrms/finance/monthly-income`, { params }),
     );
   }
 

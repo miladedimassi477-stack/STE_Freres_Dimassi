@@ -32,7 +32,7 @@
           (click)="openMovementForm('OUTFLOW')"
         >
           <span class="quick-finance-button-icon" aria-hidden="true">↘</span>
-          <span><strong>Ajouter une dépense</strong><small>Enregistrer un achat ou un frais</small></span>
+          <span><strong>Retirer de l’argent</strong><small>Choisir le Bureau ou la Banque</small></span>
           <span class="quick-finance-arrow" aria-hidden="true">→</span>
         </button>
         <button
@@ -806,14 +806,14 @@
           </span>
           <div>
             <p class="analytics-category">ACHATS PARTAGÉS</p>
-            <h3 id="tracking-title">Suivi des dépenses</h3>
+            <h3 id="tracking-title">Bureau</h3>
           </div>
           <span class="data-badge">
             {{ hrmsLoading() ? 'Chargement' : hrmsError() ? 'Indisponible' : monthLabel() }}
           </span>
         </summary>
         @if (hrmsLoading()) {
-          <div class="home-tracking-state" role="status">Chargement des achats enregistrés…</div>
+          <div class="home-tracking-state" role="status">Chargement des statistiques financières…</div>
         } @else if (hrmsError()) {
           <div class="home-tracking-state home-tracking-error" role="alert">
             <span>{{ hrmsError() }}</span>
@@ -823,9 +823,9 @@
           <section class="home-tracking-content">
             <header class="home-tracking-heading">
               <div>
-                <p class="home-tracking-eyebrow">DÉPENSES DU MOIS · {{ monthLabel() }}</p>
-                <h4>Dépenses de Sami et Zied</h4>
-                <p>Montant total et postes de dépenses de chaque membre.</p>
+                <p class="home-tracking-eyebrow">MOUVEMENTS DU MOIS · {{ monthLabel() }}</p>
+                <h4>Retraits et entrées par personne</h4>
+                <p>Les dépenses personnelles ne sont pas déduites des fonds de l’entreprise.</p>
               </div>
               <label class="home-tracking-month-picker">
                 <span>Mois</span>
@@ -849,35 +849,15 @@
                       <small>Compte personnel</small>
                       <strong class="home-tracking-member-name">{{ member.name }}</strong>
                     </div>
-                    <span class="home-tracking-member-purchase-count">
-                      {{ member.count }} achat(s)
-                    </span>
                   </header>
-                  <div class="home-tracking-member-balance">
-                    <small>Dépensé au total</small>
-                    <strong>{{ formatAmount(member.amount) }}</strong>
-                    <span>Montant cumulé pour ce mois</span>
-                  </div>
                   <div
                     class="home-tracking-member-earning"
-                    [class.home-tracking-member-earning-negative]="member.earningShare < 0"
                   >
-                    <span>Part de bénéfice net · 50 %</span>
-                    <strong>{{ formatAmount(member.earningShare) }}</strong>
-                    <small>Résultat net de l’entreprise divisé entre Sami et Zied</small>
-                  </div>
-                  <div class="home-tracking-member-categories">
-                    @for (category of member.categories; track category.name) {
-                      <div>
-                        <span>
-                          <strong>{{ category.name }}</strong>
-                          <small>{{ category.count }} achat(s)</small>
-                        </span>
-                        <strong>{{ formatAmount(category.amount) }}</strong>
-                      </div>
-                    } @empty {
-                      <p>Aucune dépense enregistrée pour ce mois.</p>
-                    }
+                    <span>Retraits Bureau</span>
+                    <strong>{{ formatAmount(member.bureauWithdrawals) }}</strong>
+                    <span>Retraits de la Banque</span>
+                    <strong>{{ formatAmount(member.bankWithdrawals) }}</strong>
+                    <small>Entrée Bureau : {{ formatAmount(member.bureauIncome) }} · Entrée Banque : {{ formatAmount(member.bankIncome) }}</small>
                   </div>
                 </article>
               }
@@ -905,7 +885,7 @@
         <div>
           <p class="finance-eyebrow">NOUVEAU MOUVEMENT</p>
           <h5 id="movement-dialog-title">
-            {{ movementDraft().direction === 'INFLOW' ? 'Enregistrer une entrée' : 'Enregistrer une dépense' }}
+            {{ movementDraft().direction === 'INFLOW' ? 'Enregistrer une entrée' : 'Retirer des fonds' }}
           </h5>
         </div>
         <button
@@ -925,7 +905,17 @@
             (change)="updateMovementDirection($event)"
           >
             <option value="INFLOW">Argent reçu</option>
-            <option value="OUTFLOW">Argent dépensé</option>
+            <option value="OUTFLOW">Argent retiré</option>
+          </select>
+        </label>
+        <label>
+          <span>Catégorie des fonds</span>
+          <select
+            [value]="movementDraft().moneyPool"
+            (change)="updateMovementPool($event)"
+          >
+            <option value="BUREAU">Bureau</option>
+            <option value="BANK">Banque</option>
           </select>
         </label>
         <label>
@@ -933,11 +923,10 @@
           <input
             type="text"
             maxlength="50"
-            required
             autofocus
             [value]="movementDraft().category"
             (input)="updateMovementText('category', $event)"
-            placeholder="Ex. vente, carburant, réparation"
+            placeholder="Ex. vente, carburant, réparation (facultatif)"
           />
         </label>
         <label>

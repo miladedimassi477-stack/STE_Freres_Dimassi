@@ -9,6 +9,8 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 
 @Entity
 @Table(name = "app_user")
@@ -29,6 +31,10 @@ public class AppUser {
     @Column(nullable = false)
     private boolean enabled = true;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "user_role", nullable = false, length = 16)
+    private UserRole role = UserRole.USER;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -36,9 +42,14 @@ public class AppUser {
     }
 
     public AppUser(String displayName, String email, String passwordHash) {
+        this(displayName, email, passwordHash, UserRole.USER);
+    }
+
+    public AppUser(String displayName, String email, String passwordHash, UserRole role) {
         this.displayName = displayName;
         this.email = email;
         this.passwordHash = passwordHash;
+        this.role = role;
     }
 
     @PrePersist
@@ -62,5 +73,9 @@ public class AppUser {
 
     public String getPasswordHash() {
         return passwordHash;
+    }
+
+    public UserRole getRole() {
+        return role;
     }
 }

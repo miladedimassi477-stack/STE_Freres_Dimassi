@@ -1,0 +1,105 @@
+<main class="bank-page" aria-labelledby="bank-title">
+  <section class="bank-main-card">
+    <p class="bank-eyebrow">COMPTE BANCAIRE</p>
+    <h1 id="bank-title">Solde de la banque</h1>
+    <div class="bank-balance-caption"><span>Solde disponible</span><span class="bank-live-dot" aria-hidden="true"></span></div>
+    @if (loading()) {
+      <div class="bank-total">Chargement…</div>
+    } @else {
+      <div class="bank-total" aria-live="polite">{{ formatAmount(pool().bankTotal) }} <span>TND</span></div>
+    }
+    <div class="bank-actions">
+      <button class="bank-action-primary" type="button" (click)="openModal('income')"><span aria-hidden="true">↗</span> Ajouter un chèque</button>
+      <button type="button" (click)="openModal('withdraw')"><span aria-hidden="true">↘</span> Retirer de l’argent</button>
+    </div>
+  </section>
+
+  @if (error()) {
+    <p class="bank-message bank-error" role="alert">{{ error() }} <button type="button" (click)="load()">Réessayer</button></p>
+  }
+  @if (feedback()) {
+    <p class="bank-message bank-success" role="status">{{ feedback() }}</p>
+  }
+
+  <section class="bank-history" aria-labelledby="bank-history-title">
+    <header class="bank-panel-heading">
+      <div><p>MOUVEMENTS BANCAIRES</p><h2 id="bank-history-title">Entrées et sorties</h2></div>
+      <span class="bank-count">{{ movements().length }} opérations</span>
+    </header>
+    @if (loading()) {
+      <p class="bank-empty">Chargement…</p>
+    } @else if (movements().length) {
+      <ul>
+        @for (item of movements(); track item.id) {
+          <li>
+            <span class="bank-log-icon" [class.out]="item.direction === 'OUTFLOW'" aria-hidden="true">{{ item.direction === 'INFLOW' ? '+' : '−' }}</span>
+            <div><strong>{{ item.description || (item.direction === 'INFLOW' ? 'Chèque reçu' : 'Retrait') }}</strong><small>{{ item.createdBy }} · {{ formatDate(item.occurredOn) }}</small></div>
+            <strong class="bank-log-amount" [class.out]="item.direction === 'OUTFLOW'">{{ formatAmount(item.amount) }} TND</strong>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="bank-empty">Aucun mouvement enregistré.</p>
+    }
+  </section>
+
+  <section class="bank-chart" aria-labelledby="bank-chart-title">
+    <header class="bank-chart-heading">
+      <div><p>ENTRÉES BUREAU + BANQUE</p><h2 id="bank-chart-title">Argent reçu par l’entreprise</h2></div>
+      <div class="bank-chart-legend" aria-label="Évolution par rapport au mois précédent">
+        <span><i class="positive" aria-hidden="true"></i>Hausse</span>
+        <span><i class="negative" aria-hidden="true"></i>Baisse</span>
+      </div>
+    </header>
+    <div class="bank-chart-bars" role="img" aria-label="Entrées mensuelles du Bureau et de la Banque">
+      @for (item of monthly(); track item.month) {
+        <div class="bank-chart-column">
+          <div
+            class="bank-chart-bar"
+            [class.positive]="item.previousMonthDifference >= 0"
+            [class.negative]="item.previousMonthDifference < 0"
+            [style.height.px]="barHeight(item.totalIncome)"
+            [attr.aria-label]="monthLabel(item.month) + ': ' + formatAmount(item.totalIncome) + ' TND'"
+            [attr.title]="monthLabel(item.month) + ': ' + formatAmount(item.totalIncome) + ' TND'"
+            tabindex="0"
+          >
+            <span>{{ formatAmount(item.totalIncome) }} TND</span>
+          </div>
+          <small>{{ monthLabel(item.month) }}</small>
+        </div>
+      }
+    </div>
+  </section>
+
+  @if (modal()) {
+    <div class="bank-backdrop" (click)="closeModal()">
+      <section class="bank-modal" role="dialog" aria-modal="true" aria-labelledby="bank-modal-title" (click)="$event.stopPropagation()">
+        <header class="bank-modal-heading">
+          <span class="bank-modal-icon" aria-hidden="true">{{ modal() === 'income' ? '↗' : '↘' }}</span>
+          <div>
+            <p>{{ modal() === 'income' ? 'ENTRÉE SUR LE COMPTE' : 'RETRAIT BANCAIRE' }}</p>
+            <h2 id="bank-modal-title">{{ modal() === 'income' ? 'Ajouter un chèque' : 'Retirer de l’argent' }}</h2>
+          </div>
+          <button type="button" aria-label="Fermer" (click)="closeModal()">×</button>
+        </header>
+        <p class="bank-modal-intro">
+          {{ modal() === 'income' ? 'Enregistrez le montant versé sur le compte de l’entreprise.' : 'Le montant sera retiré du solde disponible de la Banque.' }}
+        </p>
+        <div class="bank-modal-fields">
+          <label><span>Montant <small>TND</small></span><input type="number" min="0.001" step="0.001" placeholder="0,000" [value]="amount()" (input)="updateAmount($event)" /></label>
+          <label><span>{{ modal() === 'income' ? 'Date du chèque' : 'Date du retrait' }}</span><input type="date" [max]="maxDate" [value]="occurredOn()" (input)="updateDate($event)" /></label>
+          @if (modal() === 'income') {
+            <label><span>Numéro ou note <small>FACULTATIF</small></span><input type="text" maxlength="160" placeholder="Ex. numéro de chèque" [value]="chequeNote()" (input)="updateChequeNote($event)" /></label>
+          }
+        </div>
+        @if (modalError()) {
+          <p class="bank-modal-error" role="alert">{{ modalError() }}</p>
+        }
+        <footer class="bank-modal-actions">
+          <button type="button" (click)="closeModal()">Annuler</button>
+          <button type="button" [disabled]="submitting()" (click)="confirmModal()">{{ submitting() ? 'Enregistrement…' : 'Confirmer' }}</button>
+        </footer>
+      </section>
+    </div>
+  }
+</main>

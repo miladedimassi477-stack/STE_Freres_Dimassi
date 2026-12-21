@@ -53,6 +53,9 @@ public class PlateauCarrier {
     @Column(name = "amount_due", nullable = false, precision = 13, scale = 3)
     private BigDecimal amountDue;
 
+    @Column(name = "advance_amount", nullable = false, precision = 13, scale = 3)
+    private BigDecimal advanceAmount = BigDecimal.ZERO;
+
     @Column(name = "desired_delivery_on")
     private LocalDate desiredDeliveryOn;
 
@@ -105,6 +108,7 @@ public class PlateauCarrier {
             BigDecimal widthMeters,
             BigDecimal heightMeters,
             BigDecimal amountDue,
+            BigDecimal advanceAmount,
             LocalDate desiredDeliveryOn,
             String description,
             AppUser createdBy
@@ -117,11 +121,41 @@ public class PlateauCarrier {
         this.widthMeters = widthMeters;
         this.heightMeters = heightMeters;
         this.amountDue = amountDue;
+        this.advanceAmount = advanceAmount;
         this.desiredDeliveryOn = desiredDeliveryOn;
         this.description = description;
         this.createdBy = createdBy;
         this.status = PlateauCarrierStatus.IN_PROGRESS;
         this.createdOn = LocalDate.now();
+    }
+
+    public PlateauCarrier(
+            String reference,
+            String clientName,
+            String clientPhone,
+            String destination,
+            BigDecimal lengthMeters,
+            BigDecimal widthMeters,
+            BigDecimal heightMeters,
+            BigDecimal amountDue,
+            LocalDate desiredDeliveryOn,
+            String description,
+            AppUser createdBy
+    ) {
+        this(
+                reference,
+                clientName,
+                clientPhone,
+                destination,
+                lengthMeters,
+                widthMeters,
+                heightMeters,
+                amountDue,
+                BigDecimal.ZERO,
+                desiredDeliveryOn,
+                description,
+                createdBy
+        );
     }
 
     void setReference(String reference) {
@@ -161,6 +195,8 @@ public class PlateauCarrier {
     public BigDecimal getWidthMeters() { return widthMeters; }
     public BigDecimal getHeightMeters() { return heightMeters; }
     public BigDecimal getAmountDue() { return amountDue; }
+    public BigDecimal getAdvanceAmount() { return advanceAmount; }
+    public BigDecimal getBalanceDue() { return amountDue.subtract(advanceAmount); }
     public LocalDate getDesiredDeliveryOn() { return desiredDeliveryOn; }
     public String getDescription() { return description; }
     public PlateauCarrierStatus getStatus() { return status; }
@@ -170,4 +206,5 @@ public class PlateauCarrier {
     public PlateauPaymentMethod getPaymentMethod() { return paymentMethod; }
     public String getPaymentReference() { return paymentReference; }
     public String getInvoiceNumber() { return invoiceNumber; }
+    public AppUser getCreatedBy() { return createdBy; }
 }

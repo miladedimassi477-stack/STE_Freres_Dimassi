@@ -25,6 +25,7 @@ public final class PlateauDtos {
             @NotNull @DecimalMin("0.001") @Digits(integer = 5, fraction = 3) BigDecimal widthMeters,
             @NotNull @DecimalMin("0.001") @Digits(integer = 5, fraction = 3) BigDecimal heightMeters,
             @NotNull @DecimalMin("0.001") @Digits(integer = 10, fraction = 3) BigDecimal amountDue,
+            @NotNull @DecimalMin("0.000") @Digits(integer = 10, fraction = 3) BigDecimal advanceAmount,
             LocalDate desiredDeliveryOn,
             @NotBlank @Size(max = 2000) String description
     ) {
@@ -36,7 +37,7 @@ public final class PlateauDtos {
     public record PaymentRequest(
             @NotNull @DecimalMin("0.001") @Digits(integer = 10, fraction = 3) BigDecimal amount,
             @NotNull LocalDate paidOn,
-            @NotNull PlateauPaymentMethod method,
+            @NotNull PlateauPaymentPool pool,
             @Size(max = 80) String reference
     ) {
     }
@@ -51,6 +52,8 @@ public final class PlateauDtos {
             BigDecimal widthMeters,
             BigDecimal heightMeters,
             BigDecimal amountDue,
+            BigDecimal advanceAmount,
+            BigDecimal balanceDue,
             LocalDate desiredDeliveryOn,
             String description,
             PlateauCarrierStatus status,
@@ -88,6 +91,7 @@ public final class PlateauDtos {
             BigDecimal heightMeters,
             String description,
             BigDecimal amount,
+            BigDecimal advanceAmount,
             LocalDate deliveredOn,
             LocalDate paidOn,
             PlateauPaymentMethod paymentMethod,

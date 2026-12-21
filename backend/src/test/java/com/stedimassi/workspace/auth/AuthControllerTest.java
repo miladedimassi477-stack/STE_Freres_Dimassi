@@ -14,6 +14,7 @@ import com.stedimassi.workspace.alerts.SystemAlertService;
 import com.stedimassi.workspace.security.SessionAuthentication;
 import com.stedimassi.workspace.user.AppUser;
 import com.stedimassi.workspace.user.AppUserRepository;
+import com.stedimassi.workspace.user.UserRole;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import org.junit.jupiter.api.Test;
@@ -38,6 +39,7 @@ class AuthControllerTest {
         when(user.getId()).thenReturn(1L);
         when(user.getDisplayName()).thenReturn("Sami");
         when(user.getEmail()).thenReturn("sami@example.com");
+        when(user.getRole()).thenReturn(UserRole.USER);
         when(servletRequest.getSession(true)).thenReturn(session);
 
         UserIdentity identity = controller.signIn(
@@ -48,6 +50,7 @@ class AuthControllerTest {
         assertEquals(1L, identity.id());
         assertEquals("Sami", identity.displayName());
         assertEquals("sami@example.com", identity.email());
+        assertEquals(UserRole.USER, identity.role());
         verify(servletRequest).changeSessionId();
         verify(session).setAttribute(SessionAuthentication.USER_ID_ATTRIBUTE, 1L);
         verify(users).findByEmailIgnoreCase("sami@example.com");

@@ -92,15 +92,15 @@ describe('HomeDashboard', () => {
       `${month.slice(0, 4)}-01-01`,
       `${month.slice(0, 4)}-12-31`,
     );
-    expect(api.getTrackableMoneyMovements).toHaveBeenCalledOnce();
+    expect(api.getTrackableMoneyMovements).toHaveBeenCalled();
     expect(isuzuApi.getDashboard).toHaveBeenCalledWith(month + '-01', monthEnd(month));
     expect(plateauApi.getDashboard).toHaveBeenCalledOnce();
     expect(financeText).toContain('Finances de l’entreprise');
     expect(financeText).toContain('Dépenses ce mois');
-    expect(financeText).toContain('450,00');
+    expect(financeText).toContain('400,00');
     expect(financeText).toContain('Vente client');
     expect(financeText).toContain(formatAmount(1000));
-    expect(financeText).toContain('550,00');
+    expect(financeText).toContain('600,00');
     expect(hrmsText).toContain('Effectif actif actuel');
     expect(hrmsText).toContain('Amina Ben Ali');
     expect(hrmsText).toContain('1,5 j');
@@ -132,30 +132,28 @@ describe('HomeDashboard', () => {
     expect(isuzuText).not.toContain('Ajouter un véhicule');
     expect(isuzuText).not.toContain('Ajouter un chèque');
     expect(isuzuText).not.toContain('Interventions');
-    expect(trackingText).toContain('Suivi des dépenses');
-    expect(trackingText).toContain('Dépenses de Sami et Zied');
-    expect(trackingText).toContain('Dépensé au total');
-    expect(trackingText).toContain('Part de bénéfice net');
-    expect(trackingText).toContain('Résultat net de l’entreprise');
-    expect(trackingText).toContain(formatAmount(275));
-    expect(trackingText).toContain('Carburant');
+    expect(trackingText).toContain('Bureau');
+    expect(trackingText).toContain('Retraits et entrées par personne');
+    expect(trackingText).not.toContain('Dépensé au total');
+    expect(trackingText).toContain('Retraits Bureau');
+    expect(trackingText).toContain('Retraits de la Banque');
+    expect(trackingText).toContain('Entrée Bureau');
     expect(trackingText).toContain('Sami');
-    expect(trackingText).toContain(formatAmount(25));
     const memberCharts = [
       ...element.querySelectorAll('.home-tracking-member-breakdown-row'),
     ];
-    expect(memberCharts.find((row) => row.textContent?.includes('Sami'))?.textContent).toContain(
-      formatAmount(25),
-    );
     expect(
       memberCharts.find((row) => row.textContent?.includes('Sami'))?.textContent,
-    ).toContain(formatAmount(25));
+    ).toContain('Retraits Bureau0,00');
     expect(
       memberCharts.find((row) => row.textContent?.includes('Sami'))?.textContent,
-    ).toContain(formatAmount(275));
+    ).toContain('Entrée Bureau : 40,00');
     expect(
       memberCharts.find((row) => row.textContent?.includes('Zied'))?.textContent,
-    ).toContain(formatAmount(25));
+    ).toContain('Entrée Banque : 60,00');
+    expect(
+      memberCharts.find((row) => row.textContent?.includes('Zied'))?.textContent,
+    ).not.toContain('Plein Zied');
     expect(trackingText).not.toContain('Worker advance');
     expect(trackingText).not.toContain('Ancien plein');
     const weeklyWages = [...element.querySelectorAll('.hrms-week-payroll')];
@@ -165,7 +163,7 @@ describe('HomeDashboard', () => {
     );
     expect(weeklyWages.some((row) => row.textContent?.includes('300,00'))).toBe(true);
     expect(element.querySelector('.hrms-worker-table')?.textContent).toContain('Archive');
-    expect(financeText).not.toContain('940,00');
+    expect(financeText.replace(/\s/g, '')).toContain('1040,00');
 
     const workerRow = [...element.querySelectorAll('.hrms-worker-table tbody tr')].find((row) =>
       row.textContent?.includes('Amina Ben Ali'),
@@ -217,7 +215,7 @@ describe('HomeDashboard', () => {
     ).toContain('1 en fabrication');
   });
 
-  it('filters income and expense details by week', () => {
+  it('does not expose personal spending logs in company transaction filters', () => {
     const element = fixture.nativeElement as HTMLElement;
     const month = monthKey(new Date());
     const weekStart = getWeekStart(monthEnd(month));
@@ -228,9 +226,8 @@ describe('HomeDashboard', () => {
     fixture.detectChanges();
 
     const transactions = [...element.querySelectorAll('.finance-transaction')];
-    expect(transactions).toHaveLength(1);
-    expect(transactions[0].textContent).toContain('Plein véhicule');
-    expect(element.querySelector('.finance-entry-count')?.textContent).toContain('1 mouvement');
+    expect(transactions).toHaveLength(0);
+    expect(element.querySelector('.finance-entry-count')?.textContent).toContain('0 mouvement');
   });
 
   it('records an income entry through the company ledger form', async () => {
@@ -259,14 +256,11 @@ describe('HomeDashboard', () => {
     await new Promise<void>((resolve) => setTimeout(resolve, 0));
     fixture.detectChanges();
 
-    expect(api.createMoneyMovement).toHaveBeenCalledWith(
-      expect.objectContaining({
-        direction: 'INFLOW',
-        category: 'Ventes',
-        amount: 275,
-        description: 'Règlement client',
-      }),
-    );
+    expect(api.addPoolEntry).toHaveBeenCalledWith('BUREAU', {
+      amount: 275,
+      occurredOn: expect.any(String),
+      description: 'Règlement client',
+    });
     expect(dialog.open).toBe(false);
     expect(element.querySelector('.finance-feedback')?.textContent).toContain(
       'Entrée enregistrée',
@@ -298,22 +292,19 @@ describe('HomeDashboard', () => {
     await new Promise<void>((resolve) => setTimeout(resolve, 0));
     fixture.detectChanges();
 
-    expect(api.createMoneyMovement).toHaveBeenCalledWith(
-      expect.objectContaining({
-        direction: 'OUTFLOW',
-        category: 'Autres dépenses',
-        amount: 68,
-        description: 'Achat de fournitures',
-      }),
-    );
+    expect(api.withdrawPool).toHaveBeenCalledWith('BUREAU', {
+      amount: 68,
+      occurredOn: expect.any(String),
+      description: 'Achat de fournitures',
+    });
     expect(dialog.open).toBe(false);
-    expect(element.querySelector('#company-finance-analytics')?.textContent).toContain('518,00');
+    expect(element.querySelector('#company-finance-analytics')?.textContent).toContain('468,00');
     expect(element.querySelector('#company-finance-analytics')?.textContent).toContain(
       'Achat de fournitures',
     );
     expect(element.querySelector('#company-finance-analytics')?.textContent).not.toContain('À valider');
     expect(element.querySelector('.finance-feedback')?.textContent).toContain(
-      'Dépense enregistrée',
+      'Retrait enregistré',
     );
   });
 
@@ -393,6 +384,8 @@ function createApi() {
     makeMovement(5, 'INFLOW', 'Ventes', 500, previousMonthDate, 'Ancienne vente'),
     makeMovement(6, 'INFLOW', 'Ventes', 800, monthDateAfter(month), 'Vente future'),
     makeMovement(8, 'OUTFLOW', 'Carburant', 30, previousMonthDate, 'Achat en attente', 'Sami'),
+    makeMovement(10, 'INFLOW', 'PLATEAU_CARRIER_ADVANCE', 40, dates[0], 'Avance Plateau', 'Sami'),
+    { ...makeMovement(11, 'INFLOW', 'PLATEAU_CARRIER_PAYMENT', 60, dates[0], 'Paiement Plateau', 'Zied'), moneyPool: 'BANK' },
   ];
   return {
     getWorkers: vi.fn(async (weekStart: string) => {
@@ -409,10 +402,43 @@ function createApi() {
         (movement) =>
           movement.direction === 'OUTFLOW' &&
           movement.category !== 'WORKER_ADVANCE' &&
-          movement.category !== 'WORKER_PAYROLL',
+          movement.category !== 'WORKER_PAYROLL' &&
+          movement.category !== 'BUREAU_WITHDRAWAL' &&
+          movement.category !== 'BANK_WITHDRAWAL' &&
+          movement.category !== 'USER_REIMBURSEMENT',
       ),
     ),
     getAuditHistory: vi.fn(async () => []),
+    addPoolEntry: vi.fn(async (pool: 'BUREAU' | 'BANK', request: {
+      amount: number; occurredOn: string; description: string | null;
+    }) => {
+      const created = makeMovement(
+        movements.length + 20,
+        'INFLOW',
+        pool === 'BUREAU' ? 'BUREAU_MONEY_IN' : 'BANK_CHEQUE',
+        request.amount,
+        request.occurredOn,
+        request.description ?? '',
+      );
+      created.moneyPool = pool;
+      movements.push(created);
+      return created;
+    }),
+    withdrawPool: vi.fn(async (pool: 'BUREAU' | 'BANK', request: {
+      amount: number; occurredOn: string; description: string | null;
+    }) => {
+      const created = makeMovement(
+        movements.length + 20,
+        'OUTFLOW',
+        pool === 'BUREAU' ? 'BUREAU_WITHDRAWAL' : 'BANK_WITHDRAWAL',
+        request.amount,
+        request.occurredOn,
+        request.description ?? '',
+      );
+      created.moneyPool = pool;
+      movements.push(created);
+      return created;
+    }),
     createMoneyMovement: vi.fn(async (request: MoneyMovementRequest) => {
       const created = makeMovement(
         movements.length + 1,
@@ -533,6 +559,8 @@ function createPlateauApi() {
       widthMeters: 2.5,
       heightMeters: 3.8,
       amountDue: 18500,
+      advanceAmount: 0,
+      balanceDue: 18500,
       desiredDeliveryOn: null,
       description: 'Plateau acier',
       status: 'IN_PROGRESS',
@@ -553,6 +581,8 @@ function createPlateauApi() {
       widthMeters: 2.5,
       heightMeters: 3.8,
       amountDue: 425.5,
+      advanceAmount: 0,
+      balanceDue: 425.5,
       desiredDeliveryOn: null,
       description: 'Plateau livré',
       status: 'DELIVERED',
@@ -573,6 +603,8 @@ function createPlateauApi() {
       widthMeters: 2.5,
       heightMeters: 3.8,
       amountDue: 500,
+      advanceAmount: 0,
+      balanceDue: 0,
       desiredDeliveryOn: null,
       description: 'Plateau réglé',
       status: 'PAID',
@@ -612,6 +644,7 @@ function makeMovement(
   return {
     id,
     direction,
+    moneyPool: 'BUREAU',
     category,
     workerId: null,
     workerName: null,

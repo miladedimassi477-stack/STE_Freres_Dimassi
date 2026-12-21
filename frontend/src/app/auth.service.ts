@@ -7,6 +7,7 @@ export interface UserIdentity {
   id: number;
   displayName: string;
   email: string;
+  role: 'USER' | 'ADMIN';
 }
 
 export const API_BASE_URL = '/api';

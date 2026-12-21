@@ -18,6 +18,7 @@ import {
   PlateauCarrierStatus,
   PlateauDashboard,
   PlateauPaymentMethod,
+  PlateauPaymentPool,
   PlateauSpecialApi,
 } from './plateau-special-api.service';
 import { COMPANY_BILLING_DEFAULTS } from '../company-billing-defaults';
@@ -32,6 +33,7 @@ interface CarrierDraft {
   widthMeters: number | null;
   heightMeters: number | null;
   amountDue: number | null;
+  advanceAmount: number | null;
   desiredDeliveryOn: string;
   description: string;
 }
@@ -39,7 +41,7 @@ interface CarrierDraft {
 interface PaymentDraft {
   amount: number;
   paidOn: string;
-  method: PlateauPaymentMethod;
+  pool: PlateauPaymentPool;
   reference: string;
 }
 
@@ -181,6 +183,7 @@ export class PlateauSpecial implements OnInit {
         widthMeters: this.carrierDraft.widthMeters ?? 0,
         heightMeters: this.carrierDraft.heightMeters ?? 0,
         amountDue: this.carrierDraft.amountDue ?? 0,
+        advanceAmount: this.carrierDraft.advanceAmount ?? 0,
         desiredDeliveryOn: this.carrierDraft.desiredDeliveryOn || null,
         description: this.carrierDraft.description.trim(),
       });
@@ -244,7 +247,7 @@ export class PlateauSpecial implements OnInit {
 
   protected openPaymentDialog(carrier: PlateauCarrier): void {
     this.paymentCarrier = carrier;
-    this.paymentDraft = this.createPaymentDraft(carrier.amountDue);
+    this.paymentDraft = this.createPaymentDraft(carrier.balanceDue);
     this.paymentError.set('');
     const dialog = this.paymentDialog?.nativeElement;
     if (!dialog) throw new Error('The payment dialog is not available.');
@@ -260,7 +263,7 @@ export class PlateauSpecial implements OnInit {
       const carrier = await this.api.recordPayment(this.paymentCarrier.id, {
         amount: this.paymentDraft.amount,
         paidOn: this.paymentDraft.paidOn,
-        method: this.paymentDraft.method,
+        pool: this.paymentDraft.pool,
         reference: this.normalize(this.paymentDraft.reference),
       });
       this.closePaymentDialog();
@@ -417,6 +420,10 @@ export class PlateauSpecial implements OnInit {
 
   protected paymentMethodLabel(method: PlateauPaymentMethod): string {
     switch (method) {
+      case 'BUREAU':
+        return 'Bureau';
+      case 'BANK':
+        return 'Bank';
       case 'CASH':
         return 'Espèces';
       case 'BANK_TRANSFER':
@@ -491,6 +498,7 @@ export class PlateauSpecial implements OnInit {
       widthMeters: null,
       heightMeters: null,
       amountDue: null,
+      advanceAmount: 0,
       desiredDeliveryOn: '',
       description: '',
     };
@@ -536,7 +544,7 @@ export class PlateauSpecial implements OnInit {
   }
 
   private createPaymentDraft(amount = 0): PaymentDraft {
-    return { amount, paidOn: this.todayDate, method: 'CASH', reference: '' };
+    return { amount, paidOn: this.todayDate, pool: 'BUREAU', reference: '' };
   }
 
   private createGeneralDevisDraft(): GeneralDevisDraft {

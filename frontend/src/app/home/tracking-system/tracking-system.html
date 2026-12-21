@@ -1,341 +1,371 @@
-<main class="tracking-page" aria-labelledby="tracking-title">
-  <header class="tracking-hero">
-    <div class="tracking-hero-copy">
-      <p class="tracking-eyebrow"><span aria-hidden="true"></span> SUIVI DES DÉPENSES</p>
-      <h1 id="tracking-title">Dépenses de Sami &amp; Zied</h1>
-      <p>Comparez les dépenses de Sami et Zied pour savoir qui doit régler la différence.</p>
+<main class="bureau-page" aria-labelledby="bureau-title">
+  <header class="bureau-heading subsystem-hero">
+    <div class="subsystem-hero-copy">
+      <p class="bureau-eyebrow">GESTION FINANCIÈRE</p>
+      <h1 id="bureau-title">Solde du Bureau</h1>
+      <p class="bureau-intro">Consultez le solde, les entrées et les sorties du Bureau.</p>
     </div>
-    <div class="tracking-hero-mark" aria-hidden="true">
-      <svg viewBox="0 0 64 64" fill="none">
-        <rect x="11" y="17" width="42" height="34" rx="8"></rect>
-        <path d="M17 17v-3a4 4 0 0 1 4-4h22a4 4 0 0 1 4 4v3M11 27h42"></path>
-        <path d="M39 37h14v9H39a4.5 4.5 0 0 1 0-9Z"></path>
-        <circle cx="41" cy="41.5" r="1"></circle>
-      </svg>
-      <span class="tracking-orbit tracking-orbit-one"></span>
-      <span class="tracking-orbit tracking-orbit-two"></span>
-    </div>
-    <span class="tracking-shared-badge"><span aria-hidden="true"></span> TOTAUX CUMULÉS</span>
   </header>
 
-  <section class="tracking-section-heading" aria-labelledby="tracking-summary-title">
-    <div>
-      <p class="tracking-kicker">RÉSUMÉ GLOBAL</p>
-      <h2 id="tracking-summary-title">Dépenses totales</h2>
-      <p>Montant cumulé enregistré par chaque membre.</p>
-    </div>
-    <button class="tracking-add-button" type="button" (click)="openBuyForm()">
-      <span aria-hidden="true">＋</span>
-      Ajouter une dépense
+  <nav class="bureau-tabs" aria-label="Pages du Bureau">
+    <button
+      class="bureau-tab"
+      type="button"
+      [class.bureau-tab-active]="activeSection() === 'balance'"
+      [attr.aria-current]="activeSection() === 'balance' ? 'page' : null"
+      (click)="selectSection('balance')"
+    >
+      <span class="bureau-tab-number">01</span>
+      <span class="bureau-tab-copy"><strong>Solde</strong><small>Entrées et sorties</small></span>
     </button>
-  </section>
+    <button
+      class="bureau-tab"
+      type="button"
+      [class.bureau-tab-active]="activeSection() === 'spending'"
+      [attr.aria-current]="activeSection() === 'spending' ? 'page' : null"
+      (click)="selectSection('spending')"
+    >
+      <span class="bureau-tab-number">02</span>
+      <span class="bureau-tab-copy"><strong>Dépenses</strong><small>Sami et Zied</small></span>
+    </button>
+    <button
+      class="bureau-tab"
+      type="button"
+      [class.bureau-tab-active]="activeSection() === 'pockets'"
+      [attr.aria-current]="activeSection() === 'pockets' ? 'page' : null"
+      (click)="selectSection('pockets')"
+    >
+      <span class="bureau-tab-number">03</span>
+      <span class="bureau-tab-copy"><strong>Soldes personnels</strong><small>Sami et Zied</small></span>
+    </button>
+  </nav>
 
-  @if (loadError()) {
-    <div class="tracking-message tracking-message-error" role="alert">
-      <span>{{ loadError() }}</span>
-      <button type="button" (click)="loadSpendingData()">Réessayer</button>
-    </div>
+  @if (error()) {
+    <p class="bureau-message bureau-error" role="alert">{{ error() }} <button type="button" (click)="load()">Réessayer</button></p>
   }
   @if (feedback()) {
-    <p class="tracking-message tracking-message-success" role="status">{{ feedback() }}</p>
-  }
-  @if (deleteError()) {
-    <p class="tracking-message tracking-message-error" role="alert">{{ deleteError() }}</p>
+    <p class="bureau-message bureau-success" role="status">{{ feedback() }}</p>
   }
 
-  @if (formOpen()) {
-    <form
-      class="tracking-buy-form money-movement-form money-movement-form-expense"
-      (submit)="saveBuy($event)"
-    >
-      <header>
+  @if (activeSection() === 'balance') {
+  <div class="bureau-overview">
+    <section class="bureau-main-card">
+      <p class="bureau-kicker">Solde du Bureau</p>
+      @if (loading()) {
+        <div class="bureau-total bureau-skeleton" role="status">Chargement…</div>
+      } @else {
+        <div class="bureau-total" aria-live="polite">{{ formatAmount(pool().bureauTotal) }} <span>TND</span></div>
+      }
+      <div class="bureau-metrics" aria-label="Résumé des entrées et sorties">
+        <div><span>Total des entrées</span><strong>{{ formatAmount(bureauIncomeTotal()) }} TND</strong></div>
+        <div><span>Total des sorties</span><strong>{{ formatAmount(bureauOutflowTotal()) }} TND</strong></div>
+      </div>
+      <div class="bureau-actions">
+        <button type="button" (click)="openModal('income')">Ajouter de l’argent</button>
+        <button type="button" (click)="openModal('withdraw')">Retirer de l’argent</button>
+      </div>
+    </section>
+
+    <section class="bureau-history" aria-labelledby="bureau-history-title">
+      <header class="bureau-panel-heading">
         <div>
-          <p class="tracking-kicker">NOUVELLE DÉPENSE</p>
-          <h3>Enregistrer une dépense</h3>
+          <p>Mouvements du Bureau</p>
+          <h2 id="bureau-history-title">Entrées et retraits</h2>
         </div>
-        <button
-          class="finance-close-button"
-          type="button"
-          aria-label="Fermer le formulaire"
-          (click)="closeBuyForm()"
-        >
-          ×
-        </button>
+        <span class="bureau-count">{{ movements().length }} opérations</span>
       </header>
-      <div class="tracking-buy-fields money-movement-fields">
-        <label>
-          <span>Catégorie</span>
-          <input
-            type="text"
-            maxlength="50"
-            required
-            [value]="draft().category"
-            (input)="updateDraft('category', $event)"
-            placeholder="Ex. fournitures"
-          />
-        </label>
-        <label>
-          <span>Montant</span>
-          <input
-            type="number"
-            min="0.001"
-            step="0.001"
-            required
-            [value]="draft().amount"
-            (input)="updateDraft('amount', $event)"
-          />
-        </label>
-        <label>
-          <span>Date</span>
-          <input
-            type="date"
-            required
-            [max]="maxDate"
-            [value]="draft().occurredOn"
-            (input)="updateDraft('occurredOn', $event)"
-          />
-        </label>
-        <label class="tracking-buy-description money-movement-description">
-          <span>Description</span>
-          <input
-            type="text"
-            maxlength="160"
-            required
-            [value]="draft().description"
-            (input)="updateDraft('description', $event)"
-            placeholder="Ex. achat de pièces"
-          />
-        </label>
-      </div>
-      @if (formError()) {
-        <p class="finance-form-error" role="alert">{{ formError() }}</p>
+      @if (loading()) {
+        <p class="bureau-empty">Chargement…</p>
+      } @else if (movements().length) {
+        <ul>
+          @for (item of movements(); track item.id) {
+            <li>
+              <span class="bureau-log-icon" [class.out]="item.direction === 'OUTFLOW'" aria-hidden="true">
+                {{ item.direction === 'INFLOW' ? '+' : '−' }}
+              </span>
+              <div>
+                <strong>{{ movementLabel(item) }}</strong>
+                <small>{{ item.createdBy }} · {{ formatDate(item.occurredOn) }}</small>
+              </div>
+              <span class="bureau-log-actions">
+                <strong class="bureau-log-amount">{{ formatAmount(item.amount) }} TND</strong>
+                @if (canManageMovement(item)) {
+                  <button class="bureau-count" type="button" aria-label="Modifier cette opération" (click)="requestEdit(item)">Modifier</button>
+                  <button class="bureau-count" type="button" aria-label="Supprimer cette opération" (click)="requestDelete(item)">Supprimer</button>
+                }
+              </span>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="bureau-empty">Aucune opération enregistrée.</p>
       }
-      <footer>
-        <span>La dépense sera attribuée au compte connecté.</span>
-        <div>
-          <button class="finance-cancel-button" type="button" (click)="closeBuyForm()">
-            Annuler
-          </button>
-          <button class="finance-save-button" type="submit" [disabled]="submitting()">
-            {{ submitting() ? 'Enregistrement…' : 'Enregistrer' }}
-          </button>
-        </div>
-      </footer>
-    </form>
+    </section>
+  </div>
   }
 
-  <section class="tracking-member-cards" aria-label="Dépenses totales de Sami et Zied">
-    @if (loading()) {
-      <p class="tracking-state" role="status">Chargement des soldes…</p>
-    } @else {
-      @for (member of memberSummaries(); track member.name) {
-        <article
-          class="tracking-member-card"
-          [class.tracking-member-card-sami]="member.name === 'Sami'"
-          [class.tracking-member-card-zied]="member.name === 'Zied'"
-        >
-          <header class="tracking-member-card-heading">
-            <span class="tracking-member-card-avatar" aria-hidden="true">
-              {{ member.name.charAt(0) }}
-            </span>
-            <div>
-              <p class="tracking-kicker">COMPTE PERSONNEL</p>
-              <h3>{{ member.name }}</h3>
-            </div>
-            <span class="tracking-member-account-badge">
-              {{ isCurrentUser(member.name) ? 'Votre compte' : 'Membre' }}
-            </span>
-          </header>
-
-          <div class="tracking-member-due">
-            <span>Dépenses totales</span>
-            <strong>{{ formatAmount(member.outstanding) }}</strong>
-          </div>
-          @if (isHighestSpender(member.name) && canSettle()) {
-            <button
-              class="tracking-settle-button"
-              type="button"
-              [disabled]="settling()"
-              (click)="openSettlementConfirmation()"
-            >
-              <span aria-hidden="true">✓</span>
-              Confirmer le paiement reçu
-            </button>
-          }
-        </article>
-      }
-    }
-  </section>
-
-  <section class="tracking-expense-history" aria-labelledby="tracking-expenses-title">
-    <header class="tracking-expense-heading">
+  @if (activeSection() === 'spending') {
+  <section class="bureau-users" aria-label="Dépenses de Sami et Zied">
+    <header class="bureau-section-heading">
       <div>
-        <p class="tracking-kicker">DÉTAIL DES ACHATS</p>
-        <h2 id="tracking-expenses-title">Dépenses enregistrées</h2>
-        <p>Les filtres portent sur cette liste ; les cartes affichent les totaux cumulés.</p>
+        <p>DÉPENSES PERSONNELLES</p>
+        <h2>Dépenses de Sami et Zied</h2>
+        <span>Ces dépenses ne changent pas le solde du Bureau.</span>
       </div>
-      <span>{{ filteredExpenses().length }} dépense(s)</span>
+      <span class="bureau-count">2 personnes</span>
     </header>
-
-    <div class="tracking-expense-filters" aria-label="Filtrer les dépenses">
-      <label>
-        <span>Membre</span>
-        <select [value]="selectedMember()" (change)="updateFilter('member', $event)">
-          <option value="ALL">Sami et Zied</option>
-          <option value="Sami">Sami</option>
-          <option value="Zied">Zied</option>
-        </select>
-      </label>
-      <label>
-        <span>Catégorie</span>
-        <select [value]="selectedCategory()" (change)="updateFilter('category', $event)">
-          <option value="ALL">Toutes les catégories</option>
-          @for (category of categories(); track category) {
-            <option [value]="category">{{ category }}</option>
-          }
-        </select>
-      </label>
-      <label>
-        <span>Du</span>
-        <input type="date" [value]="dateFrom()" (change)="updateFilter('from', $event)" />
-      </label>
-      <label>
-        <span>Au</span>
-        <input type="date" [value]="dateTo()" (change)="updateFilter('to', $event)" />
-      </label>
-      <button class="tracking-filter-reset" type="button" (click)="resetFilters()">
-        Effacer les filtres
-      </button>
-    </div>
-    @if (filterError()) {
-      <p class="tracking-filter-error" role="alert">{{ filterError() }}</p>
-    }
-
-    <div class="tracking-expense-table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">Date</th>
-            <th scope="col">Membre</th>
-            <th scope="col">Dépense</th>
-            <th scope="col">Montant</th>
-            <th scope="col">Action</th>
-          </tr>
-        </thead>
-        <tbody>
-          @if (loading()) {
-            <tr>
-              <td colspan="5" class="tracking-table-state" role="status">Chargement…</td>
-            </tr>
-          } @else if (filteredExpenses().length > 0 && !filterError()) {
-            @for (expense of filteredExpenses(); track expense.id) {
-              <tr>
-                <td><time [attr.datetime]="expense.occurredOn">{{ formatDate(expense.occurredOn) }}</time></td>
-                <td><span class="tracking-author">{{ expense.createdBy }}</span></td>
-                <td>
-                  <strong>{{ expense.description || expense.category }}</strong>
-                  <small>{{ expense.category }}</small>
-                </td>
-                <td><strong class="tracking-expense-amount">{{ formatAmount(expense.amount) }}</strong></td>
-                <td>
-                  @if (canDeleteExpense(expense)) {
-                    <button
-                      class="tracking-delete-button"
-                      type="button"
-                      [disabled]="deletingExpenseId() !== null"
-                      (click)="deleteExpense(expense)"
-                    >
-                      {{ deletingExpenseId() === expense.id ? 'Suppression…' : 'Supprimer' }}
-                    </button>
-                  }
-                </td>
-              </tr>
+    @for (member of ['Sami', 'Zied']; track member) {
+      <article
+        class="bureau-user-card"
+        [class.sami]="member === 'Sami'"
+        [class.zied]="member === 'Zied'"
+        [class.highest-spender]="isHighest(member)"
+      >
+        <header>
+          <span class="bureau-avatar">{{ member.charAt(0) }}</span>
+          <div>
+            <p>Compte de</p>
+            <h2>{{ member }}</h2>
+            @if (isHighest(member)) {
+              <span class="bureau-high-spender-badge">A dépensé le plus</span>
             }
-          } @else {
-            <tr>
-              <td colspan="5" class="tracking-empty-filter">
-                Aucune dépense ne correspond aux filtres.
-              </td>
-            </tr>
+          </div>
+        </header>
+        <div class="bureau-spending-summary">
+          <span>Total des dépenses</span>
+          <strong class="bureau-user-total">
+            {{ formatAmount((member === 'Sami' ? sami()?.spendingTotal : zied()?.spendingTotal) ?? 0) }} TND
+          </strong>
+          <small class="bureau-user-log-count">
+            {{ (member === 'Sami' ? samiLogs() : ziedLogs()).length }} dépenses
+          </small>
+        </div>
+        @if (isCurrentUser(member) || (isAdmin() && !historicalSpending().closed)) {
+          <div class="bureau-actions">
+            @if (isCurrentUser(member)) {
+              <button type="button" (click)="openModal('spending', member)">Ajouter une dépense</button>
+            }
+            @if (isAdmin() && !historicalSpending().closed) {
+              <button type="button" (click)="openModal('ancient-spending', member)">Ajouter une dépense passée</button>
+            }
+            @if (
+              isAdmin()
+              && !historicalSpending().closed
+              && historicalSpending().highestSpender === member
+              && historicalSpending().difference > 0
+            ) {
+              <button type="button" (click)="openModal('ancient-settle')">
+                Régler l’écart des anciennes dépenses
+              </button>
+            }
+          </div>
+        }
+        <header class="bureau-list-heading">
+          <h3 class="bureau-list-title">Dépenses enregistrées</h3>
+          <span>{{ (member === 'Sami' ? samiLogs() : ziedLogs()).length }}</span>
+        </header>
+        <ul>
+          @for (item of (member === 'Sami' ? samiLogs() : ziedLogs()); track item.id) {
+            <li>
+              <span class="bureau-expense-detail">
+                <strong>{{ movementLabel(item) }}</strong>
+                <small>
+                  @if (item.category === 'ANCIENNE_DEPENSE') { Dépense passée · }
+                  Date : {{ formatDate(item.occurredOn) }}
+                </small>
+              </span>
+              <strong class="bureau-expense-amount">{{ formatAmount(item.amount) }} TND</strong>
+              @if (canEditMovement(item)) {
+                <button class="bureau-count" type="button" aria-label="Modifier cette dépense" (click)="requestEdit(item)">Modifier</button>
+              }
+              @if (canDeleteMovement(item)) {
+                <button class="bureau-count" type="button" aria-label="Supprimer cette dépense" (click)="requestDelete(item)">Supprimer</button>
+              }
+            </li>
+          } @empty {
+            <li class="bureau-empty">Aucune dépense enregistrée.</li>
           }
-        </tbody>
-      </table>
-    </div>
-  </section>
-
-  <section class="tracking-total-due" aria-live="polite">
-    @if (settlement(); as balance) {
-      <div>
-        <span class="tracking-total-due-icon" aria-hidden="true">⇄</span>
-        <div>
-          <p class="tracking-kicker">ÉCART À RÉGLER</p>
-          <h2>{{ formatAmount(balance.amount) }}</h2>
-        </div>
+        </ul>
+      </article>
+    }
+    <section class="bureau-difference bureau-spending-difference" aria-live="polite">
+      <div class="bureau-difference-total">
+        <span>Différence de dépenses</span>
+        <strong>{{ formatAmount(difference().difference) }} TND</strong>
       </div>
-      <div class="tracking-total-due-copy">
-        <span>
-          STE DIMASSI doit payer la différence à <strong>{{ balance.creditor }}</strong>.
-        </span>
+      @if (difference().highestSpender) {
+        <p class="bureau-debt-message">
+          L’entreprise doit rembourser {{ formatAmount(difference().difference) }} TND à
+          <strong class="bureau-debt-recipient">{{ difference().highestSpender }}</strong>.
+        </p>
+        <p class="bureau-reimbursement-note">
+          Montant remboursable : {{ formatAmount(maximumReimbursement()) }} TND.
+        </p>
+      } @else {
+        <p class="bureau-debt-message">Pas de remboursement à faire : Sami et Zied ont dépensé le même montant.</p>
+      }
+    </section>
+    @if (difference().highestSpender && isHighest(auth.user()?.displayName ?? '')) {
+      <div class="bureau-reimbursement-action">
+        <button type="button" (click)="openModal('reimburse')">Ajouter un remboursement</button>
       </div>
-    } @else {
-      <div>
-        <span class="tracking-total-due-icon" aria-hidden="true">✓</span>
-        <div>
-          <p class="tracking-kicker">ÉCART À RÉGLER</p>
-          <h2>0,00</h2>
-        </div>
-      </div>
-      <span>Sami et Zied ont dépensé le même montant.</span>
     }
   </section>
+  }
+  @if (activeSection() === 'pockets') {
+    <section class="bureau-pocket-view" aria-label="Soldes personnels de Sami et Zied">
+      <header class="bureau-section-heading bureau-pocket-heading">
+        <div>
+          <p>ARGENT PERSONNEL</p>
+          <h2>Soldes de Sami et Zied</h2>
+          <span>Chaque retrait du Bureau est partagé entre Sami et Zied. Les dépenses sont retirées du compte de leur auteur et les remboursements y sont ajoutés.</span>
+        </div>
+      </header>
+      @if (loading()) {
+        <p class="bureau-empty bureau-pocket-loading" role="status">Chargement des soldes…</p>
+      } @else {
+        <section class="bureau-pocket-chart-panel" aria-label="Graphique mensuel des soldes personnels">
+          <header class="bureau-pocket-chart-heading">
+            <h4>Évolution mensuelle des soldes</h4>
+            <div class="bureau-pocket-legend" aria-label="Légende">
+              <span><i class="sami" aria-hidden="true"></i>Sami</span>
+              <span><i class="zied" aria-hidden="true"></i>Zied</span>
+            </div>
+          </header>
+          <svg
+            class="bureau-pocket-chart"
+            viewBox="0 0 640 220"
+            role="img"
+            aria-label="Soldes mensuels de Sami et Zied en dinars tunisiens"
+          >
+            <g class="bureau-pocket-grid">
+              @for (tick of pocketChartYAxisTicks(); track $index) {
+                <line x1="88" x2="608" [attr.y1]="tick.y" [attr.y2]="tick.y" />
+                <text class="bureau-pocket-y-label" x="78" [attr.y]="tick.y + 4">{{ tick.label }}</text>
+              }
+            </g>
+            <polyline class="bureau-pocket-line sami" [attr.points]="pocketChartLine('Sami')" />
+            <polyline class="bureau-pocket-line zied" [attr.points]="pocketChartLine('Zied')" />
+            @for (point of pocketChartPoints('Sami'); track point.periodStart) {
+              <circle class="bureau-pocket-point sami" [attr.cx]="point.x" [attr.cy]="point.y" r="4">
+                <title>{{ point.tooltip }}</title>
+              </circle>
+              <text class="bureau-pocket-axis-label" [attr.x]="point.x" y="198">{{ point.label }}</text>
+            }
+            @for (point of pocketChartPoints('Zied'); track point.periodStart) {
+              <circle class="bureau-pocket-point zied" [attr.cx]="point.x" [attr.cy]="point.y" r="4">
+                <title>{{ point.tooltip }}</title>
+              </circle>
+            }
+          </svg>
+          <p class="bureau-pocket-footnote">Montants en TND. Passez la souris sur un point pour voir le solde du mois.</p>
+        </section>
+        <div class="bureau-pocket-cards">
+          @for (member of ['Sami', 'Zied']; track member) {
+            <article class="bureau-user-card bureau-pocket-card" [class.sami]="member === 'Sami'" [class.zied]="member === 'Zied'">
+              <header class="bureau-pocket-card-heading">
+                <span class="bureau-avatar">{{ member.charAt(0) }}</span>
+                <div>
+                  <p>Solde personnel</p>
+                  <h2>{{ member }}</h2>
+                </div>
+              </header>
+              <div class="bureau-spending-summary bureau-pocket-balance" [class.negative]="pocketBalance(member) < 0">
+                <span>Solde disponible</span>
+                <strong class="bureau-user-total bureau-pocket-total">{{ formatAmount(pocketBalance(member)) }} <small>TND</small></strong>
+              </div>
+            </article>
+          }
+        </div>
+      }
+    </section>
+  }
 
-  @if (settlementConfirmationOpen()) {
-    <div class="tracking-settlement-backdrop" (click)="closeSettlementConfirmation()">
+  @if (modal()) {
+    <div class="bureau-backdrop" (click)="closeModal()">
       <section
-        class="tracking-settlement-confirmation"
+        class="bureau-modal"
         role="dialog"
         aria-modal="true"
-        aria-labelledby="settlement-confirm-title"
+        aria-labelledby="bureau-modal-title"
         (click)="$event.stopPropagation()"
       >
-        <div>
-          <p class="tracking-kicker">CONFIRMATION DU RÈLEMENT</p>
-          <h3 id="settlement-confirm-title">Confirmer le paiement reçu ?</h3>
-          <p>
-            Saisissez combien STE DIMASSI a payé à
-            <strong>{{ settlement()?.creditor }}</strong>.
+        <header class="bureau-modal-heading">
+          <span class="bureau-modal-icon" aria-hidden="true">TND</span>
+          <div>
+            <p>OPÉRATION DU BUREAU</p>
+            <h2 id="bureau-modal-title">
+              @switch (modal()) {
+                @case ('withdraw') { Retirer de l’argent }
+                @case ('income') { Ajouter de l’argent }
+                @case ('spending') { Dépense de {{ spendingUser() }} }
+                @case ('ancient-spending') { Dépense passée de {{ spendingUser() }} }
+                @case ('reimburse') { Remboursement reçu }
+                @case ('edit') { Modifier l’opération }
+                @case ('delete') { Supprimer cette opération }
+                @case ('ancient-settle') { Régler l’écart des anciennes dépenses }
+              }
+            </h2>
+          </div>
+          <button class="bureau-modal-close" type="button" aria-label="Fermer" (click)="closeModal()">×</button>
+        </header>
+        <p class="bureau-modal-description">
+          @switch (modal()) {
+            @case ('withdraw') { Le montant sera retiré du solde du Bureau. }
+            @case ('income') { Le montant sera ajouté au solde du Bureau. }
+            @case ('spending') { Cette dépense ne change pas le solde du Bureau. }
+            @case ('ancient-spending') { Cette dépense passée ne change pas les soldes personnels. }
+            @case ('reimburse') { Le remboursement réduit la somme due. Seule la somme payée par le Bureau augmente le solde personnel. }
+            @case ('edit') { Le montant, la date et le solde seront mis à jour. }
+            @case ('delete') { L’opération sera supprimée et le solde sera mis à jour. }
+            @case ('ancient-settle') { Cette action règle la différence des anciennes dépenses sans modifier le solde du Bureau ni les soldes personnels. }
+          }
+        </p>
+        @if (modal() === 'delete' && deleteTarget(); as target) {
+          <p class="bureau-modal-description">
+            {{ movementLabel(target) }} · {{ formatAmount(target.amount) }} TND · {{ formatDate(target.occurredOn) }}
           </p>
-          <label class="tracking-settlement-amount">
-            <span>Montant payé par STE DIMASSI</span>
-            <input
-              type="number"
-              min="0.001"
-              step="0.001"
-              [max]="settlement()?.amount ?? 0"
-              [value]="settlementAmount()"
-              (input)="updateSettlementAmount($event)"
-            />
-          </label>
-        </div>
-        @if (settlementError()) {
-          <p class="tracking-settlement-error" role="alert">{{ settlementError() }}</p>
         }
-        <footer>
-          <button
-            class="tracking-confirm-cancel"
-            type="button"
-            [disabled]="settling()"
-            (click)="closeSettlementConfirmation()"
-          >
-            Annuler
-          </button>
-          <button
-            class="tracking-confirm-pay"
-            type="button"
-            [disabled]="settling()"
-            (click)="confirmSettlement()"
-          >
-            {{ settling() ? 'Enregistrement…' : 'Confirmer le montant reçu' }}
+        @if (modal() !== 'delete' && modal() !== 'ancient-settle') {
+        <div class="bureau-modal-fields">
+          <label>
+            <span>Montant <small>TND</small></span>
+            <input type="number" min="0.001" step="0.001" [value]="amount()" (input)="updateAmount($event)" />
+          </label>
+          @if (modal() === 'income') {
+            <label>
+              <span>Description (facultative)</span>
+              <input type="text" maxlength="160" [value]="description()" (input)="updateDescription($event)" />
+            </label>
+          }
+          @if (modal() !== 'reimburse') {
+            <label>
+              <span>{{ modal() === 'ancient-spending' ? 'Date (avant le début du suivi)' : 'Date' }}</span>
+              <input
+                type="date"
+                [attr.min]="requiresPocketStartDate() ? pocketTrackingStartDate : null"
+                [max]="modal() === 'ancient-spending' ? ancientExpenseMaxDate : maxDate"
+                [value]="occurredOn()"
+                (input)="updateDate($event)"
+              />
+            </label>
+          }
+          @if (modal() === 'spending' || modal() === 'ancient-spending'
+            || (modal() === 'edit' && editTarget()?.category !== 'USER_REIMBURSEMENT')) {
+            <label>
+              <span>{{ modal() === 'income' ? 'Description (facultative)' : 'Description' }}</span>
+              <input type="text" maxlength="160" [value]="description()" (input)="updateDescription($event)" />
+            </label>
+          }
+        </div>
+        }
+        @if (modalError()) {
+          <p class="bureau-modal-error" role="alert">{{ modalError() }}</p>
+        }
+        <footer class="bureau-modal-actions">
+          <button type="button" (click)="closeModal()">Annuler</button>
+          <button type="button" [disabled]="submitting()" (click)="confirmModal()">
+            {{ submitting() ? (modal() === 'delete' ? 'Suppression…' : modal() === 'edit' ? 'Modification…' : modal() === 'ancient-settle' ? 'Règlement…' : 'Enregistrement…') : (modal() === 'delete' ? 'Supprimer' : modal() === 'edit' ? 'Enregistrer les modifications' : modal() === 'ancient-settle' ? 'Régler' : 'Confirmer') }}
           </button>
         </footer>
       </section>

@@ -4,7 +4,8 @@ import { firstValueFrom } from 'rxjs';
 import { API_BASE_URL } from '../../auth.service';
 
 export type PlateauCarrierStatus = 'IN_PROGRESS' | 'DELIVERED' | 'PAID';
-export type PlateauPaymentMethod = 'CASH' | 'BANK_TRANSFER' | 'CHECK' | 'OTHER';
+export type PlateauPaymentPool = 'BUREAU' | 'BANK';
+export type PlateauPaymentMethod = PlateauPaymentPool | 'CASH' | 'BANK_TRANSFER' | 'CHECK' | 'OTHER';
 
 export interface PlateauCarrier {
   id: number;
@@ -16,6 +17,8 @@ export interface PlateauCarrier {
   widthMeters: number;
   heightMeters: number;
   amountDue: number;
+  advanceAmount: number;
+  balanceDue: number;
   desiredDeliveryOn: string | null;
   description: string;
   status: PlateauCarrierStatus;
@@ -51,6 +54,7 @@ export interface CarrierDevis {
   heightMeters: number;
   description: string;
   amount: number;
+  advanceAmount: number;
   deliveredOn: string | null;
   paidOn: string;
   paymentMethod: PlateauPaymentMethod;
@@ -104,6 +108,7 @@ export class PlateauSpecialApi {
     widthMeters: number;
     heightMeters: number;
     amountDue: number;
+    advanceAmount: number;
     desiredDeliveryOn: string | null;
     description: string;
   }): Promise<PlateauCarrier> {
@@ -129,7 +134,7 @@ export class PlateauSpecialApi {
     data: {
       amount: number;
       paidOn: string;
-      method: PlateauPaymentMethod;
+      pool: PlateauPaymentPool;
       reference: string | null;
     },
   ): Promise<PlateauCarrier> {

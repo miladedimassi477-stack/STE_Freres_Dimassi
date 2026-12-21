@@ -14,6 +14,7 @@ public class BootstrapUserInitializer implements ApplicationRunner {
     private static final String NAME = "APP_BOOTSTRAP_USER_NAME";
     private static final String EMAIL = "APP_BOOTSTRAP_USER_EMAIL";
     private static final String PASSWORD = "APP_BOOTSTRAP_USER_PASSWORD";
+    private static final String ROLE = "APP_BOOTSTRAP_USER_ROLE";
 
     private final Environment environment;
     private final AppUserRepository users;
@@ -35,23 +36,38 @@ public class BootstrapUserInitializer implements ApplicationRunner {
         String name = environment.getProperty(NAME);
         String email = environment.getProperty(EMAIL);
         String password = environment.getProperty(PASSWORD);
+        String roleName = environment.getProperty(ROLE);
 
-        if (!hasText(name) && !hasText(email) && !hasText(password)) {
+        if (!hasText(name) && !hasText(email) && !hasText(password) && !hasText(roleName)) {
             return;
         }
         if (!hasText(name) || !hasText(email) || !hasText(password)) {
             throw new IllegalStateException(
-                    "Set all three bootstrap user environment variables or leave all unset."
+                    "Set all bootstrap user identity and password environment variables or leave them unset."
             );
         }
         if (password.length() < 12) {
             throw new IllegalStateException("The bootstrap password must be at least 12 characters.");
         }
 
-        String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
-        if (users.findByEmailIgnoreCase(normalizedEmail).isEmpty()) {
-            users.save(new AppUser(name.trim(), normalizedEmail, passwordEncoder.encode(password)));
+        UserRole role;
+        try {
+            role = hasText(roleName) ? UserRole.valueOf(roleName.trim().toUpperCase(Locale.ROOT)) : UserRole.USER;
+        } catch (IllegalArgumentException exception) {
+            throw new IllegalStateException("The bootstrap user role must be USER or ADMIN.", exception);
         }
+
+        String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
+        var existingUser = users.findByEmailIgnoreCase(normalizedEmail);
+        if (existingUser.isPresent()) {
+            if (existingUser.get().getRole() != role) {
+                throw new IllegalStateException(
+                        "The configured bootstrap account already exists with a different role."
+                );
+            }
+            return;
+        }
+        users.save(new AppUser(name.trim(), normalizedEmail, passwordEncoder.encode(password), role));
     }
 
     private boolean hasText(String value) {

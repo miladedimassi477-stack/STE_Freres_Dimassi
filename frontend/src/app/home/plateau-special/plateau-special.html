@@ -183,6 +183,10 @@
                   <small>{{
                     carrier.status === 'PAID' ? 'Règlement enregistré' : 'Montant convenu'
                   }}</small>
+                  @if (carrier.advanceAmount > 0) {
+                    <small>Avance Bureau : {{ formatAmount(carrier.advanceAmount) }} DT</small>
+                  }
+                  <small>Reste à payer : {{ formatAmount(carrier.balanceDue) }} DT</small>
                 </td>
                 <td>
                   @if (carrier.status === 'IN_PROGRESS') {
@@ -380,6 +384,19 @@
             />
           </label>
           <label>
+            Avance versée au Bureau (DT)
+            <input
+              name="carrierAdvance"
+              [(ngModel)]="carrierDraft.advanceAmount"
+              type="number"
+              min="0"
+              [max]="carrierDraft.amountDue"
+              step="0.001"
+              placeholder="0"
+            />
+            <small>L’avance sera ajoutée au solde du Bureau.</small>
+          </label>
+          <label>
             Date souhaitée de livraison
             <input
               name="carrierDeliveryDate"
@@ -510,13 +527,14 @@
       }
       <div class="plateau-form-grid">
         <label>
-          Montant reçu (DT)
+          Solde à régler (DT)
           <input
             name="paymentAmount"
             [(ngModel)]="paymentDraft.amount"
             type="number"
-            min="0.001"
+            min="0"
             step="0.001"
+            readonly
             required
           />
         </label>
@@ -531,12 +549,10 @@
           />
         </label>
         <label>
-          Mode de paiement
-          <select name="paymentMethod" [(ngModel)]="paymentDraft.method" required>
-            <option value="CASH">Espèces</option>
-            <option value="BANK_TRANSFER">Virement bancaire</option>
-            <option value="CHECK">Chèque</option>
-            <option value="OTHER">Autre</option>
+          Caisse de réception
+          <select name="paymentPool" [(ngModel)]="paymentDraft.pool" required>
+            <option value="BUREAU">Bureau</option>
+            <option value="BANK">Bank</option>
           </select>
         </label>
         <label>
@@ -550,7 +566,7 @@
         </label>
       </div>
       <footer class="plateau-dialog-actions">
-        <p>Le paiement complet sera ajouté à la caisse et le devis acquitté pourra être imprimé.</p>
+        <p>Le solde sera ajouté à la caisse sélectionnée et le devis acquitté pourra être imprimé.</p>
         <div>
           <button
             class="plateau-button plateau-button-quiet"
@@ -1299,9 +1315,19 @@
             <section class="plateau-devis-client plateau-carrier-invoice-payment">
               <h4>Règlement enregistré</h4>
               <p>
-                {{ formatAmount(devis.amount) }} DT ·
-                {{ paymentMethodLabel(devis.paymentMethod) }} · {{ formatDate(devis.paidOn) }}
+                Prix total : {{ formatAmount(devis.amount) }} DT
               </p>
+              @if (devis.advanceAmount > 0) {
+                <p>Avance reçue au Bureau : {{ formatAmount(devis.advanceAmount) }} DT</p>
+              }
+              @if (devis.amount > devis.advanceAmount) {
+                <p>
+                  Solde réglé : {{ formatAmount(devis.amount - devis.advanceAmount) }} DT ·
+                  {{ paymentMethodLabel(devis.paymentMethod) }} · {{ formatDate(devis.paidOn) }}
+                </p>
+              } @else {
+                <p>Montant intégral reçu en avance au Bureau · {{ formatDate(devis.paidOn) }}</p>
+              }
               @if (devis.paymentReference) {
                 <p>Référence : {{ devis.paymentReference }}</p>
               }

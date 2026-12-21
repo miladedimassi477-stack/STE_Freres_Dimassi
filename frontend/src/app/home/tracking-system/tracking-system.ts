@@ -3,33 +3,32 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { AuthService } from '../../auth.service';
 import {
   HrmsApi,
+  HistoricalSpendingSummary,
   MoneyMovement,
   MoneyMovementRequest,
-  MoneyReimbursementEvent,
+  PersonalPocketSummary,
+  PoolSummary,
+  SpendingDifference,
+  UserSpending,
 } from '../hrms/hrms-api.service';
 
-interface BuyDraft {
-  category: string;
-  amount: string;
-  occurredOn: string;
-  description: string;
-}
+type ModalType = 'withdraw' | 'income' | 'spending' | 'ancient-spending' | 'ancient-settle' | 'reimburse' | 'edit' | 'delete' | null;
+type BureauSection = 'balance' | 'spending' | 'pockets';
+type PocketMember = 'Sami' | 'Zied';
 
-interface MemberSpending {
-  name: string;
-  spent: number;
-  outstanding: number;
-}
-
-interface SpendingSettlement {
-  debtor: string;
-  creditor: string;
+interface PocketChartPoint {
+  x: number;
+  y: number;
+  periodStart: string;
   amount: number;
+  tooltip: string;
+  label: string;
 }
 
-type ExpenseFilter = 'member' | 'category' | 'from' | 'to';
-
-const TRACKED_MEMBERS = ['Sami', 'Zied'];
+interface PocketChartTick {
+  y: number;
+  label: string;
+}
 
 @Component({
   imports: [],
@@ -40,274 +39,439 @@ const TRACKED_MEMBERS = ['Sami', 'Zied'];
 export class TrackingSystem implements OnInit {
   private readonly api = inject(HrmsApi);
   private readonly auth = inject(AuthService);
-  private loadSequence = 0;
-
-  protected readonly maxDate = this.toIsoDate(new Date());
+  protected readonly maxDate = this.isoDate(new Date());
   protected readonly loading = signal(true);
-  protected readonly loadError = signal('');
-  protected readonly movements = signal<MoneyMovement[]>([]);
-  protected readonly reimbursements = signal<MoneyReimbursementEvent[]>([]);
-  protected readonly formOpen = signal(false);
-  protected readonly submitting = signal(false);
-  protected readonly formError = signal('');
+  protected readonly error = signal('');
   protected readonly feedback = signal('');
-  protected readonly deleteError = signal('');
-  protected readonly deletingExpenseId = signal<number | null>(null);
-  protected readonly draft = signal<BuyDraft>(this.createDraft());
-  protected readonly selectedMember = signal('ALL');
-  protected readonly selectedCategory = signal('ALL');
-  protected readonly dateFrom = signal('');
-  protected readonly dateTo = signal('');
-  protected readonly filterError = signal('');
-  protected readonly settlementConfirmationOpen = signal(false);
-  protected readonly settlementAmount = signal('');
-  protected readonly settling = signal(false);
-  protected readonly settlementError = signal('');
-  protected readonly categories = computed(() =>
-    [...new Set(this.movements().map((movement) => movement.category.trim()).filter(Boolean))].sort(
-      (first, second) => first.localeCompare(second, 'fr'),
-    ),
+  protected readonly modal = signal<ModalType>(null);
+  protected readonly submitting = signal(false);
+  protected readonly modalError = signal('');
+  protected readonly editTarget = signal<MoneyMovement | null>(null);
+  protected readonly deleteTarget = signal<MoneyMovement | null>(null);
+  protected readonly amount = signal('');
+  protected readonly occurredOn = signal(this.maxDate);
+  protected readonly description = signal('');
+  protected readonly spendingUser = signal('Sami');
+  protected readonly activeSection = signal<BureauSection>('balance');
+  protected readonly movements = signal<MoneyMovement[]>([]);
+  protected readonly spendingLogs = signal<MoneyMovement[]>([]);
+  protected readonly pool = signal<PoolSummary>({ bureauTotal: 0, bankTotal: 0, companyTotal: 0 });
+  protected readonly spending = signal<UserSpending[]>([]);
+  protected readonly pocketSummary = signal<PersonalPocketSummary | null>(null);
+  protected readonly historicalSpending = signal<HistoricalSpendingSummary>({
+    samiOutstanding: 0,
+    ziedOutstanding: 0,
+    difference: 0,
+    highestSpender: null,
+    closed: false,
+    settledAmount: 0,
+  });
+  protected readonly difference = signal<SpendingDifference>({
+    difference: 0,
+    highestSpender: null,
+    bureauTotal: 0,
+  });
+
+  protected readonly sami = computed(() => this.spending().find((item) => item.name === 'Sami'));
+  protected readonly zied = computed(() => this.spending().find((item) => item.name === 'Zied'));
+  protected readonly samiLogs = computed(() =>
+    this.spendingLogs().filter((item) => this.sameAccount(item.createdBy, 'Sami')),
   );
-  protected readonly filteredExpenses = computed(() => {
-    const from = this.dateFrom();
-    const to = this.dateTo();
-    if (from && to && from > to) return [];
-
-    return this.movements().filter(
-      (movement) =>
-        (this.selectedMember() === 'ALL' ||
-          this.sameAccount(movement.createdBy, this.selectedMember())) &&
-        (this.selectedCategory() === 'ALL' || movement.category === this.selectedCategory()) &&
-        (!from || movement.occurredOn >= from) &&
-        (!to || movement.occurredOn <= to),
-    );
-  });
-  protected readonly memberSummaries = computed<MemberSpending[]>(() =>
-    TRACKED_MEMBERS.map((name) => {
-      const expenses = this.movements().filter((movement) =>
-        this.sameAccount(movement.createdBy, name),
-      );
-      const grossSpent = expenses.reduce((total, movement) => total + movement.amount, 0);
-      const reimbursed = this.reimbursements()
-        .filter((event) => this.sameAccount(event.memberName, name))
-        .reduce((total, event) => total + event.amount, 0);
-      return {
-        name,
-        spent: this.roundMoney(grossSpent),
-        outstanding: Math.max(0, this.roundMoney(grossSpent - reimbursed)),
-      };
-    }),
+  protected readonly ziedLogs = computed(() =>
+    this.spendingLogs().filter((item) => this.sameAccount(item.createdBy, 'Zied')),
   );
-  protected readonly settlement = computed<SpendingSettlement | null>(() => {
-    const [sami, zied] = this.memberSummaries();
-    const difference = this.roundMoney(Math.abs(sami.outstanding - zied.outstanding));
-    if (difference === 0) return null;
-    return sami.outstanding > zied.outstanding
-      ? { debtor: zied.name, creditor: sami.name, amount: difference }
-      : { debtor: sami.name, creditor: zied.name, amount: difference };
+  protected readonly bureauIncomeTotal = computed(() =>
+    this.movements()
+      .filter((item) => item.direction === 'INFLOW')
+      .reduce((total, item) => total + item.amount, 0),
+  );
+  protected readonly bureauOutflowTotal = computed(() =>
+    this.movements()
+      .filter((item) => item.direction === 'OUTFLOW')
+      .reduce((total, item) => total + item.amount, 0),
+  );
+  protected readonly maximumReimbursement = computed(() => {
+    const highestSpender = this.difference().highestSpender;
+    const spendingTotal = this.spending().find((item) => item.name === highestSpender)?.spendingTotal ?? 0;
+    return Math.max(0, Math.min(this.difference().difference, this.difference().bureauTotal, spendingTotal));
   });
-
-  protected readonly canSettle = computed(() => {
-    const balance = this.settlement();
-    return Boolean(balance && this.isCurrentUser(balance.creditor));
-  });
-
-  protected isHighestSpender(name: string): boolean {
-    const balance = this.settlement();
-    return Boolean(balance && this.sameAccount(balance.creditor, name));
-  }
 
   ngOnInit(): void {
-    void this.loadSpendingData();
+    void this.load();
   }
 
-  protected async loadSpendingData(): Promise<void> {
-    const sequence = ++this.loadSequence;
+  protected async load(): Promise<void> {
     this.loading.set(true);
-    this.loadError.set('');
-
+    this.error.set('');
     try {
-      const [movements, reimbursements] = await Promise.all([
+      const [pool, spending, difference, movements, logs, pockets, historicalSpending] = await Promise.all([
+        this.api.getPoolSummary(),
+        this.api.getUserSpendingTotals(),
+        this.api.getSpendingDifference(),
+        this.api.getMoneyMovements('2000-01-01', this.maxDate),
         this.api.getTrackableMoneyMovements(),
-        this.api.getMoneyReimbursements(),
+        this.api.getPersonalPocketSummary(),
+        this.api.getHistoricalSpendingSummary(),
       ]);
-      if (sequence !== this.loadSequence) return;
+      this.pool.set(pool);
+      this.spending.set(spending);
+      this.difference.set(difference);
+      this.pocketSummary.set(pockets);
+      this.historicalSpending.set(historicalSpending);
       this.movements.set(
         movements
-          .filter((movement) => movement.direction === 'OUTFLOW')
-          .sort(
-            (left, right) =>
-              right.occurredOn.localeCompare(left.occurredOn) || right.id - left.id,
-          ),
+          .filter((item) =>
+            item.moneyPool === 'BUREAU'
+            && (((item.category === 'BUREAU_MONEY_IN'
+              || item.category === 'PLATEAU_CARRIER_ADVANCE'
+              || item.category === 'PLATEAU_CARRIER_PAYMENT') && item.direction === 'INFLOW')
+              || (item.category === 'BUREAU_WITHDRAWAL' && item.direction === 'OUTFLOW')
+              || (item.category === 'WORKER_PAYROLL' && item.direction === 'OUTFLOW')
+              || (item.category === 'USER_REIMBURSEMENT' && item.direction === 'OUTFLOW')),
+          )
+          .sort((a, b) => b.occurredOn.localeCompare(a.occurredOn)),
       );
-      this.reimbursements.set(reimbursements);
+      this.spendingLogs.set(logs);
     } catch (error: unknown) {
-      if (sequence === this.loadSequence) {
-        this.loadError.set(this.getLoadErrorMessage(error));
-      }
+      this.error.set(error instanceof HttpErrorResponse
+        ? `Le Bureau n’a pas pu être chargé (erreur ${error.status}).`
+        : 'Le Bureau n’a pas pu être chargé.');
     } finally {
-      if (sequence === this.loadSequence) this.loading.set(false);
+      this.loading.set(false);
     }
   }
 
-  protected openBuyForm(): void {
-    this.draft.set(this.createDraft());
-    this.formError.set('');
-    this.feedback.set('');
-    this.formOpen.set(true);
+  protected openModal(type: Exclude<ModalType, null>, user?: string): void {
+    this.modal.set(type);
+    this.modalError.set('');
+    this.editTarget.set(null);
+    this.deleteTarget.set(null);
+    this.amount.set('');
+    this.occurredOn.set(type === 'ancient-spending' ? this.ancientExpenseMaxDate : this.maxDate);
+    this.description.set('');
+    if (user) this.spendingUser.set(user);
   }
 
-  protected closeBuyForm(): void {
-    this.formOpen.set(false);
-    this.formError.set('');
+  protected requestDelete(item: MoneyMovement): void {
+    if (!this.canDeleteMovement(item)) return;
+    this.editTarget.set(null);
+    this.deleteTarget.set(item);
+    this.modal.set('delete');
+    this.modalError.set('');
   }
 
-  protected updateDraft(field: keyof BuyDraft, event: Event): void {
-    const value = (event.target as HTMLInputElement | HTMLSelectElement).value;
-    this.draft.update((draft) => ({ ...draft, [field]: value }));
+  protected requestEdit(item: MoneyMovement): void {
+    if (!this.canEditMovement(item)) return;
+    this.deleteTarget.set(null);
+    this.editTarget.set(item);
+    this.modal.set('edit');
+    this.modalError.set('');
+    this.amount.set(String(item.amount));
+    this.occurredOn.set(item.occurredOn);
+    this.description.set(item.description ?? '');
   }
 
-  protected async saveBuy(event: Event): Promise<void> {
-    event.preventDefault();
+  protected canManageMovement(item: MoneyMovement): boolean {
+    const isBureauIncome = item.moneyPool === 'BUREAU'
+      && item.direction === 'INFLOW'
+      && item.category === 'BUREAU_MONEY_IN';
+    const isBureauWithdrawal = item.moneyPool === 'BUREAU'
+      && item.direction === 'OUTFLOW'
+      && item.category === 'BUREAU_WITHDRAWAL';
+    const isReimbursement = item.moneyPool === 'BUREAU'
+      && item.direction === 'OUTFLOW'
+      && item.category === 'USER_REIMBURSEMENT';
+    const isPersonalSpending = this.spendingLogs().some((log) => log.id === item.id);
+    return isBureauIncome || isBureauWithdrawal || isReimbursement || isPersonalSpending;
+  }
+
+  protected canEditMovement(item: MoneyMovement): boolean {
+    return this.canManageMovement(item)
+      && (!this.isAncientExpense(item) || (this.isAdmin() && !this.historicalSpending().closed));
+  }
+
+  protected canDeleteMovement(item: MoneyMovement): boolean {
+    return this.canManageMovement(item) && (!this.isAncientExpense(item) || this.isAdmin());
+  }
+
+  protected isAdmin(): boolean {
+    return this.auth.user()?.role === 'ADMIN';
+  }
+
+  private isAncientExpense(item: MoneyMovement): boolean {
+    return item.category === 'ANCIENNE_DEPENSE';
+  }
+
+  protected movementLabel(item: MoneyMovement): string {
+    if (item.category === 'USER_REIMBURSEMENT') return 'Remboursement';
+    if (item.category === 'WORKER_PAYROLL') return 'Salaire';
+    const description = item.description?.trim();
+    if (description) return description;
+
+    switch (item.category) {
+      case 'ANCIENNE_DEPENSE':
+        return 'Dépense passée';
+      case 'Spending':
+        return 'Dépense';
+      case 'BUREAU_MONEY_IN':
+        return 'Ajout d’argent';
+      case 'BUREAU_WITHDRAWAL':
+        return 'Retrait d’argent';
+      default:
+        return item.direction === 'INFLOW' ? 'Entrée d’argent' : 'Sortie d’argent';
+    }
+  }
+
+  protected requiresPocketStartDate(): boolean {
+    const type = this.modal();
+    if (type === 'withdraw' || type === 'spending') return true;
+    const target = this.editTarget();
+    return type === 'edit'
+      && target !== null
+      && this.spendingLogs().some((log) => log.id === target.id)
+      && target.category !== 'ANCIENNE_DEPENSE';
+  }
+
+  protected selectSection(section: BureauSection): void {
+    this.activeSection.set(section);
+  }
+
+  protected pocketBalance(member: string): number {
+    const summary = this.pocketSummary();
+    return member === 'Sami' ? summary?.samiBalance ?? 0 : summary?.ziedBalance ?? 0;
+  }
+
+  protected pocketChartPoints(member: PocketMember): PocketChartPoint[] {
+    const periods = this.pocketSummary()?.monthly.slice(-12) ?? [];
+    const { maximum, range } = this.pocketChartScale();
+    const plotStart = 88;
+    const plotWidth = 520;
+    const plotTop = 28;
+    const plotHeight = 142;
+
+    return periods.map((period, index) => {
+      const amount = member === 'Sami' ? period.samiBalance : period.ziedBalance;
+      const x = periods.length === 1 ? plotStart + plotWidth / 2 : plotStart + index * plotWidth / (periods.length - 1);
+      const y = plotTop + ((maximum - amount) / range) * plotHeight;
+      return {
+        x,
+        y,
+        periodStart: period.periodStart,
+        amount,
+        label: this.formatPocketMonth(period.periodStart),
+        tooltip: `${this.formatPocketMonthYear(period.periodStart)} : ${this.formatAmount(amount)} TND`,
+      };
+    });
+  }
+
+  protected pocketChartLine(member: PocketMember): string {
+    return this.pocketChartPoints(member).map((point) => `${point.x},${point.y}`).join(' ');
+  }
+
+  protected pocketChartYAxisTicks(): PocketChartTick[] {
+    const { minimum, maximum } = this.pocketChartScale();
+    return [0, 1, 2].map((index) => ({
+      y: 28 + index * 71,
+      label: this.formatAmount(maximum - ((maximum - minimum) * index) / 2),
+    }));
+  }
+
+  protected get pocketTrackingStartDate(): string {
+    return this.pocketSummary()?.trackingStartedOn ?? this.maxDate;
+  }
+
+  protected get ancientExpenseMaxDate(): string {
+    const trackingStart = new Date(`${this.pocketTrackingStartDate}T00:00:00.000Z`);
+    trackingStart.setUTCDate(trackingStart.getUTCDate() - 1);
+    return trackingStart.toISOString().slice(0, 10);
+  }
+
+  protected closeModal(): void {
+    if (!this.submitting()) {
+      this.modal.set(null);
+      this.editTarget.set(null);
+      this.deleteTarget.set(null);
+    }
+  }
+
+  protected updateAmount(event: Event): void {
+    this.amount.set((event.target as HTMLInputElement).value);
+  }
+
+  protected updateDate(event: Event): void {
+    this.occurredOn.set((event.target as HTMLInputElement).value);
+  }
+
+  protected updateDescription(event: Event): void {
+    this.description.set((event.target as HTMLInputElement).value);
+  }
+
+  protected async confirmModal(): Promise<void> {
     if (this.submitting()) return;
-
-    const draft = this.draft();
-    const amount = Number(draft.amount);
-    if (
-      !draft.category.trim() ||
-      !draft.occurredOn ||
-      draft.occurredOn > this.maxDate ||
-      !draft.description.trim() ||
-      !Number.isFinite(amount) ||
-      amount <= 0
-    ) {
-      this.formError.set(
-        'Saisissez une catégorie, une description, une date valide et un montant supérieur à zéro.',
-      );
+    const amount = Number(this.amount());
+    const type = this.modal();
+    if (type === 'ancient-settle') {
+      await this.settleAncientSpending();
       return;
     }
-
-    const request: MoneyMovementRequest = {
-      direction: 'OUTFLOW',
-      category: draft.category.trim(),
-      amount,
-      occurredOn: draft.occurredOn,
-      description: draft.description.trim(),
-    };
-
+    if (type === 'delete') {
+      await this.confirmDelete();
+      return;
+    }
+    if (type === 'edit') {
+      await this.confirmEdit();
+      return;
+    }
+    if (!Number.isFinite(amount) || amount <= 0) {
+      this.modalError.set('Entrez un montant supérieur à zéro.');
+      return;
+    }
+    if (type === 'withdraw' && amount > this.pool().bureauTotal) {
+      this.modalError.set('Le retrait dépasse le solde du Bureau.');
+      return;
+    }
+    if ((type === 'withdraw' || type === 'spending')
+      && this.occurredOn() < this.pocketTrackingStartDate) {
+      this.modalError.set('Choisissez une date à partir du début du suivi des soldes personnels.');
+      return;
+    }
+    if (type === 'ancient-spending'
+      && (!this.occurredOn() || this.occurredOn() >= this.pocketTrackingStartDate)) {
+      this.modalError.set('La date doit précéder le début du suivi des soldes personnels.');
+      return;
+    }
+    if (type === 'reimburse'
+      && (amount > this.difference().bureauTotal
+        || amount > (this.spending().find((item) => item.name === this.difference().highestSpender)?.spendingTotal ?? 0))) {
+      this.modalError.set('Le montant dépasse la somme à rembourser ou le solde du Bureau.');
+      return;
+    }
     this.submitting.set(true);
-    this.formError.set('');
-    this.feedback.set('');
+    this.modalError.set('');
     try {
-      await this.api.createMoneyMovement(request);
-      this.formOpen.set(false);
-      this.feedback.set('Dépense enregistrée pour le compte connecté.');
-      await this.loadSpendingData();
+      if (type === 'withdraw') {
+        await this.api.withdrawPool('BUREAU', {
+          amount,
+          occurredOn: this.occurredOn(),
+          description: 'Retrait d’argent du Bureau',
+        });
+      } else if (type === 'income') {
+        await this.api.addPoolEntry('BUREAU', {
+          amount,
+          occurredOn: this.occurredOn(),
+          description: this.description().trim() || null,
+        });
+      } else if (type === 'ancient-spending') {
+        await this.api.createAncientExpense({
+          memberName: this.spendingUser(),
+          amount,
+          occurredOn: this.occurredOn(),
+          description: this.description().trim(),
+        });
+      } else if (type === 'spending') {
+        const request: MoneyMovementRequest = {
+          direction: 'OUTFLOW',
+          category: 'Spending',
+          amount,
+          occurredOn: this.occurredOn(),
+          description: this.description().trim(),
+        };
+        await this.api.createMoneyMovement(request);
+      } else if (type === 'reimburse') {
+        await this.api.reimburseMyOutstandingExpenses(amount);
+      }
+      this.modal.set(null);
+      this.feedback.set(
+        type === 'ancient-spending'
+          ? 'Dépense passée ajoutée.'
+          : type === 'spending' ? 'Dépense ajoutée.' : 'Mouvement enregistré.',
+      );
+      await this.load();
     } catch (error: unknown) {
-      this.formError.set(this.getSaveErrorMessage(error));
+      this.modalError.set(error instanceof HttpErrorResponse
+        ? `L’opération a échoué (erreur ${error.status}).`
+        : 'L’opération a échoué.');
     } finally {
       this.submitting.set(false);
     }
   }
 
-  protected canDeleteExpense(expense: MoneyMovement): boolean {
-    return this.isCurrentUser(expense.createdBy);
+  private async settleAncientSpending(): Promise<void> {
+    this.submitting.set(true);
+    this.modalError.set('');
+    try {
+      const summary = await this.api.settleHistoricalSpendingDifference();
+      this.historicalSpending.set(summary);
+      this.modal.set(null);
+      this.feedback.set('Différence des anciennes dépenses réglée.');
+      await this.load();
+    } catch (error: unknown) {
+      this.modalError.set(error instanceof HttpErrorResponse
+        ? `Le règlement a échoué (erreur ${error.status}).`
+        : 'Le règlement a échoué.');
+    } finally {
+      this.submitting.set(false);
+    }
   }
 
-  protected async deleteExpense(expense: MoneyMovement): Promise<void> {
-    if (!this.canDeleteExpense(expense) || this.deletingExpenseId() !== null) return;
-    if (!window.confirm(`Supprimer la dépense « ${expense.description || expense.category} » ?`)) {
+  private async confirmEdit(): Promise<void> {
+    const target = this.editTarget();
+    const amount = Number(this.amount());
+    if (!target || !Number.isFinite(amount) || amount <= 0) {
+      this.modalError.set('Entrez un montant valide.');
       return;
     }
-
-    this.deletingExpenseId.set(expense.id);
-    this.deleteError.set('');
-    this.feedback.set('');
-    try {
-      await this.api.deleteMoneyMovement(expense.id);
-      this.feedback.set('Dépense supprimée.');
-      await this.loadSpendingData();
-    } catch (error: unknown) {
-      this.deleteError.set(this.getDeleteErrorMessage(error));
-    } finally {
-      this.deletingExpenseId.set(null);
-    }
-  }
-
-  protected isCurrentUser(name: string): boolean {
-    return this.sameAccount(this.auth.user()?.displayName ?? '', name);
-  }
-
-  protected openSettlementConfirmation(): void {
-    if (!this.canSettle()) return;
-    this.settlementError.set('');
-    const balance = this.settlement();
-    if (!balance) return;
-    this.settlementAmount.set(String(balance.amount));
-    this.settlementConfirmationOpen.set(true);
-  }
-
-  protected closeSettlementConfirmation(): void {
-    if (this.settling()) return;
-    this.settlementConfirmationOpen.set(false);
-    this.settlementError.set('');
-  }
-
-  protected async confirmSettlement(): Promise<void> {
-    const balance = this.settlement();
-    const amount = Number(this.settlementAmount());
-    if (
-      !balance ||
-      !this.canSettle() ||
-      this.settling() ||
-      !Number.isFinite(amount) ||
-      amount <= 0 ||
-      amount > balance.amount
-    ) {
-      this.settlementError.set(
-        `Saisissez un montant supérieur à zéro et inférieur ou égal à ${this.formatAmount(balance?.amount ?? 0)}.`,
-      );
+    if (this.requiresPocketStartDate() && this.occurredOn() < this.pocketTrackingStartDate) {
+      this.modalError.set('Choisissez une date à partir du début du suivi des soldes personnels.');
       return;
     }
-
-    this.settling.set(true);
-    this.settlementError.set('');
+    this.submitting.set(true);
+    this.modalError.set('');
     try {
-      await this.api.reimburseMyOutstandingExpenses(amount);
-      this.settlementConfirmationOpen.set(false);
-      this.feedback.set(
-        `STE DIMASSI a payé ${this.formatAmount(amount)} à ${balance.creditor}.`,
-      );
-      await this.loadSpendingData();
+      const request: MoneyMovementRequest = {
+        direction: target.direction,
+        category: target.category,
+        amount,
+        occurredOn: this.occurredOn(),
+        description: target.category === 'USER_REIMBURSEMENT'
+          ? target.description ?? ''
+          : this.description().trim(),
+      };
+      await this.api.updateMoneyMovement(target.id, request);
+      this.modal.set(null);
+      this.editTarget.set(null);
+      this.feedback.set('Mouvement modifié.');
+      await this.load();
     } catch (error: unknown) {
-      this.settlementError.set(this.getSettlementErrorMessage(error));
+      this.modalError.set(error instanceof HttpErrorResponse
+        ? `La modification a échoué (erreur ${error.status}).`
+        : 'La modification a échoué.');
     } finally {
-      this.settling.set(false);
+      this.submitting.set(false);
     }
   }
 
-  protected updateFilter(field: ExpenseFilter, event: Event): void {
-    const value = (event.target as HTMLInputElement | HTMLSelectElement).value;
-    if (field === 'member') this.selectedMember.set(value);
-    if (field === 'category') this.selectedCategory.set(value);
-    if (field === 'from') this.dateFrom.set(value);
-    if (field === 'to') this.dateTo.set(value);
-
-    const from = field === 'from' ? value : this.dateFrom();
-    const to = field === 'to' ? value : this.dateTo();
-    this.filterError.set(from && to && from > to ? 'La date de début doit précéder la date de fin.' : '');
-  }
-
-  protected resetFilters(): void {
-    this.selectedMember.set('ALL');
-    this.selectedCategory.set('ALL');
-    this.dateFrom.set('');
-    this.dateTo.set('');
-    this.filterError.set('');
-  }
-
-  protected updateSettlementAmount(event: Event): void {
-    this.settlementAmount.set((event.target as HTMLInputElement).value);
+  private async confirmDelete(): Promise<void> {
+    const target = this.deleteTarget();
+    if (!target) {
+      this.modalError.set('Aucun mouvement sélectionné.');
+      return;
+    }
+    this.submitting.set(true);
+    this.modalError.set('');
+    try {
+      await this.api.deleteMoneyMovement(target.id);
+      this.modal.set(null);
+      this.deleteTarget.set(null);
+      this.feedback.set('Mouvement supprimé.');
+      await this.load();
+    } catch (error: unknown) {
+      this.modalError.set(error instanceof HttpErrorResponse
+        ? `La suppression a échoué (erreur ${error.status}).`
+        : 'La suppression a échoué.');
+    } finally {
+      this.submitting.set(false);
+    }
   }
 
   protected formatAmount(amount: number): string {
@@ -325,98 +489,42 @@ export class TrackingSystem implements OnInit {
     }).format(new Date(`${date}T12:00:00`));
   }
 
-  private roundMoney(amount: number): number {
-    return Math.round((amount + Number.EPSILON) * 1000) / 1000;
+  protected isHighest(name: string): boolean {
+    const highestSpender = this.difference().highestSpender;
+    return highestSpender !== null && this.sameAccount(name, highestSpender);
   }
 
-  private createDraft(): BuyDraft {
-    return {
-      category: 'Garage',
-      amount: '',
-      occurredOn: this.maxDate,
-      description: '',
-    };
+  protected isCurrentUser(name: string): boolean {
+    return this.sameAccount(this.auth.user()?.displayName ?? '', name);
   }
 
   private sameAccount(first: string, second: string): boolean {
-    const normalizedFirst = first.trim().toLocaleLowerCase();
-    const normalizedSecond = second.trim().toLocaleLowerCase();
-    if (normalizedFirst === normalizedSecond) return true;
-
-    const firstParts = normalizedFirst.split(/\s+/);
-    const secondParts = normalizedSecond.split(/\s+/);
-    return (
-      (firstParts.length === 1 && secondParts[0] === normalizedFirst) ||
-      (secondParts.length === 1 && firstParts[0] === normalizedSecond)
-    );
+    const a = first.trim().toLowerCase();
+    const b = second.trim().toLowerCase();
+    return a === b || a.startsWith(b) || b.startsWith(a);
   }
 
-  private toIsoDate(date: Date): string {
-    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(
-      date.getDate(),
-    ).padStart(2, '0')}`;
+  private pocketChartScale(): { minimum: number; maximum: number; range: number } {
+    const periods = this.pocketSummary()?.monthly.slice(-12) ?? [];
+    const balances = periods.flatMap((period) => [period.samiBalance, period.ziedBalance]);
+    const minimum = Math.min(0, ...balances);
+    const maximum = Math.max(0, ...balances);
+    return { minimum, maximum, range: maximum - minimum || 1 };
   }
 
-  private getLoadErrorMessage(error: unknown): string {
-    if (error instanceof HttpErrorResponse) {
-      if (error.status === 0) {
-        return 'Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.';
-      }
-      if (error.status === 401 || error.status === 403) {
-        return 'Votre session a expiré. Reconnectez-vous pour consulter les dépenses.';
-      }
-      return `Les dépenses n’ont pas pu être chargées (HTTP ${error.status}).`;
-    }
-    return 'Une erreur inattendue a empêché le chargement des dépenses.';
+  private formatPocketMonth(date: string): string {
+    const value = new Date(`${date}T12:00:00`);
+    return new Intl.DateTimeFormat('fr-FR', { month: 'short' }).format(value).replace('.', '');
   }
 
-  private getSaveErrorMessage(error: unknown): string {
-    if (error instanceof HttpErrorResponse) {
-      if (error.status === 0) {
-        return 'Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.';
-      }
-      if (error.status === 400) {
-        return 'Vérifiez la catégorie, le montant et la date, puis réessayez.';
-      }
-      if (error.status === 401 || error.status === 403) {
-        return 'Votre session a expiré. Reconnectez-vous pour enregistrer cette dépense.';
-      }
-      return `La dépense n’a pas pu être enregistrée (HTTP ${error.status}).`;
-    }
-    return 'Une erreur inattendue a empêché l’enregistrement de cette dépense.';
+  private formatPocketMonthYear(date: string): string {
+    return new Intl.DateTimeFormat('fr-FR', {
+      month: 'long',
+      year: 'numeric',
+    }).format(new Date(`${date}T12:00:00`));
   }
 
-  private getDeleteErrorMessage(error: unknown): string {
-    if (error instanceof HttpErrorResponse) {
-      if (error.status === 0) {
-        return 'Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.';
-      }
-
-      if (error.status === 401 || error.status === 403) {
-        return 'Vous ne pouvez supprimer que les dépenses de votre compte.';
-      }
-      if (error.status === 409) {
-        return 'Cette dépense ne peut pas être supprimée.';
-      }
-      return `La dépense n’a pas pu être supprimée (HTTP ${error.status}).`;
-    }
-    return 'Une erreur inattendue a empêché la suppression de cette dépense.';
+  private isoDate(date: Date): string {
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
   }
-
-  private getSettlementErrorMessage(error: unknown): string {
-    if (error instanceof HttpErrorResponse) {
-      if (error.status === 0) {
-        return 'Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.';
-      }
-      if (error.status === 401 || error.status === 403) {
-        return 'Votre session a expiré. Reconnectez-vous pour confirmer le règlement.';
-      }
-      if (error.status === 409) {
-        return 'Le règlement ne peut pas être enregistré dans l’état actuel des dépenses.';
-      }
-      return `Le règlement n’a pas pu être enregistré (HTTP ${error.status}).`;
-    }
-    return 'Une erreur inattendue a empêché l’enregistrement du règlement.';
-  }
-
 }

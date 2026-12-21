@@ -7,6 +7,8 @@ import { Hrms } from './home/hrms/hrms';
 import { Isuzu } from './home/isuzu/isuzu';
 import { TrackingSystem } from './home/tracking-system/tracking-system';
 import { PlateauSpecial } from './home/plateau-special/plateau-special';
+import { Bank } from './home/bank/bank';
+import { Loans } from './home/loans/loans';
 
 export const routes: Routes = [
   {
@@ -27,6 +29,9 @@ export const routes: Routes = [
       { path: 'hrms', component: Hrms },
       { path: 'isuzu', component: Isuzu },
       { path: 'tracking-system', component: TrackingSystem },
+      { path: 'bureau', component: TrackingSystem },
+      { path: 'bank', component: Bank },
+      { path: 'loans', component: Loans },
       { path: 'plateau-special', component: PlateauSpecial },
       {
         path: 'billing',

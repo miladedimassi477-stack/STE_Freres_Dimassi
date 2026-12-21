@@ -4,10 +4,14 @@ import java.time.LocalDate;
 import java.util.List;
 
 import com.stedimassi.workspace.hrms.HrmsDtos.ActiveRequest;
+import com.stedimassi.workspace.hrms.HrmsDtos.AncientExpenseRequest;
 import com.stedimassi.workspace.hrms.HrmsDtos.AdvanceRequest;
 import com.stedimassi.workspace.hrms.HrmsDtos.AdvanceResponse;
 import com.stedimassi.workspace.hrms.HrmsDtos.AuditResponse;
 import com.stedimassi.workspace.hrms.HrmsDtos.AttendanceRequest;
+import com.stedimassi.workspace.hrms.HrmsDtos.FinanceEntryRequest;
+import com.stedimassi.workspace.hrms.HrmsDtos.HistoricalSpendingSummaryResponse;
+import com.stedimassi.workspace.hrms.HrmsDtos.MonthlyIncomeResponse;
 import com.stedimassi.workspace.hrms.HrmsDtos.MoneyMovementRequest;
 import com.stedimassi.workspace.hrms.HrmsDtos.MoneyMovementReimbursementRequest;
 import com.stedimassi.workspace.hrms.HrmsDtos.MoneyMovementReimbursementResponse;
@@ -16,11 +20,16 @@ import com.stedimassi.workspace.hrms.HrmsDtos.MoneyReimbursementEventResponse;
 import com.stedimassi.workspace.hrms.HrmsDtos.PayRequest;
 import com.stedimassi.workspace.hrms.HrmsDtos.PaymentResponse;
 import com.stedimassi.workspace.hrms.HrmsDtos.PayrollResponse;
+import com.stedimassi.workspace.hrms.HrmsDtos.PersonalPocketSummaryResponse;
+import com.stedimassi.workspace.hrms.HrmsDtos.PoolSummaryResponse;
+import com.stedimassi.workspace.hrms.HrmsDtos.SpendingDifferenceResponse;
+import com.stedimassi.workspace.hrms.HrmsDtos.UserSpendingResponse;
 import com.stedimassi.workspace.hrms.HrmsDtos.WorkerRequest;
 import com.stedimassi.workspace.hrms.HrmsDtos.WorkerResponse;
 import com.stedimassi.workspace.security.SessionAuthentication;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
+import io.swagger.v3.oas.annotations.Operation;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -206,6 +215,11 @@ public class HrmsController {
     }
 
     @PostMapping("/money-movements")
+    @Operation(
+            summary = "Record a personal expense",
+            description = "Use ANCIENNE_DEPENSE for historical expenses; they count toward net spending "
+                    + "but do not change pocket balances."
+    )
     @ResponseStatus(HttpStatus.CREATED)
     public MoneyMovementResponse createMoneyMovement(
             @Valid @RequestBody MoneyMovementRequest request,
@@ -215,7 +229,39 @@ public class HrmsController {
         return hrms.createMoneyMovement(request, userId);
     }
 
+    @PostMapping("/money-movements/ancient")
+    @Operation(
+            summary = "Record an old Sami or Zied expense",
+            description = "Administrator-only. Records an expense before pocket tracking without changing cash."
+    )
+    @ResponseStatus(HttpStatus.CREATED)
+    public MoneyMovementResponse createAncientExpense(
+            @Valid @RequestBody AncientExpenseRequest request,
+            HttpSession session
+    ) {
+        Long userId = SessionAuthentication.requireUserId(session);
+        return hrms.createAncientExpense(request, userId);
+    }
+
+    @GetMapping("/finance/historical-spending")
+    @Operation(summary = "Get outstanding old spending and whether old entries are closed")
+    public HistoricalSpendingSummaryResponse getHistoricalSpendingSummary(HttpSession session) {
+        SessionAuthentication.requireUserId(session);
+        return hrms.getHistoricalSpendingSummary();
+    }
+
+    @PostMapping("/finance/historical-spending/settle")
+    @Operation(
+            summary = "Settle the difference between old expenses",
+            description = "Administrator-only. This accounting adjustment does not move Bureau or pocket money."
+    )
+    public HistoricalSpendingSummaryResponse settleHistoricalSpending(HttpSession session) {
+        Long userId = SessionAuthentication.requireUserId(session);
+        return hrms.settleHistoricalSpendingDifference(userId);
+    }
+
     @PutMapping("/money-movements/{movementId}")
+    @Operation(summary = "Edit a Bureau money movement, personal expense, or reimbursement")
     public MoneyMovementResponse updateMoneyMovement(
             @PathVariable Long movementId,
             @Valid @RequestBody MoneyMovementRequest request,
@@ -226,6 +272,7 @@ public class HrmsController {
     }
 
     @DeleteMapping("/money-movements/{movementId}")
+    @Operation(summary = "Delete a Bureau movement, personal expense, or reimbursement")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteMoneyMovement(
             @PathVariable Long movementId,
@@ -242,6 +289,65 @@ public class HrmsController {
     ) {
         Long userId = SessionAuthentication.requireUserId(session);
         return hrms.reimburseMyOutstandingExpenses(userId, request.amount());
+    }
+
+    @GetMapping("/finance/pools")
+    public PoolSummaryResponse getPoolSummary(HttpSession session) {
+        SessionAuthentication.requireUserId(session);
+        return hrms.getPoolSummary();
+    }
+
+    @PostMapping("/finance/pools/{pool}/entry")
+    @ResponseStatus(HttpStatus.CREATED)
+    public MoneyMovementResponse addPoolEntry(
+            @PathVariable MoneyPool pool,
+            @Valid @RequestBody FinanceEntryRequest request,
+            HttpSession session
+    ) {
+        Long userId = SessionAuthentication.requireUserId(session);
+        return hrms.addPoolEntry(pool, request, userId);
+    }
+
+    @PostMapping("/finance/pools/{pool}/withdraw")
+    @ResponseStatus(HttpStatus.CREATED)
+    public MoneyMovementResponse withdrawPool(
+            @PathVariable MoneyPool pool,
+            @Valid @RequestBody FinanceEntryRequest request,
+            HttpSession session
+    ) {
+        Long userId = SessionAuthentication.requireUserId(session);
+        return hrms.withdrawPool(pool, request, userId);
+    }
+
+    @GetMapping("/finance/spending")
+    public List<UserSpendingResponse> getUserSpendingTotals(HttpSession session) {
+        SessionAuthentication.requireUserId(session);
+        return hrms.getUserSpendingTotals();
+    }
+
+    @GetMapping("/finance/spending/difference")
+    public SpendingDifferenceResponse getSpendingDifference(HttpSession session) {
+        SessionAuthentication.requireUserId(session);
+        return hrms.getSpendingDifference();
+    }
+
+    @GetMapping("/finance/personal-pockets")
+    @Operation(
+            summary = "Get personal pocket balances and trends",
+            description = "Returns Sami and Zied's personal pocket balances and weekly, monthly, and yearly history."
+    )
+    public PersonalPocketSummaryResponse getPersonalPocketSummary(HttpSession session) {
+        SessionAuthentication.requireUserId(session);
+        return hrms.getPersonalPocketSummary();
+    }
+
+    @GetMapping("/finance/monthly-income")
+    public List<MonthlyIncomeResponse> getMonthlyIncome(
+            @RequestParam int year,
+            HttpSession session
+    ) {
+        SessionAuthentication.requireUserId(session);
+        return hrms.getMonthlyIncome(year);
     }
 
     @GetMapping("/audit")

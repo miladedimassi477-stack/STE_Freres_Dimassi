@@ -25,6 +25,7 @@ public class CompanyMoneyMovement {
     public static final String WORKER_ADVANCE_CATEGORY = "WORKER_ADVANCE";
     public static final String WORKER_PAYROLL_CATEGORY = "WORKER_PAYROLL";
     public static final String ISUZU_CHECK_CATEGORY = "ISUZU_CHECK";
+    public static final String PLATEAU_CARRIER_ADVANCE_CATEGORY = "PLATEAU_CARRIER_ADVANCE";
     public static final String PLATEAU_CARRIER_PAYMENT_CATEGORY = "PLATEAU_CARRIER_PAYMENT";
 
     @Id
@@ -34,6 +35,10 @@ public class CompanyMoneyMovement {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 8)
     private CashDirection direction;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "money_pool", nullable = false, length = 8)
+    private MoneyPool moneyPool = MoneyPool.BUREAU;
 
     @Column(nullable = false, length = 50)
     private String category;
@@ -124,11 +129,58 @@ public class CompanyMoneyMovement {
             AppUser createdBy,
             HrmsAdvance advance
     ) {
+        this(
+                direction,
+                MoneyPool.BUREAU,
+                category,
+                worker,
+                settlement,
+                amount,
+                occurredOn,
+                description,
+                createdBy,
+                advance
+        );
+    }
+
+    public CompanyMoneyMovement(
+            CashDirection direction,
+            MoneyPool moneyPool,
+            String category,
+            HrmsWorker worker,
+            PayrollSettlement settlement,
+            BigDecimal amount,
+            LocalDate occurredOn,
+            String description,
+            AppUser createdBy,
+            HrmsAdvance advance
+    ) {
         this.direction = direction;
+        this.moneyPool = moneyPool;
         this.category = category;
         this.worker = worker;
         this.settlement = settlement;
         this.advance = advance;
+        this.amount = amount;
+        this.occurredOn = occurredOn;
+        this.description = description;
+        this.createdBy = createdBy;
+        this.approvalStatus = FinanceApprovalStatus.APPROVED;
+        approvedAt = Instant.now();
+    }
+
+    public CompanyMoneyMovement(
+            CashDirection direction,
+            MoneyPool moneyPool,
+            String category,
+            BigDecimal amount,
+            LocalDate occurredOn,
+            String description,
+            AppUser createdBy
+    ) {
+        this.direction = direction;
+        this.moneyPool = moneyPool;
+        this.category = category;
         this.amount = amount;
         this.occurredOn = occurredOn;
         this.description = description;
@@ -173,6 +225,10 @@ public class CompanyMoneyMovement {
 
     public CashDirection getDirection() {
         return direction;
+    }
+
+    public MoneyPool getMoneyPool() {
+        return moneyPool;
     }
 
     public String getCategory() {

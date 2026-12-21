@@ -130,9 +130,28 @@ public final class HrmsDtos {
     ) {
     }
 
+    public record AncientExpenseRequest(
+            @NotBlank @Size(max = 100) String memberName,
+            @NotNull @DecimalMin("0.001") @Digits(integer = 10, fraction = 3) BigDecimal amount,
+            @NotNull LocalDate occurredOn,
+            @NotBlank @Size(max = 160) String description
+    ) {
+    }
+
+    public record HistoricalSpendingSummaryResponse(
+            BigDecimal samiOutstanding,
+            BigDecimal ziedOutstanding,
+            BigDecimal difference,
+            String highestSpender,
+            boolean closed,
+            BigDecimal settledAmount
+    ) {
+    }
+
     public record MoneyMovementResponse(
             Long id,
             CashDirection direction,
+            MoneyPool moneyPool,
             String category,
             Long workerId,
             String workerName,
@@ -171,6 +190,60 @@ public final class HrmsDtos {
             BigDecimal amount,
             LocalDate reimbursedOn,
             String reimbursedBy
+    ) {
+    }
+
+    public record FinanceEntryRequest(
+            @NotNull @DecimalMin("0.001") @Digits(integer = 10, fraction = 3) BigDecimal amount,
+            @NotNull LocalDate occurredOn,
+            @Size(max = 160) String description
+    ) {
+    }
+
+    public record PoolSummaryResponse(
+            BigDecimal bureauTotal,
+            BigDecimal bankTotal,
+            BigDecimal companyTotal
+    ) {
+    }
+
+    public record UserSpendingResponse(
+            String name,
+            BigDecimal spendingTotal
+    ) {
+    }
+
+    public record PersonalPocketSummaryResponse(
+            LocalDate trackingStartedOn,
+            BigDecimal samiBalance,
+            BigDecimal ziedBalance,
+            List<PersonalPocketPeriodResponse> weekly,
+            List<PersonalPocketPeriodResponse> monthly,
+            List<PersonalPocketPeriodResponse> yearly
+    ) {
+    }
+
+    public record PersonalPocketPeriodResponse(
+            LocalDate periodStart,
+            LocalDate periodEnd,
+            BigDecimal samiBalance,
+            BigDecimal ziedBalance
+    ) {
+    }
+
+    public record SpendingDifferenceResponse(
+            BigDecimal difference,
+            String highestSpender,
+            BigDecimal bureauTotal
+    ) {
+    }
+
+    public record MonthlyIncomeResponse(
+            String month,
+            BigDecimal bureauIncome,
+            BigDecimal bankIncome,
+            BigDecimal totalIncome,
+            BigDecimal previousMonthDifference
     ) {
     }
 

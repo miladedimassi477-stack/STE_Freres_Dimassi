@@ -13,6 +13,7 @@ import com.stedimassi.workspace.hrms.CashDirection;
 import com.stedimassi.workspace.hrms.BusinessAuditService;
 import com.stedimassi.workspace.hrms.CompanyMoneyMovement;
 import com.stedimassi.workspace.hrms.CompanyMoneyMovementRepository;
+import com.stedimassi.workspace.hrms.MoneyPool;
 import com.stedimassi.workspace.user.AppUser;
 import com.stedimassi.workspace.user.AppUserRepository;
 import org.springframework.http.HttpStatus;
@@ -186,9 +187,8 @@ public class IsuzuService {
         vehicles.saveAll(selectedVehicles);
         CompanyMoneyMovement movement = movements.save(new CompanyMoneyMovement(
                 CashDirection.INFLOW,
-                CompanyMoneyMovement.ISUZU_CHECK_CATEGORY,
-                null,
-                null,
+                MoneyPool.BANK,
+                "BANK_CHEQUE",
                 request.amount(),
                 request.receivedOn(),
                 "ISUZU check " + checkNumber + " (" + selectedVehicles.size() + " vehicles)",

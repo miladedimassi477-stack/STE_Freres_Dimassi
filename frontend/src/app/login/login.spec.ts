@@ -74,7 +74,7 @@ describe('Login', () => {
       email: 'worker@example.com',
       password: 'correct-password',
     });
-    request.flush({ id: 1, displayName: 'Alex Dimassi', email: 'worker@example.com' });
+    request.flush({ id: 1, displayName: 'Alex Dimassi', email: 'worker@example.com', role: 'USER' });
     await signIn;
 
     expect(TestBed.inject(Router).url).toBe('/home');

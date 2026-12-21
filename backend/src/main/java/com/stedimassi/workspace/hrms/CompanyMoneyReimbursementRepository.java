@@ -12,11 +12,25 @@ public interface CompanyMoneyReimbursementRepository
         extends JpaRepository<CompanyMoneyReimbursement, Long> {
     List<CompanyMoneyReimbursement> findAllByOrderByReimbursedOnDescIdDesc();
 
+    List<CompanyMoneyReimbursement> findAllByOrderByReimbursedOnAscIdAsc();
+
     List<CompanyMoneyReimbursement> findAllByMember_IdOrderByReimbursedOnDescIdDesc(Long memberId);
 
     List<CompanyMoneyReimbursement> findAllByReimbursedOnBetweenOrderByReimbursedOnDescIdDesc(
             LocalDate from,
             LocalDate to
+    );
+
+    List<CompanyMoneyReimbursement> findAllByReimbursedOnBetweenOrderByReimbursedOnAscIdAsc(
+            LocalDate from,
+            LocalDate to
+    );
+
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    List<CompanyMoneyReimbursement> findAllByAmountAndReimbursedOnAndReimbursedBy_IdOrderByIdAsc(
+            BigDecimal amount,
+            LocalDate reimbursedOn,
+            Long reimbursedById
     );
 
     @Query("""

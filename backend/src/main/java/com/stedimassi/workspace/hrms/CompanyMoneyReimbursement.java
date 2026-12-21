@@ -55,6 +55,11 @@ public class CompanyMoneyReimbursement {
         this.reimbursedBy = reimbursedBy;
     }
 
+    public void update(BigDecimal amount, LocalDate reimbursedOn) {
+        this.amount = amount;
+        this.reimbursedOn = reimbursedOn;
+    }
+
     @PrePersist
     void setCreatedAt() {
         if (createdAt == null) createdAt = Instant.now();

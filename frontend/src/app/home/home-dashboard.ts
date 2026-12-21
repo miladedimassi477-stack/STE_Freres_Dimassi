@@ -14,8 +14,9 @@ import {
   CashDirection,
   HrmsApi,
   MoneyMovement,
-  MoneyMovementRequest,
+  MoneyPool,
   Payment,
+  PoolSummary,
   Worker,
 } from './hrms/hrms-api.service';
 import { downloadCsv, printReport } from './report-export';
@@ -65,25 +66,38 @@ interface CompanyTransaction {
   auditType: AuditRecord['entityType'];
   auditId: number;
   direction: CashDirection;
+  moneyPool: MoneyPool;
   category: string;
   description: string;
   occurredOn: string;
   amount: number;
 }
 
-interface TrackingCategory {
-  name: string;
-  amount: number;
-  count: number;
-  width: number;
+interface PoolMovementSummary {
+  bureauMoneyIn: number;
+  plateauBureauAdvance: number;
+  plateauBureauPayment: number;
+  bureauWithdrawals: number;
+  bureauReimbursements: number;
+  bureauPayrollPaid: number;
+  bankCheques: number;
+  plateauBankPayments: number;
+  bankWithdrawals: number;
+  bureauInflow: number;
+  bureauOutflow: number;
+  bankInflow: number;
+  bankOutflow: number;
+  totalInflow: number;
+  totalOutflow: number;
+  netCashMovement: number;
 }
 
 interface TrackingMember {
   name: string;
-  amount: number;
-  count: number;
-  earningShare: number;
-  categories: TrackingCategory[];
+  bureauWithdrawals: number;
+  bankWithdrawals: number;
+  bureauIncome: number;
+  bankIncome: number;
 }
 
 interface TrackingMonthStats {
@@ -107,6 +121,19 @@ interface HrmsMonthStats {
   payrollCarryOver: number;
   advanceDeducted: number;
   otherCashOutflow: number;
+  bureauMoneyIn: number;
+  plateauBureauAdvance: number;
+  plateauBureauPayment: number;
+  bureauWithdrawals: number;
+  bureauReimbursements: number;
+  bureauPayrollPaid: number;
+  bankCheques: number;
+  plateauBankPayments: number;
+  bankWithdrawals: number;
+  bureauInflow: number;
+  bureauOutflow: number;
+  bankInflow: number;
+  bankOutflow: number;
   totalCashInflow: number;
   totalCashOutflow: number;
   netCashMovement: number;
@@ -119,6 +146,10 @@ interface HrmsMonthStats {
 interface AnnualMonthStats {
   key: string;
   label: string;
+  bureauInflow: number;
+  bureauOutflow: number;
+  bankInflow: number;
+  bankOutflow: number;
   inflow: number;
   outflow: number;
   net: number;
@@ -129,9 +160,14 @@ interface AnnualFinanceStats {
   totalInflow: number;
   totalOutflow: number;
   netCashMovement: number;
-  payrollPaid: number;
-  advancesPaid: number;
-  otherExpenses: number;
+  bureauInflow: number;
+  bureauOutflow: number;
+  bankInflow: number;
+  bankOutflow: number;
+  bureauWithdrawals: number;
+  bureauReimbursements: number;
+  bureauPayrollPaid: number;
+  bankWithdrawals: number;
   transactionCount: number;
   averageMonthlyInflow: number;
   averageMonthlyOutflow: number;
@@ -139,6 +175,15 @@ interface AnnualFinanceStats {
   bestIncomeMonth: AnnualMonthStats | null;
   highestExpenseMonth: AnnualMonthStats | null;
   months: AnnualMonthStats[];
+  bureauMoneyIn: number;
+  plateauBureauAdvance: number;
+  plateauBureauPayment: number;
+  bureauWithdrawals: number;
+  bureauReimbursements: number;
+  bureauPayrollPaid: number;
+  bankCheques: number;
+  plateauBankPayments: number;
+  bankWithdrawals: number;
 }
 
 interface WeekMonthBuilder {
@@ -154,6 +199,7 @@ interface WeekMonthBuilder {
 
 interface MoneyMovementDraft {
   direction: CashDirection;
+  moneyPool: MoneyPool;
   category: string;
   amount: string;
   occurredOn: string;
@@ -189,6 +235,11 @@ export class HomeDashboard implements OnInit {
   protected readonly annualLoading = signal(true);
   protected readonly annualError = signal('');
   protected readonly annualStats = signal<AnnualFinanceStats | null>(null);
+  protected readonly poolSummary = signal<PoolSummary>({
+    bureauTotal: 0,
+    bankTotal: 0,
+    companyTotal: 0,
+  });
   protected readonly filteredTransactions = computed(() => {
     const stats = this.hrmsStats();
     const selectedWeek = this.selectedFinanceWeek();
@@ -277,14 +328,17 @@ export class HomeDashboard implements OnInit {
         workerWeeks,
         movements,
         trackableMovements,
+        poolSummary,
       ] = await Promise.all([
         this.hrmsApi.getAdvances(),
         this.hrmsApi.getPayments(),
         Promise.all(weekStarts.map((weekStart) => this.hrmsApi.getWorkers(weekStart))),
         this.hrmsApi.getMoneyMovements(start, end),
         this.hrmsApi.getTrackableMoneyMovements(),
+        this.hrmsApi.getPoolSummary(),
       ]);
       if (sequence !== this.loadSequence) return;
+      this.poolSummary.set(poolSummary);
       this.hrmsStats.set(
         this.buildMonthStats(
           month,
@@ -312,13 +366,9 @@ export class HomeDashboard implements OnInit {
     try {
       const start = `${year}-01-01`;
       const end = `${year}-12-31`;
-      const [advances, payments, movements] = await Promise.all([
-        this.hrmsApi.getAdvances(),
-        this.hrmsApi.getPayments(),
-        this.hrmsApi.getMoneyMovements(start, end),
-      ]);
+      const movements = await this.hrmsApi.getMoneyMovements(start, end);
       if (sequence !== this.annualLoadSequence) return;
-      this.annualStats.set(this.buildAnnualStats(year, advances, payments, movements));
+      this.annualStats.set(this.buildAnnualStats(year, movements));
     } catch (error: unknown) {
       if (sequence === this.annualLoadSequence) {
         this.annualError.set(this.getErrorMessage(error));
@@ -436,34 +486,42 @@ export class HomeDashboard implements OnInit {
     }));
   }
 
+  protected updateMovementPool(event: Event): void {
+    const value = (event.target as HTMLSelectElement).value;
+    if (value !== 'BUREAU' && value !== 'BANK') return;
+    this.movementDraft.update((draft) => ({ ...draft, moneyPool: value }));
+  }
+
   protected async saveMovement(event: Event): Promise<void> {
     event.preventDefault();
     if (this.movementSubmitting()) return;
 
     const draft = this.movementDraft();
     const amount = Number(draft.amount);
-    if (!draft.category.trim() || !draft.occurredOn || !Number.isFinite(amount) || amount <= 0) {
-      this.movementError.set('Saisissez une catégorie, une date et un montant supérieur à zéro.');
+    if (!draft.occurredOn || !Number.isFinite(amount) || amount <= 0) {
+      this.movementError.set('Choisissez un fonds, une date et un montant supérieur à zéro.');
       return;
     }
 
-    const request: MoneyMovementRequest = {
-      direction: draft.direction,
-      category: draft.category.trim(),
-      amount,
-      occurredOn: draft.occurredOn,
-      description: draft.description.trim() || null,
-    };
     this.movementSubmitting.set(true);
     this.movementError.set('');
     this.movementFeedback.set('');
     try {
-      await this.hrmsApi.createMoneyMovement(request);
+      const request = {
+        amount,
+        occurredOn: draft.occurredOn,
+        description: draft.description.trim() || draft.category.trim() || null,
+      };
+      if (draft.direction === 'INFLOW') {
+        await this.hrmsApi.addPoolEntry(draft.moneyPool, request);
+      } else {
+        await this.hrmsApi.withdrawPool(draft.moneyPool, request);
+      }
       this.movementDialog?.nativeElement.close();
       this.movementFeedback.set(
         draft.direction === 'INFLOW'
           ? 'Entrée enregistrée.'
-          : 'Dépense enregistrée.',
+          : 'Retrait enregistré.',
       );
       const refreshes: Promise<void>[] = [this.loadMonth()];
       if (draft.occurredOn.startsWith(`${this.annualYear()}-`)) {
@@ -522,6 +580,7 @@ export class HomeDashboard implements OnInit {
     advances: Advance[],
     payments: Payment[],
     movements: MoneyMovement[],
+    trackableMovements: MoneyMovement[],
   ): AnnualFinanceStats {
     const start = `${year}-01-01`;
     const end = `${year}-12-31`;
@@ -531,12 +590,14 @@ export class HomeDashboard implements OnInit {
     const annualPayments = payments.filter(
       (payment) => payment.paidOn >= start && payment.paidOn <= end,
     );
+    const personalSpendingIds = new Set(trackableMovements.map((movement) => movement.id));
     const manualMovements = movements.filter(
       (movement) =>
         movement.occurredOn >= start &&
         movement.occurredOn <= end &&
         movement.category !== 'WORKER_ADVANCE' &&
-        movement.category !== 'WORKER_PAYROLL',
+        movement.category !== 'WORKER_PAYROLL' &&
+        !(movement.direction === 'OUTFLOW' && personalSpendingIds.has(movement.id)),
     );
     const monthlyTotals = new Map<string, { inflow: number; outflow: number }>();
     for (let monthNumber = 1; monthNumber <= 12; monthNumber += 1) {
@@ -641,7 +702,11 @@ export class HomeDashboard implements OnInit {
       (movement) =>
         movement.category !== 'WORKER_ADVANCE' && movement.category !== 'WORKER_PAYROLL',
     );
-    const manualMovements = financeMovements;
+    const personalSpendingIds = new Set(trackableMovements.map((movement) => movement.id));
+    const companyMovements = financeMovements.filter(
+      (movement) => movement.direction !== 'OUTFLOW' || !personalSpendingIds.has(movement.id),
+    );
+    const manualMovements = companyMovements;
 
     const workersById = new Map<number, Worker>();
     for (const weekWorkers of workerWeeks) {
@@ -833,7 +898,7 @@ export class HomeDashboard implements OnInit {
         occurredOn: payment.paidOn,
         amount: payment.cashPaid,
       })),
-      ...financeMovements.map((movement) => ({
+      ...companyMovements.map((movement) => ({
         id: `movement-${movement.id}`,
         auditType: 'MONEY_MOVEMENT' as const,
         auditId: movement.id,
@@ -850,9 +915,9 @@ export class HomeDashboard implements OnInit {
     const netCashMovement = totalCashInflow - totalCashOutflow;
     const tracking = this.buildTrackingStats(
       trackableMovements,
+      movements,
       start,
       end,
-      netCashMovement,
     );
 
     return {
@@ -888,44 +953,49 @@ export class HomeDashboard implements OnInit {
 
   private buildTrackingStats(
     trackableMovements: MoneyMovement[],
+    monthlyMovements: MoneyMovement[],
     periodStart: string,
     periodEnd: string,
-    netCashMovement: number,
   ): TrackingMonthStats {
-    const expenses = trackableMovements.filter(
-      (movement) =>
-        movement.direction === 'OUTFLOW' &&
-        movement.occurredOn >= periodStart &&
-        movement.occurredOn <= periodEnd,
-    );
+    const personalSpendingIds = new Set(trackableMovements.map((movement) => movement.id));
     const members = ['Sami', 'Zied'].map((name) => {
-      const memberExpenses = expenses.filter((movement) =>
-        this.sameAccount(movement.createdBy, name),
+      const memberWithdrawals = monthlyMovements.filter(
+        (movement) =>
+          movement.direction === 'OUTFLOW' &&
+          movement.occurredOn >= periodStart &&
+          movement.occurredOn <= periodEnd &&
+          !personalSpendingIds.has(movement.id) &&
+          this.sameAccount(movement.createdBy, name),
       );
-      const byCategory = new Map<string, { amount: number; count: number }>();
-      for (const movement of memberExpenses) {
-        const category = movement.category.trim() || 'Garage';
-        const total = byCategory.get(category) ?? { amount: 0, count: 0 };
-        total.amount += movement.amount;
-        total.count += 1;
-        byCategory.set(category, total);
-      }
-      const largestCategory = Math.max(
-        0,
-        ...[...byCategory.values()].map((category) => category.amount),
-      );
+      const bureauIncome = monthlyMovements
+        .filter((movement) =>
+          movement.direction === 'INFLOW' &&
+          movement.moneyPool === 'BUREAU' &&
+          (movement.category === 'BUREAU_MONEY_IN' ||
+            movement.category === 'PLATEAU_CARRIER_ADVANCE' ||
+            movement.category === 'PLATEAU_CARRIER_PAYMENT') &&
+          this.sameAccount(movement.createdBy, name),
+        )
+        .reduce((total, movement) => total + movement.amount, 0);
+      const bankIncome = monthlyMovements
+        .filter((movement) =>
+          movement.direction === 'INFLOW' &&
+          movement.moneyPool === 'BANK' &&
+          (movement.category === 'BANK_CHEQUE' ||
+            movement.category === 'PLATEAU_CARRIER_PAYMENT') &&
+          this.sameAccount(movement.createdBy, name),
+        )
+        .reduce((total, movement) => total + movement.amount, 0);
       return {
         name,
-        amount: memberExpenses.reduce((total, movement) => total + movement.amount, 0),
-        count: memberExpenses.length,
-        earningShare: netCashMovement / 2,
-        categories: [...byCategory.entries()]
-          .map(([categoryName, category]) => ({
-            name: categoryName,
-            ...category,
-            width: largestCategory ? (category.amount / largestCategory) * 100 : 0,
-          }))
-          .sort((left, right) => right.amount - left.amount),
+        bureauWithdrawals: memberWithdrawals
+          .filter((movement) => movement.category === 'BUREAU_WITHDRAWAL')
+          .reduce((total, movement) => total + movement.amount, 0),
+        bankWithdrawals: memberWithdrawals
+          .filter((movement) => movement.category === 'BANK_WITHDRAWAL')
+          .reduce((total, movement) => total + movement.amount, 0),
+        bureauIncome,
+        bankIncome,
       };
     });
     return { members };
@@ -996,6 +1066,7 @@ export class HomeDashboard implements OnInit {
         : `${this.selectedMonth()}-01`;
     return {
       direction,
+      moneyPool: 'BUREAU',
       category: direction === 'INFLOW' ? 'Ventes' : 'Autres dépenses',
       amount: '',
       occurredOn,

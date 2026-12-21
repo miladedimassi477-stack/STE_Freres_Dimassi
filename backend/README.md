@@ -50,6 +50,8 @@ The database itself must exist before the API connects. For a new local database
 Flyway runs the versioned SQL migrations in `src/main/resources/db/migration` automatically at API startup. Existing non-empty databases are baselined at version `0`; the migrations use existence checks so the current schema and the earlier manually-updated schema can be upgraded without replaying destructive DDL. Keep the `mysql_data` volume when rebuilding or upgrading the Docker app; `docker compose down -v` deletes it.
 
 The schema seeds two local development accounts: `sami@stedimassi.local` / `sami123` and `zied@stedimassi.local` / `zied123`. Passwords are stored as BCrypt hashes. These short example passwords are for local testing only; change them before using the app with real company data.
+
+To provision Miled as an administrator, set `APP_BOOTSTRAP_USER_NAME=Miled`, `APP_BOOTSTRAP_USER_EMAIL=miled@stedimassi.local`, `APP_BOOTSTRAP_USER_PASSWORD` to a unique password of at least 12 characters, and `APP_BOOTSTRAP_USER_ROLE=ADMIN` in the API process environment. Keep the password in an environment/secret manager, not in source control. The initializer creates the account only when the email is unused; it will not silently promote an existing regular account.
 2. With XAMPP MySQL running on port `3306`, start the backend from the `backend` folder:
 
    ```powershell
@@ -65,7 +67,7 @@ The API listens on port `8081` by default because Oracle Listener may already us
 
 The HRMS stores worker profiles, Monday-to-Saturday attendance, advances, payroll settlements, advance deductions, and related company cash outflows in MySQL. Enter all six attendance states (including absences) before paying a worker. At payment time, either administrator can settle a week immediately; payroll is not approval-gated and the settlement is recorded in the audit history. A settled week is locked and its payment breakdown remains available in the payment history.
 
-Both administrators can create and edit advances, expenses, and income without a second-administrator approval step. New and edited records are included in payroll and finance totals immediately. The audit history records who created or changed each entry and retains historical review events.
+Administrators can create and edit advances, expenses, and income without a second-administrator approval step. New and edited records are included in payroll and finance totals immediately. The audit history records who created or changed each entry and retains historical review events. Only administrators can add old Sami/Zied expenses and settle their difference; this one-time adjustment does not move Bureau or personal-pocket money.
 
 Payroll reports can be exported as CSV or printed. Finance exports follow the selected month/week filter; the ISUZU screen can export vehicle and check records separately and print the report view.
 

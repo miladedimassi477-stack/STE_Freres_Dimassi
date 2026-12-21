@@ -108,6 +108,7 @@ describe('PlateauSpecial', () => {
     setField(carrierDialog, 'carrierWidth', '2.5');
     setField(carrierDialog, 'carrierHeight', '3.8');
     setField(carrierDialog, 'carrierPrice', '18500');
+    setField(carrierDialog, 'carrierAdvance', '3500');
     setField(carrierDialog, 'carrierDescription', 'Plateau extensible');
     fixture.detectChanges();
 
@@ -122,6 +123,7 @@ describe('PlateauSpecial', () => {
         widthMeters: 2.5,
         heightMeters: 3.8,
         amountDue: 18500,
+        advanceAmount: 3500,
         description: 'Plateau extensible',
       }),
     );
@@ -153,12 +155,18 @@ describe('PlateauSpecial', () => {
   });
 
   it('records a full payment then loads the paid carrier devis', async () => {
-    const deliveredCarrier = carrier({ id: 7, status: 'DELIVERED', amountDue: 12800 });
+    const deliveredCarrier = carrier({
+      id: 7,
+      status: 'DELIVERED',
+      amountDue: 12800,
+      balanceDue: 12800,
+    });
     const paidCarrier = carrier({
       ...deliveredCarrier,
       status: 'PAID',
       paidOn: '2026-12-10',
-      paymentMethod: 'BANK_TRANSFER',
+      paymentMethod: 'BANK',
+      balanceDue: 0,
       invoiceNumber: 'DEV-PS-2026-007',
     });
     api.getDashboard.mockResolvedValue(dashboardWith([deliveredCarrier]));
@@ -172,6 +180,9 @@ describe('PlateauSpecial', () => {
     element.querySelector<HTMLButtonElement>('.plateau-row-pay')!.click();
     expect(paymentDialog.showModal).toHaveBeenCalledOnce();
     fixture.detectChanges();
+    const poolSelect = paymentDialog.querySelector<HTMLSelectElement>('[name="paymentPool"]')!;
+    poolSelect.value = 'BANK';
+    poolSelect.dispatchEvent(new Event('change', { bubbles: true }));
     paymentDialog.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
     await fixture.whenStable();
     fixture.detectChanges();
@@ -180,7 +191,7 @@ describe('PlateauSpecial', () => {
       7,
       expect.objectContaining({
         amount: 12800,
-        method: 'CASH',
+        pool: 'BANK',
       }),
     );
     expect(api.getCarrierDevis).toHaveBeenCalledWith(7);
@@ -431,7 +442,7 @@ function dashboardWith(carriers: PlateauCarrier[]): PlateauDashboard {
       deliveredUnpaidCount: carriers.filter((item) => item.status === 'DELIVERED').length,
       deliveredUnpaidAmount: carriers
         .filter((item) => item.status === 'DELIVERED')
-        .reduce((sum, item) => sum + item.amountDue, 0),
+        .reduce((sum, item) => sum + item.balanceDue, 0),
       paidCount: carriers.filter((item) => item.status === 'PAID').length,
     },
     carriers,
@@ -449,6 +460,8 @@ function carrier(overrides: Partial<PlateauCarrier> = {}): PlateauCarrier {
     widthMeters: 2.5,
     heightMeters: 3.8,
     amountDue: 18500,
+    advanceAmount: 0,
+    balanceDue: 18500,
     desiredDeliveryOn: null,
     description: 'Plateau spécial',
     status: 'IN_PROGRESS',
@@ -476,9 +489,10 @@ function carrierDevis(): CarrierDevis {
     heightMeters: 3.8,
     description: 'Plateau spécial',
     amount: 18500,
+    advanceAmount: 0,
     deliveredOn: '2026-12-09',
     paidOn: '2026-12-10',
-    paymentMethod: 'CASH',
+    paymentMethod: 'BUREAU',
     paymentReference: null,
   };
 }

@@ -21,8 +21,18 @@ public interface CompanyMoneyMovementRepository extends JpaRepository<CompanyMon
             @Param("to") LocalDate to
     );
 
+    List<CompanyMoneyMovement> findAllByOccurredOnBetweenOrderByOccurredOnAscCreatedAtAsc(
+            LocalDate from,
+            LocalDate to
+    );
+
     List<CompanyMoneyMovement> findAllByDirectionOrderByOccurredOnDescCreatedAtDesc(
             CashDirection direction
+    );
+
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    List<CompanyMoneyMovement> findAllByMoneyPoolOrderByOccurredOnDescCreatedAtDesc(
+            MoneyPool moneyPool
     );
 
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)

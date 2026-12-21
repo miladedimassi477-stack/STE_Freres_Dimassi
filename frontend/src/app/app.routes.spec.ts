@@ -14,7 +14,7 @@ describe('service routes', () => {
 
   it('renders each service page inside the authenticated Home shell', async () => {
     const auth = TestBed.inject(AuthService);
-    auth.user.set({ id: 1, displayName: 'Test User', email: 'test@example.com' });
+    auth.user.set({ id: 1, displayName: 'Test User', email: 'test@example.com', role: 'USER' });
     const harness = await RouterTestingHarness.create();
 
     await harness.navigateByUrl('/home/hrms');
@@ -42,7 +42,13 @@ describe('service routes', () => {
     ).toContain('Créer un devis général');
 
     await harness.navigateByUrl('/home/tracking-system');
-    expect(harness.routeNativeElement?.textContent).toContain('Suivi des dépenses');
+    expect(harness.routeNativeElement?.textContent).toContain('Solde du Bureau');
+
+    await harness.navigateByUrl('/home/bank');
+    expect(harness.routeNativeElement?.textContent).toContain('Solde de la banque');
+
+    await harness.navigateByUrl('/home/loans');
+    expect(harness.routeNativeElement?.textContent).toContain('Prêts reçus');
 
     await harness.navigateByUrl('/home/billing');
     expect(harness.routeNativeElement?.textContent).toContain('Documents commerciaux');

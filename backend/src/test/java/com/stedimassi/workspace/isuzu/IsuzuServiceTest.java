@@ -17,9 +17,11 @@ import java.util.Optional;
 import com.stedimassi.workspace.hrms.CompanyMoneyMovement;
 import com.stedimassi.workspace.hrms.CompanyMoneyMovementRepository;
 import com.stedimassi.workspace.hrms.BusinessAuditService;
+import com.stedimassi.workspace.hrms.MoneyPool;
 import com.stedimassi.workspace.user.AppUser;
 import com.stedimassi.workspace.user.AppUserRepository;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -154,7 +156,15 @@ class IsuzuServiceTest {
         assertEquals(IsuzuVehicleStatus.PAID, second.getStatus());
         assertEquals(DATE, first.getCheck().getReceivedOn());
         verify(vehicles).saveAll(List.of(first, second));
-        verify(movements).save(any(CompanyMoneyMovement.class));
+        ArgumentCaptor<CompanyMoneyMovement> movementCaptor =
+                ArgumentCaptor.forClass(CompanyMoneyMovement.class);
+        verify(movements).save(movementCaptor.capture());
+        CompanyMoneyMovement bankDeposit = movementCaptor.getValue();
+        assertEquals(MoneyPool.BANK, bankDeposit.getMoneyPool());
+        assertEquals("BANK_CHEQUE", bankDeposit.getCategory());
+        assertEquals(new BigDecimal("1175.500"), bankDeposit.getAmount());
+        assertEquals(DATE, bankDeposit.getOccurredOn());
+        assertEquals("ISUZU check CH-100 (2 vehicles)", bankDeposit.getDescription());
     }
 
     @Test
