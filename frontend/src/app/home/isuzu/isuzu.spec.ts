@@ -50,7 +50,7 @@ describe('Isuzu', () => {
     expect(element.querySelector('.isuzu-check-panel')).not.toBeNull();
     expect(element.textContent).toContain('Ajouter un produit');
     expect(element.textContent).toContain('Ajouter un chèque');
-    expect(element.querySelectorAll('.isuzu-button-print')).toHaveLength(3);
+    expect(element.querySelectorAll('.isuzu-button-document-delivery')).toHaveLength(3);
     expect(element.querySelector('.isuzu-preview-notice')).toBeNull();
     expect(element.querySelector('dialog.isuzu-invoice-dialog')?.hasAttribute('open')).toBe(false);
   });
@@ -324,7 +324,7 @@ describe('Isuzu', () => {
 
     expect(api.getInvoice).not.toHaveBeenCalled();
     expect(api.receiveCheck).not.toHaveBeenCalled();
-    expect(element.querySelector('.invoice-kind')?.textContent).toContain('À ENCAISSER');
+    expect(element.querySelector('.invoice-kind')?.textContent).not.toContain('À ENCAISSER');
     const paymentCells = element.querySelectorAll('.invoice-delivery-table tbody tr td');
     expect(paymentCells[3]?.textContent).toContain('—');
     expect(paymentCells[4]?.textContent).toContain('—');
@@ -334,6 +334,22 @@ describe('Isuzu', () => {
 
   it('prints individual invoice and quote documents for delivered vehicles', async () => {
     const element = fixture.nativeElement as HTMLElement;
+
+    expect(
+      vehicleDocumentButton(element, 'ISZ-002', 'Bon de livraison').classList.contains(
+        'isuzu-button-document-delivery',
+      ),
+    ).toBe(true);
+    expect(
+      vehicleDocumentButton(element, 'ISZ-002', 'Facture').classList.contains(
+        'isuzu-button-document-invoice',
+      ),
+    ).toBe(true);
+    expect(
+      vehicleDocumentButton(element, 'ISZ-002', 'Devis').classList.contains(
+        'isuzu-button-document-quote',
+      ),
+    ).toBe(true);
 
     vehicleDocumentButton(element, 'ISZ-002', 'Facture').click();
     fixture.detectChanges();
@@ -464,7 +480,7 @@ describe('Isuzu', () => {
     expect(element.querySelectorAll('.invoice-items tbody tr')).toHaveLength(2);
     expect(element.querySelector('.invoice-items')?.textContent).toContain('ISZ-002');
     expect(element.querySelector('.invoice-items')?.textContent).toContain('ISZ-003');
-    expect(element.querySelector('.invoice-kind')?.textContent).toContain('À ENCAISSER');
+    expect(element.querySelector('.invoice-kind')?.textContent).not.toContain('À ENCAISSER');
     expect(element.querySelector('.invoice-delivery-table')?.textContent).toContain('CH-001');
     expect(api.getInvoice).not.toHaveBeenCalled();
     expect(api.receiveCheck).not.toHaveBeenCalled();
@@ -490,7 +506,7 @@ describe('Isuzu', () => {
     expect(element.querySelectorAll('.invoice-items tbody tr')).toHaveLength(2);
     expect(element.querySelector('.invoice-kind strong')?.textContent).toContain('FACTURE');
     expect(element.querySelector('.invoice-meta-row')?.textContent).toContain('FACTURE N°');
-    expect(element.querySelector('.invoice-kind')?.textContent).toContain('À ENCAISSER');
+    expect(element.querySelector('.invoice-kind')?.textContent).not.toContain('À ENCAISSER');
 
     (element.querySelector('.isuzu-invoice-editor .isuzu-button-secondary') as HTMLButtonElement).click();
     fixture.detectChanges();
@@ -658,7 +674,7 @@ function vehiclePrintButton(element: HTMLElement, reference: string): HTMLButton
   const row = Array.from(
     element.querySelectorAll<HTMLTableRowElement>('.isuzu-vehicle-panel tbody tr'),
   ).find((candidate) => candidate.textContent?.includes(reference));
-  const button = row?.querySelector<HTMLButtonElement>('.isuzu-button-print');
+  const button = row?.querySelector<HTMLButtonElement>('.isuzu-button-document-delivery');
   if (!button) throw new Error(`No print action found for ${reference}.`);
   return button;
 }

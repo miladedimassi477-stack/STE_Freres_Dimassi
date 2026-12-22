@@ -17,6 +17,7 @@
         <div>
           <p>PARAMÈTRES</p>
           <h2>Informations du document</h2>
+          <small>Commencez par le type et les références, puis renseignez le client et les lignes.</small>
         </div>
       </header>
 
@@ -51,11 +52,34 @@
             (input)="updateField('documentDate', $event)"
           />
         </label>
+        <label>
+          Établie par
+          <input
+            name="preparedBy"
+            [value]="draft().preparedBy"
+            (input)="updateField('preparedBy', $event)"
+            placeholder="Nom du responsable"
+          />
+        </label>
       </div>
 
       <section class="billing-editor-section">
-        <h3>Client <span>À compléter</span></h3>
+        <div>
+          <h3>Client <span>Choisir le profil</span></h3>
+          <p class="billing-help-text">Isuzu reprend les coordonnées du client habituel. Autre vide les champs pour saisir un nouveau client.</p>
+        </div>
         <div class="billing-editor-grid">
+          <label class="billing-editor-wide">
+            Profil client
+            <select
+              name="clientSource"
+              [value]="clientSource()"
+              (change)="setClientSource($event)"
+            >
+              <option value="ISUZU">Isuzu — client prérempli</option>
+              <option value="OTHER">Autre — saisie manuelle</option>
+            </select>
+          </label>
           <label>
             Code client
             <input
@@ -119,6 +143,15 @@
               type="tel"
               [value]="draft().clientPhone"
               (input)="updateField('clientPhone', $event)"
+            />
+          </label>
+          <label>
+            Fax
+            <input
+              name="clientFax"
+              type="tel"
+              [value]="draft().clientFax"
+              (input)="updateField('clientFax', $event)"
             />
           </label>
           <label class="billing-editor-wide">
@@ -202,6 +235,53 @@
               >
                 ×
               </button>
+              @if (draft().documentType === 'BON_DE_LIVRAISON') {
+                <fieldset class="billing-delivery-editor">
+                  <legend>Livraison et règlement</legend>
+                  <label>
+                    Chauffeur
+                    <input
+                      [name]="'deliveryDriver' + index"
+                      [value]="line.deliveryDriver"
+                      (input)="updateLine(index, 'deliveryDriver', $event)"
+                    />
+                  </label>
+                  <label>
+                    Livré le
+                    <input
+                      [name]="'deliveredOn' + index"
+                      type="date"
+                      [value]="line.deliveredOn"
+                      (input)="updateLine(index, 'deliveredOn', $event)"
+                    />
+                  </label>
+                  <label>
+                    Réglé le
+                    <input
+                      [name]="'paidOn' + index"
+                      type="date"
+                      [value]="line.paidOn"
+                      (input)="updateLine(index, 'paidOn', $event)"
+                    />
+                  </label>
+                  <label>
+                    Chèque
+                    <input
+                      [name]="'checkNumber' + index"
+                      [value]="line.checkNumber"
+                      (input)="updateLine(index, 'checkNumber', $event)"
+                    />
+                  </label>
+                  <label>
+                    Banque
+                    <input
+                      [name]="'bankName' + index"
+                      [value]="line.bankName"
+                      (input)="updateLine(index, 'bankName', $event)"
+                    />
+                  </label>
+                </fieldset>
+              }
             </div>
           }
         </div>
@@ -247,127 +327,146 @@
       </section>
     </form>
 
-    <article id="billing-print-sheet" class="billing-paper" aria-label="Aperçu imprimable">
-      <header class="billing-paper-header">
-        <img src="/pictures/ste-freres-dimassi.png" alt="STE Frères Dimassi" />
-        <div class="billing-company-details">
+    <article
+      id="billing-print-sheet"
+      class="billing-paper isuzu-printable-bill"
+      aria-label="Aperçu imprimable"
+    >
+      <header class="invoice-letterhead">
+        <img src="/pictures/ste-freres-dimassi.png" alt="Logo STE FRERES DIMASSI DE CONSTRUCTION METALLIQUE" />
+        <div class="invoice-seller">
+          <p class="invoice-overline">CONSTRUCTIONS MÉTALLIQUES</p>
           <h2>{{ companyName }}</h2>
           <p>{{ companyBilling.sellerAddress }}</p>
-          <p>Tél. {{ companyBilling.sellerPhone }}</p>
-          <p>{{ companyBilling.sellerEmail }}</p>
+          <p><span>Tél. {{ companyBilling.sellerPhone }}</span><span>{{ companyBilling.sellerEmail }}</span></p>
           <p>Matricule fiscal : {{ companyBilling.sellerTaxId }}</p>
           <p>RIB : {{ companyBilling.sellerRib }}</p>
         </div>
-        <div class="billing-document-kind">
+        <div class="invoice-kind">
           <span>DOCUMENT COMMERCIAL</span>
           <strong>{{ documentTitle() }}</strong>
-          <small>À ÉTABLIR</small>
+          @if (draft().documentType === 'DEVIS') {
+            <small>À ÉTABLIR</small>
+          }
         </div>
       </header>
 
-      <div class="billing-document-heading billing-document-meta">
-        <h2>{{ documentTitle() }}</h2>
-        <dl>
-          <div>
-            <dt>N°</dt>
-            <dd>{{ draft().documentNumber || '—' }}</dd>
-          </div>
-          <div>
-            <dt>Date</dt>
-            <dd>{{ formatDate(draft().documentDate) }}</dd>
-          </div>
-        </dl>
+      <div class="invoice-rule"></div>
+      <div class="invoice-meta-row">
+        <div><span>{{ documentTitle() }} N°</span><strong>{{ draft().documentNumber || '—' }}</strong></div>
+        <div><span>Date d’émission</span><strong>{{ formatDate(draft().documentDate) }}</strong></div>
+        <div><span>Établie par</span><strong>{{ draft().preparedBy || '—' }}</strong></div>
       </div>
 
-      <section class="billing-client-details billing-client-card">
-        <h3>Client</h3>
-        @if (draft().clientCode) {
-          <p>Code : {{ draft().clientCode }}</p>
-        }
-        @if (draft().clientName) {
-          <p class="billing-client-name">{{ draft().clientName }}</p>
-        }
-        @if (draft().clientTaxId) {
-          <p>Matricule fiscal : {{ draft().clientTaxId }}</p>
-        }
-        @if (draft().clientAddress) {
+      <section class="invoice-client-card">
+        <div class="invoice-client-heading">
+          <span>LIVRÉ À</span>
+          <small>Code client : {{ draft().clientCode || '—' }}</small>
+        </div>
+        <h3>{{ draft().clientName || 'Client à renseigner' }}</h3>
+        @if (draft().clientAddress) { <p>{{ draft().clientAddress }}</p> }
+        @if (draft().clientPostalCode || draft().clientCity || draft().clientCountry) {
           <p>
-            {{ draft().clientAddress }}
-            @if (draft().clientPostalCode || draft().clientCity) {
-              · {{ draft().clientPostalCode }} {{ draft().clientCity }}
-            }
+            {{ draft().clientPostalCode }}
+            @if (draft().clientCity) { <span>{{ draft().clientCity }}</span> }
+            @if (draft().clientCountry) { <span> · {{ draft().clientCountry }}</span> }
           </p>
         }
-        @if (draft().clientCountry) {
-          <p>{{ draft().clientCountry }}</p>
-        }
-        @if (draft().clientPhone) {
-          <p>Tél. {{ draft().clientPhone }}</p>
-        }
-        @if (draft().clientEmail) {
-          <p>{{ draft().clientEmail }}</p>
+        @if (draft().clientTaxId) { <p>Matricule fiscal : {{ draft().clientTaxId }}</p> }
+        @if (draft().clientPhone || draft().clientFax || draft().clientEmail) {
+          <p class="invoice-client-contact">
+            @if (draft().clientPhone) { <span>Tél. {{ draft().clientPhone }}</span> }
+            @if (draft().clientFax) { <span>Fax {{ draft().clientFax }}</span> }
+            @if (draft().clientEmail) { <span>{{ draft().clientEmail }}</span> }
+          </p>
         }
       </section>
 
-      <div class="billing-document-bottom">
-        <table class="billing-items">
+      <table class="invoice-items">
+        <thead>
+          <tr>
+            <th>Code</th><th>Désignation</th><th>Qté</th><th>Espèce</th>
+            <th>P.U. H.T</th><th>FODEC</th><th>TVA %</th><th>P.U. TTC</th>
+            <th>Rem. %</th><th>Net H.T</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (line of draft().lines; track $index) {
+            <tr>
+              <td>{{ line.reference || '—' }}</td>
+              <td>{{ line.description || '—' }}</td>
+              <td>{{ line.quantity || '0' }}</td>
+              <td>{{ line.unit || '—' }}</td>
+              <td>{{ lineUnitPrice(line) }}</td>
+              <td>{{ lineFodec(line) }}</td>
+              <td>{{ draft().vatRate || '0' }}</td>
+              <td>{{ linePriceTtc(line) }}</td>
+              <td>0</td>
+              <td>{{ lineTotal(line) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+
+      @if (draft().documentType === 'BON_DE_LIVRAISON') {
+        <table class="invoice-delivery-table">
           <thead>
             <tr>
-              <th>Réf.</th>
-              <th>Désignation</th>
-              <th>Qté</th>
-              <th>Espèce</th>
-              <th>P.U. HT</th>
-              <th>Total HT</th>
+              <th>Véhicule</th>
+              <th>Chauffeur</th>
+              <th>Livré le</th>
+              <th>Réglé le</th>
+              <th>Chèque</th>
+              <th>Banque</th>
             </tr>
           </thead>
           <tbody>
             @for (line of draft().lines; track $index) {
               <tr>
                 <td>{{ line.reference || '—' }}</td>
-                <td>{{ line.description || '—' }}</td>
-                <td>{{ line.quantity }}</td>
-                <td>{{ line.unit }}</td>
-                <td>{{ lineUnitPrice(line) }}</td>
-                <td>{{ lineTotal(line) }}</td>
+                <td>{{ line.deliveryDriver || '—' }}</td>
+                <td>{{ formatDate(line.deliveredOn) }}</td>
+                <td>{{ formatDate(line.paidOn) }}</td>
+                <td>{{ line.checkNumber || '—' }}</td>
+                <td>{{ line.bankName || '—' }}</td>
               </tr>
             }
           </tbody>
         </table>
+      }
 
-        <section class="billing-totals" aria-label="Récapitulatif des taxes">
-          <div><span>Total HT</span><strong>{{ formatAmount(totals().totalHt) }} DT</strong></div>
-          <div>
-            <span>FODEC ({{ draft().fodecRate }} %)</span
-            ><strong>{{ formatAmount(totals().fodec) }} DT</strong>
-          </div>
-          <div><span>Total HTVA</span><strong>{{ formatAmount(totals().totalHtva) }} DT</strong></div>
-          <div>
-            <span>TVA ({{ draft().vatRate }} %)</span
-            ><strong>{{ formatAmount(totals().vat) }} DT</strong>
-          </div>
-          <div class="billing-total-due">
-            <span>Total TTC</span><strong>{{ formatAmount(totals().totalTtc) }} DT</strong>
-          </div>
+      <div class="invoice-summary-row">
+        <div class="invoice-tax-column">
+          <section class="invoice-tax-summary">
+            <h3>Récapitulatif des taxes</h3>
+            <div><span>Base H.T.V.A · TVA {{ draft().vatRate }} %</span><strong>{{ formatAmount(totals().totalHtva) }}</strong></div>
+            <div><span>Montant TVA · {{ draft().vatRate }} %</span><strong>{{ formatAmount(totals().vat) }}</strong></div>
+            <div><span>Remise articles</span><strong>{{ formatAmount(0) }}</strong></div>
+          </section>
+          <p class="invoice-signature-text">Signature et cachet</p>
+        </div>
+        <section class="invoice-totals">
+          <div><span>Total H.T net</span><strong>{{ formatAmount(totals().totalHt) }}</strong></div>
+          <div><span>FODEC · {{ draft().fodecRate }} %</span><strong>{{ formatAmount(totals().fodec) }}</strong></div>
+          <div><span>Total H.T.V.A</span><strong>{{ formatAmount(totals().totalHtva) }}</strong></div>
+          <div><span>Total TVA</span><strong>{{ formatAmount(totals().vat) }}</strong></div>
+          <div><span>Total T.T.C</span><strong>{{ formatAmount(totals().totalTtc) }}</strong></div>
+          <div><span>Timbre fiscal</span><strong>{{ formatAmount(0) }}</strong></div>
+          <div class="invoice-grand-total"><span>Net à payer</span><strong>{{ formatAmount(totals().totalTtc) }}</strong></div>
         </section>
       </div>
 
-      <p class="billing-amount-words">
-        Arrêté le présent document à la somme de
+      <section class="invoice-amount-words">
+        <span>Arrêté le présent {{ documentTitle().toLowerCase() }} à la somme de</span>
         <strong>{{ amountToFrenchWords(totals().totalTtc) }}</strong>
-      </p>
+      </section>
 
       @if (draft().notes) {
-        <section class="billing-notes">
-          <h3>Conditions et observations</h3>
-          <p>{{ draft().notes }}</p>
-        </section>
+        <section class="invoice-notes"><strong>Notes</strong><p>{{ draft().notes }}</p></section>
       }
-
-      <footer class="billing-paper-footer">
-        <p>STE FRÈRES DIMASSI · CONSTRUCTIONS MÉTALLIQUES</p>
-        <span>Signature et cachet</span>
-      </footer>
+      <div class="invoice-page-number">
+        STE FRERES DIMASSI DE CONSTRUCTION METALLIQUE · {{ documentTitle() }} · 1 / 1
+      </div>
     </article>
   </section>
 </main>

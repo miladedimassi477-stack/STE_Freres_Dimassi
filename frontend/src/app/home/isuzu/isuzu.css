@@ -243,9 +243,70 @@
   background: #eeeafa;
 }
 
+.isuzu-document-actions .isuzu-button.isuzu-button-document-delivery,
+.isuzu-document-actions .isuzu-button.isuzu-button-document-invoice,
+.isuzu-document-actions .isuzu-button.isuzu-button-document-quote {
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: #fff;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.035em;
+  box-shadow: 0 3px 8px rgb(35 54 63 / 13%);
+  transition:
+    transform 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.isuzu-document-actions .isuzu-button.isuzu-button-document-delivery {
+  border-color: #2c6d68;
+  background: linear-gradient(135deg, #19565d, #2a7169);
+}
+
+.isuzu-document-actions .isuzu-button.isuzu-button-document-invoice {
+  border-color: #52677b;
+  background: linear-gradient(135deg, #34495d, #4b6176);
+}
+
+.isuzu-document-actions .isuzu-button.isuzu-button-document-quote {
+  border-color: #987b53;
+  background: linear-gradient(135deg, #755a39, #97774d);
+}
+
+.isuzu-document-actions .isuzu-button.isuzu-button-document-delivery:hover,
+.isuzu-document-actions .isuzu-button.isuzu-button-document-invoice:hover,
+.isuzu-document-actions .isuzu-button.isuzu-button-document-quote:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 5px 11px rgb(35 54 63 / 19%);
+}
+
+.isuzu-document-actions .isuzu-button.isuzu-button-document-delivery:active,
+.isuzu-document-actions .isuzu-button.isuzu-button-document-invoice:active,
+.isuzu-document-actions .isuzu-button.isuzu-button-document-quote:active {
+  transform: scale(0.98);
+}
+
+.isuzu-document-actions .isuzu-button.isuzu-button-document-delivery:focus-visible,
+.isuzu-document-actions .isuzu-button.isuzu-button-document-invoice:focus-visible,
+.isuzu-document-actions .isuzu-button.isuzu-button-document-quote:focus-visible {
+  outline: 3px solid rgb(42 104 143 / 35%);
+  outline-offset: 2px;
+}
+
 .isuzu-button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .isuzu-document-actions .isuzu-button.isuzu-button-document-delivery,
+  .isuzu-document-actions .isuzu-button.isuzu-button-document-invoice,
+  .isuzu-document-actions .isuzu-button.isuzu-button-document-quote {
+    transition: none;
+  }
 }
 
 .isuzu-vehicle-search-row {
@@ -631,4 +692,30 @@
 
 .isuzu-report-actions .isuzu-month-picker {
   margin: 0;
+}
+
+.isuzu-printable-bill {
+  font-weight: 500;
+}
+
+.isuzu-printable-bill .invoice-seller p,
+.isuzu-printable-bill .invoice-meta-row span,
+.isuzu-printable-bill .invoice-client-card p,
+.isuzu-printable-bill .invoice-tax-summary span,
+.isuzu-printable-bill .invoice-totals span,
+.isuzu-printable-bill .invoice-items td,
+.isuzu-printable-bill .invoice-delivery-table td,
+.isuzu-printable-bill .invoice-amount-words span,
+.isuzu-printable-bill .invoice-page-number {
+  font-weight: 500;
+}
+
+.isuzu-printable-bill .invoice-meta-row strong,
+.isuzu-printable-bill .invoice-client-heading small {
+  font-weight: 650;
+}
+
+.isuzu-printable-bill .invoice-totals strong,
+.isuzu-printable-bill .invoice-grand-total strong {
+  font-weight: 700;
 }

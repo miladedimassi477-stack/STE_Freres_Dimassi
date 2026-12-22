@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { CLIENT_BILLING_DEFAULTS } from '../client-billing-defaults';
 import { Billing } from './billing';
 
 describe('Billing', () => {
@@ -27,16 +28,41 @@ describe('Billing', () => {
       'clientCity',
       'clientCountry',
       'clientPhone',
+      'clientFax',
       'clientEmail',
     ]) {
       expect(element.querySelector<HTMLInputElement>(`[name="${field}"]`)?.value).toBe('');
     }
+    expect(element.querySelector<HTMLSelectElement>('[name="clientSource"]')?.value).toBe('OTHER');
     expect(element.querySelector('.billing-paper')?.textContent).toContain(
       '07042009010110152322',
     );
-    expect(element.querySelector('.billing-document-heading h2')?.textContent).toBe('DEVIS');
+    expect(element.querySelector('.invoice-kind strong')?.textContent).toBe('DEVIS');
     expect(element.querySelector<HTMLInputElement>('[name="lineUnit0"]')?.value).toBe('Espèce');
-    expect(element.querySelector('.billing-items')?.textContent).toContain('Espèce');
+    expect(element.querySelector('.invoice-items')?.textContent).toContain('Espèce');
+  });
+
+  it('prefills Isuzu client details and clears them when Autre is selected', () => {
+    const element = fixture.nativeElement as HTMLElement;
+    const selector = element.querySelector<HTMLSelectElement>('[name="clientSource"]')!;
+
+    selector.value = 'ISUZU';
+    selector.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    for (const [field, expected] of Object.entries(CLIENT_BILLING_DEFAULTS)) {
+      expect(element.querySelector<HTMLInputElement>(`[name="${field}"]`)?.value).toBe(expected);
+    }
+    expect(element.querySelector('.invoice-client-card h3')?.textContent).toBe(
+      CLIENT_BILLING_DEFAULTS.clientName,
+    );
+
+    selector.value = 'OTHER';
+    selector.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    for (const field of Object.keys(CLIENT_BILLING_DEFAULTS)) {
+      expect(element.querySelector<HTMLInputElement>(`[name="${field}"]`)?.value).toBe('');
+    }
+    expect(element.querySelector('.invoice-client-card h3')?.textContent).toBe('Client à renseigner');
   });
 
   it('generates monthly document numbers with a separate sequence for each document type', () => {
@@ -71,18 +97,53 @@ describe('Billing', () => {
     selector.dispatchEvent(new Event('change'));
     fixture.detectChanges();
 
-    expect(element.querySelector('.billing-document-heading h2')?.textContent).toBe('FACTURE');
-    expect(element.querySelector('.billing-items')).not.toBeNull();
-    expect(element.querySelector('.billing-totals')).not.toBeNull();
-    expect(element.querySelector('.billing-client-name')).toBeNull();
+    expect(element.querySelector('.invoice-kind strong')?.textContent).toBe('FACTURE');
+    expect(element.querySelector('.invoice-items')).not.toBeNull();
+    expect(element.querySelector('.invoice-totals')).not.toBeNull();
+    expect(element.querySelector('.invoice-client-card h3')?.textContent).toBe('Client à renseigner');
 
     selector.value = 'BON_DE_LIVRAISON';
     selector.dispatchEvent(new Event('change'));
     fixture.detectChanges();
-    expect(element.querySelector('.billing-document-heading h2')?.textContent).toBe(
+    expect(element.querySelector('.invoice-kind strong')?.textContent).toBe(
       'BON DE LIVRAISON',
     );
-    expect(element.querySelector('.billing-items')).not.toBeNull();
+    expect(element.querySelector('.invoice-items')).not.toBeNull();
+  });
+
+  it('shows editable delivery details in the delivery note printout', () => {
+    const element = fixture.nativeElement as HTMLElement;
+    const selector = element.querySelector<HTMLSelectElement>('[name="documentType"]')!;
+    selector.value = 'BON_DE_LIVRAISON';
+    selector.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    const clientSelector = element.querySelector<HTMLSelectElement>('[name="clientSource"]')!;
+    clientSelector.value = 'ISUZU';
+    clientSelector.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(element.querySelector('.invoice-client-card')?.textContent).toContain(
+      CLIENT_BILLING_DEFAULTS.clientEmail,
+    );
+
+    const driver = element.querySelector<HTMLInputElement>('[name="deliveryDriver0"]')!;
+    driver.value = 'H';
+    driver.dispatchEvent(new Event('input'));
+    const deliveryDate = element.querySelector<HTMLInputElement>('[name="deliveredOn0"]')!;
+    deliveryDate.value = '2026-12-21';
+    deliveryDate.dispatchEvent(new Event('input'));
+    const check = element.querySelector<HTMLInputElement>('[name="checkNumber0"]')!;
+    check.value = 'CH-001';
+    check.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    const deliveryTable = element.querySelector('.invoice-delivery-table');
+    expect(deliveryTable?.textContent).toContain('H');
+    expect(deliveryTable?.textContent).toContain('21 déc. 2026');
+    expect(deliveryTable?.textContent).toContain('CH-001');
+    expect(element.querySelector('.invoice-kind')?.textContent).not.toContain('À ENCAISSER');
+    expect(element.querySelector('.invoice-tax-summary')?.textContent).toContain('Remise articles');
+    expect(element.querySelector('.invoice-totals')?.textContent).toContain('Timbre fiscal');
   });
 
   it('lets the user add and remove item rows without removing the last row', () => {
@@ -109,8 +170,8 @@ describe('Billing', () => {
     unitPrice.dispatchEvent(new Event('input'));
     fixture.detectChanges();
 
-    expect(element.querySelector('.billing-total-due')?.textContent).toContain('200,000');
-    expect(element.querySelector('.billing-amount-words')?.textContent).toContain(
+    expect(element.querySelector('.invoice-grand-total')?.textContent).toContain('200,000');
+    expect(element.querySelector('.invoice-amount-words')?.textContent).toContain(
       'Deux cents dinars tunisiens',
     );
   });
@@ -123,6 +184,8 @@ describe('Billing', () => {
     expect(print).toHaveBeenCalledOnce();
     expect(document.body.classList.contains('print-report-mode')).toBe(true);
     expect(element.querySelector('#billing-print-sheet')?.classList.contains('print-report-active'))
+      .toBe(true);
+    expect(element.querySelector('#billing-print-sheet')?.classList.contains('isuzu-printable-bill'))
       .toBe(true);
 
     window.dispatchEvent(new Event('afterprint'));
