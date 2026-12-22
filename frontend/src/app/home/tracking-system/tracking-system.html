@@ -255,9 +255,11 @@
             <span>Montant <small>TND</small></span>
             <input type="number" min="0.001" step="0.001" [value]="amount()" (input)="updateAmount($event)" />
           </label>
-          @if (modal() === 'income') {
+          @if (modal() === 'income' || modal() === 'withdraw') {
             <label>
-              <span>Description (facultative)</span>
+              <span>
+                {{ modal() === 'withdraw' ? 'Description du retrait (facultative)' : 'Description (facultative)' }}
+              </span>
               <input type="text" maxlength="160" [value]="description()" (input)="updateDescription($event)" />
             </label>
           }

@@ -186,6 +186,28 @@ describe('TrackingSystem / Bureau', () => {
     );
   });
 
+  it('saves a custom description for Bureau withdrawals', async () => {
+    const element = fixture.nativeElement as HTMLElement;
+    const api = TestBed.inject(HrmsApi);
+    element.querySelector<HTMLButtonElement>('.bureau-actions button:last-child')?.click();
+    fixture.detectChanges();
+
+    const amount = element.querySelector<HTMLInputElement>('.bureau-modal input[type="number"]')!;
+    amount.value = '45';
+    amount.dispatchEvent(new Event('input', { bubbles: true }));
+    const description = element.querySelector<HTMLInputElement>('.bureau-modal input[type="text"]')!;
+    description.value = 'Achat fournitures';
+    description.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+    element.querySelector<HTMLButtonElement>('.bureau-modal-actions button:last-child')?.click();
+    await fixture.whenStable();
+
+    expect(api.withdrawPool).toHaveBeenCalledWith(
+      'BUREAU',
+      expect.objectContaining({ amount: 45, description: 'Achat fournitures' }),
+    );
+  });
+
   it('shows only Bureau deposits, withdrawals and reimbursements in its history', () => {
     const element = fixture.nativeElement as HTMLElement;
     const history = element.querySelector('.bureau-history')?.textContent ?? '';

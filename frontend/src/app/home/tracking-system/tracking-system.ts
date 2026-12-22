@@ -303,7 +303,7 @@ export class TrackingSystem implements OnInit {
         await this.api.withdrawPool('BUREAU', {
           amount,
           occurredOn: this.occurredOn(),
-          description: 'Retrait d’argent du Bureau',
+          description: this.description().trim() || 'Retrait d’argent du Bureau',
         });
       } else if (type === 'income') {
         await this.api.addPoolEntry('BUREAU', {
