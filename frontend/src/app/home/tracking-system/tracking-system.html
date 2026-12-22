@@ -79,8 +79,10 @@
               </div>
               <span class="bureau-log-actions">
                 <strong class="bureau-log-amount">{{ formatAmount(item.amount) }} TND</strong>
-                @if (canManageMovement(item)) {
+                @if (canEditMovement(item)) {
                   <button class="bureau-count" type="button" aria-label="Modifier cette opération" (click)="requestEdit(item)">Modifier</button>
+                }
+                @if (canDeleteMovement(item)) {
                   <button class="bureau-count" type="button" aria-label="Supprimer cette opération" (click)="requestDelete(item)">Supprimer</button>
                 }
               </span>

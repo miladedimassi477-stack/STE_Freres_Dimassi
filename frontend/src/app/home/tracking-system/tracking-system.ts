@@ -176,7 +176,10 @@ export class TrackingSystem implements OnInit {
   }
 
   protected canDeleteMovement(item: MoneyMovement): boolean {
-    return this.canManageMovement(item) && (!this.isAncientExpense(item) || this.isAdmin());
+    const isPersonalSpending = this.spendingLogs().some((log) => log.id === item.id);
+    return this.canManageMovement(item)
+      && (!this.isAncientExpense(item) || this.isAdmin())
+      && (!isPersonalSpending || this.isAdmin() || this.isCurrentUser(item.createdBy));
   }
 
   protected isAdmin(): boolean {

@@ -241,6 +241,27 @@ describe('TrackingSystem / Bureau', () => {
     expect(element.textContent).toContain('Mouvement supprimé.');
   });
 
+  it('only shows deletion controls for own spending unless the user is Miled administrator', () => {
+    const element = fixture.nativeElement as HTMLElement;
+    element.querySelectorAll<HTMLButtonElement>('.bureau-tab')[1].click();
+    fixture.detectChanges();
+    const ziedCard = element.querySelector('.bureau-user-card.zied')!;
+    const samiCard = element.querySelector('.bureau-user-card.sami')!;
+
+    expect(ziedCard.querySelector('[aria-label="Supprimer cette dépense"]')).not.toBeNull();
+    expect(samiCard.querySelector('[aria-label="Supprimer cette dépense"]')).toBeNull();
+
+    TestBed.inject(AuthService).user.set({
+      id: 3,
+      displayName: 'Miled',
+      email: 'miled@stedimassi.local',
+      role: 'ADMIN',
+    });
+    fixture.detectChanges();
+
+    expect(samiCard.querySelector('[aria-label="Supprimer cette dépense"]')).not.toBeNull();
+  });
+
   it('edits a Bureau withdrawal from its history row', async () => {
     const element = fixture.nativeElement as HTMLElement;
     const api = TestBed.inject(HrmsApi);

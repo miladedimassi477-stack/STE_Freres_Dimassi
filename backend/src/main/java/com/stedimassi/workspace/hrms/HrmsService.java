@@ -1040,6 +1040,12 @@ public class HrmsService {
             AppUser actor = findUser(userId);
             if (isAncientExpense(movement)) {
                 requireAdministrator(actor);
+            } else if (actor.getRole() != UserRole.ADMIN
+                    && !movement.getCreatedBy().getId().equals(actor.getId())) {
+                throw new ResponseStatusException(
+                        HttpStatus.FORBIDDEN,
+                        "You can only delete your own personal expenses."
+                );
             }
             audit.record(
                     "MONEY_MOVEMENT",

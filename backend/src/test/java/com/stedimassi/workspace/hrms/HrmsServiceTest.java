@@ -1158,8 +1158,8 @@ class HrmsServiceTest {
     }
 
     @Test
-    void allowsDeletingAnotherUsersExpenseWhenNetSpendingStaysNonNegative() {
-        AppUser administrator = user();
+    void rejectsDeletingAnotherUsersPersonalExpense() {
+        AppUser actor = user();
         AppUser otherUser = mock(AppUser.class);
         when(otherUser.getId()).thenReturn(OTHER_WORKER_ID);
         CompanyMoneyMovement movement = new CompanyMoneyMovement(
@@ -1173,20 +1173,54 @@ class HrmsServiceTest {
                 otherUser
         );
         when(movements.findByIdForUpdateWithAdvance(42L)).thenReturn(Optional.of(movement));
-        when(movements.findAllByCreatedBy_IdAndDirectionOrderByOccurredOnAscCreatedAtAsc(
-                OTHER_WORKER_ID,
-                CashDirection.OUTFLOW
-        )).thenReturn(List.of(movement));
-        when(reimbursements.sumAmountsByMemberId(OTHER_WORKER_ID)).thenReturn(BigDecimal.ZERO);
 
-        service.deleteMoneyMovement(42L, USER_ID);
+        ResponseStatusException error = assertThrows(
+                ResponseStatusException.class,
+                () -> service.deleteMoneyMovement(42L, USER_ID)
+        );
+
+        assertEquals(HttpStatus.FORBIDDEN, error.getStatusCode());
+        verify(movements, never()).delete(any(CompanyMoneyMovement.class));
+        verify(audit, never()).record(
+                eq("MONEY_MOVEMENT"),
+                eq(42L),
+                eq("DELETED"),
+                eq(actor),
+                any(),
+                isNull()
+        );
+    }
+
+    @Test
+    void miledAdministratorCanDeleteAnotherUsersPersonalExpense() {
+        AppUser miled = mock(AppUser.class);
+        when(miled.getId()).thenReturn(ADMIN_ID);
+        when(miled.getDisplayName()).thenReturn("Miled");
+        when(miled.getEmail()).thenReturn("miled@stedimassi.local");
+        when(miled.getRole()).thenReturn(UserRole.ADMIN);
+        AppUser otherUser = mock(AppUser.class);
+        when(otherUser.getId()).thenReturn(OTHER_WORKER_ID);
+        CompanyMoneyMovement movement = new CompanyMoneyMovement(
+                CashDirection.OUTFLOW,
+                "Carburant",
+                null,
+                null,
+                new BigDecimal("68.000"),
+                WEEK_START,
+                "Plein de carburant",
+                otherUser
+        );
+        when(users.findById(ADMIN_ID)).thenReturn(Optional.of(miled));
+        when(movements.findByIdForUpdateWithAdvance(42L)).thenReturn(Optional.of(movement));
+
+        service.deleteMoneyMovement(42L, ADMIN_ID);
 
         verify(movements).delete(movement);
         verify(audit).record(
                 eq("MONEY_MOVEMENT"),
                 eq(42L),
                 eq("DELETED"),
-                eq(administrator),
+                eq(miled),
                 any(),
                 isNull()
         );
