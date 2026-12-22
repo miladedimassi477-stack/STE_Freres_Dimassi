@@ -8,6 +8,7 @@ describe('Isuzu', () => {
   let api: ReturnType<typeof createApi>;
 
   beforeEach(async () => {
+    window.localStorage.clear();
     api = createApi();
     await TestBed.configureTestingModule({
       imports: [Isuzu],
@@ -330,6 +331,9 @@ describe('Isuzu', () => {
     expect(paymentCells[4]?.textContent).toContain('—');
     expect(paymentCells[5]?.textContent).toContain('—');
     expect(element.querySelector<HTMLDialogElement>('dialog.isuzu-invoice-dialog')?.open).toBe(true);
+    expect(
+      element.querySelector('.invoice-meta-row strong')?.textContent,
+    ).toMatch(/^\d{8}$/);
   });
 
   it('prints individual invoice and quote documents for delivered vehicles', async () => {
@@ -342,6 +346,9 @@ describe('Isuzu', () => {
 
     expect(element.querySelector('.invoice-kind strong')?.textContent).toContain('FACTURE');
     expect(element.querySelector('.invoice-meta-row')?.textContent).toContain('FACTURE N°');
+    expect(
+      element.querySelector('.invoice-meta-row strong')?.textContent,
+    ).toMatch(/^\d{8}$/);
     expect(element.querySelector('.isuzu-printable-bill')?.textContent).not.toContain(
       'BON DE LIVRAISON',
     );
@@ -356,6 +363,9 @@ describe('Isuzu', () => {
 
     expect(element.querySelector('.invoice-kind strong')?.textContent).toContain('DEVIS');
     expect(element.querySelector('.invoice-meta-row')?.textContent).toContain('DEVIS N°');
+    expect(
+      element.querySelector('.invoice-meta-row strong')?.textContent,
+    ).toMatch(/^\d{8}$/);
   });
 
   it('opens the local browser print dialog from the delivery-note preview', async () => {

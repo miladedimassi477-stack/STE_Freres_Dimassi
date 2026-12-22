@@ -19,6 +19,7 @@ describe('PlateauSpecial', () => {
   let carrierDevisDialog: HTMLDialogElement;
 
   beforeEach(async () => {
+    window.localStorage.clear();
     api = createApiMock();
     await TestBed.configureTestingModule({
       imports: [PlateauSpecial],
@@ -337,13 +338,28 @@ describe('PlateauSpecial', () => {
     expect(carrierDialog.querySelector('[name="carrierAddress"]')).toBeNull();
   });
 
-  it('opens the general devis with a default date and calculated totals', () => {
+  it('opens the general devis with a default date and calculated totals', async () => {
     const element = fixture.nativeElement as HTMLElement;
 
     element.querySelector<HTMLButtonElement>('[aria-controls="devis-dialog"]')!.click();
 
     expect(devisDialog.showModal).toHaveBeenCalledOnce();
     expect(devisDialog.querySelector('[name="devisNumber"]')).not.toBeNull();
+    expect(
+      devisDialog.querySelector<HTMLInputElement>('[name="devisNumber"]')?.value,
+    ).toMatch(/^\d{8}$/);
+    const devisDate = devisDialog.querySelector<HTMLInputElement>('[name="devisDate"]')!;
+    const today = new Date();
+    const expectedDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    expect(devisDate.value).toBe(expectedDate);
+    devisDate.value = '2027-01-15';
+    devisDate.dispatchEvent(new Event('input', { bubbles: true }));
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(devisDate.value).toBe('2027-01-15');
+    expect(
+      devisDialog.querySelector<HTMLInputElement>('[name="devisNumber"]')?.value,
+    ).toBe('20270101');
     expect(devisDialog.textContent).toContain('DEVIS N°');
     expect(devisDialog.querySelector<HTMLInputElement>('[name="sellerAddress"]')?.value).toBe(
       'Rue Khaireddine Bacha, Moknine 5050',
@@ -382,10 +398,8 @@ describe('PlateauSpecial', () => {
     expect(devisDialog.querySelector('[name="totalIncludingTax"]')).not.toBeNull();
     expect(devisDialog.querySelector('[name="amountInWords"]')).not.toBeNull();
 
-    const today = new Date();
-    const expectedDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
     expect(devisDialog.querySelector<HTMLInputElement>('[name="devisDate"]')?.value).toBe(
-      expectedDate,
+      '2027-01-15',
     );
     expect(devisDialog.querySelector<HTMLInputElement>('[name="totalIncludingTax"]')?.value).toBe(
       '0,000',

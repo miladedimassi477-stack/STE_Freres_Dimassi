@@ -693,6 +693,7 @@
                 <input
                   name="devisDate"
                   [(ngModel)]="generalDevisDraft.devisDate"
+                  (ngModelChange)="updateGeneralDevisDate($event)"
                   type="date"
                   required
                 />

@@ -2,6 +2,7 @@ import { Component, computed, signal } from '@angular/core';
 import { COMPANY_BILLING_DEFAULTS } from '../company-billing-defaults';
 import { amountToFrenchWords } from '../amount-to-words';
 import { printReport } from '../report-export';
+import { nextMonthlyDocumentNumber } from '../document-number';
 
 type DocumentType = 'DEVIS' | 'BON_DE_LIVRAISON' | 'FACTURE';
 type BillingLineField = 'reference' | 'description' | 'quantity' | 'unit' | 'unitPrice';
@@ -106,7 +107,7 @@ export class Billing {
       this.draft.update((draft) => ({
         ...draft,
         documentType: value,
-        documentNumber: this.nextDocumentNumber(value, draft.documentDate),
+        documentNumber: nextMonthlyDocumentNumber(value, draft.documentDate),
       }));
     }
   }
@@ -118,7 +119,7 @@ export class Billing {
         return {
           ...draft,
           documentDate: value,
-          documentNumber: this.nextDocumentNumber(draft.documentType, value),
+          documentNumber: nextMonthlyDocumentNumber(draft.documentType, value),
         };
       }
       return { ...draft, [field]: value };
@@ -188,7 +189,7 @@ export class Billing {
     const documentType: DocumentType = 'DEVIS';
     return {
       documentType,
-      documentNumber: this.nextDocumentNumber(documentType, documentDate),
+      documentNumber: nextMonthlyDocumentNumber(documentType, documentDate),
       documentDate,
       clientCode: '',
       clientName: '',
@@ -242,16 +243,4 @@ export class Billing {
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   }
 
-  private nextDocumentNumber(documentType: DocumentType, documentDate: string): string {
-    const month = /^(\d{4})-(\d{2})-\d{2}$/.exec(documentDate);
-    if (!month) return '';
-
-    const monthKey = `${month[1]}${month[2]}`;
-    const storageKey = `billing-document-sequence:${documentType}:${monthKey}`;
-    const storedSequence = Number(window.localStorage.getItem(storageKey) ?? 0);
-    const sequence =
-      Number.isSafeInteger(storedSequence) && storedSequence >= 0 ? storedSequence + 1 : 1;
-    window.localStorage.setItem(storageKey, String(sequence));
-    return `${monthKey}${String(sequence).padStart(2, '0')}`;
-  }
 }

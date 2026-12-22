@@ -19,6 +19,7 @@ import { COMPANY_BILLING_DEFAULTS } from '../company-billing-defaults';
 import { CLIENT_BILLING_DEFAULTS } from '../client-billing-defaults';
 import { amountToFrenchWords as toFrenchAmountInWords } from '../amount-to-words';
 import { downloadCsv, printReport } from '../report-export';
+import { nextMonthlyDocumentNumber } from '../document-number';
 
 interface VehicleDraft {
   series: string;
@@ -647,7 +648,18 @@ export class Isuzu {
   protected updateInvoiceField(field: Exclude<keyof InvoiceDraft, 'items'>, event: Event): void {
     const target = event.target;
     if (!(target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement)) return;
-    this.invoiceDraft.update((draft) => ({ ...draft, [field]: target.value }));
+    this.invoiceDraft.update((draft) => ({
+      ...draft,
+      [field]: target.value,
+      ...(field === 'invoiceDate'
+        ? {
+            invoiceNumber: nextMonthlyDocumentNumber(
+              this.documentKind(),
+              target.value,
+            ),
+          }
+        : {}),
+    }));
   }
 
   protected updateInvoiceItem(
@@ -791,12 +803,7 @@ export class Isuzu {
     return {
       sellerName: firstBill.companyName,
       ...COMPANY_BILLING_DEFAULTS,
-      invoiceNumber:
-        invoices.length === 1
-          ? kind === 'DELIVERY'
-            ? firstBill.billNumber
-            : `${kind === 'INVOICE' ? 'FACTURE' : 'DEVIS'}-${firstBill.vehicleReference}`
-          : `${kind === 'DELIVERY' ? 'ISUZU' : kind === 'INVOICE' ? 'FACTURE' : 'DEVIS'}-GROUPE-${this.today().replace(/-/g, '')}`,
+      invoiceNumber: nextMonthlyDocumentNumber(kind, this.today()),
       invoiceDate: this.today(),
       preparedBy: '',
       ...CLIENT_BILLING_DEFAULTS,

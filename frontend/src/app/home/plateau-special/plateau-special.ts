@@ -24,6 +24,7 @@ import {
 import { COMPANY_BILLING_DEFAULTS } from '../company-billing-defaults';
 import { CLIENT_BILLING_DEFAULTS } from '../client-billing-defaults';
 import { amountToFrenchWords as toFrenchAmountInWords } from '../amount-to-words';
+import { nextMonthlyDocumentNumber } from '../document-number';
 
 interface CarrierDraft {
   clientName: string;
@@ -312,6 +313,10 @@ export class PlateauSpecial implements OnInit {
     if (!dialog.open) dialog.showModal();
   }
 
+  protected updateGeneralDevisDate(value: string): void {
+    this.generalDevisDraft.devisNumber = nextMonthlyDocumentNumber('DEVIS', value);
+  }
+
   protected closeCarrierDialog(): void {
     const dialog = this.carrierDialog?.nativeElement;
     if (dialog?.open) dialog.close();
@@ -548,9 +553,10 @@ export class PlateauSpecial implements OnInit {
   }
 
   private createGeneralDevisDraft(): GeneralDevisDraft {
+    const devisDate = this.todayDate;
     return {
-      devisNumber: '',
-      devisDate: this.todayDate,
+      devisNumber: nextMonthlyDocumentNumber('DEVIS', devisDate),
+      devisDate,
       ...COMPANY_BILLING_DEFAULTS,
       ...CLIENT_BILLING_DEFAULTS,
       itemReference: '',
