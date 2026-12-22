@@ -19,7 +19,6 @@ import { COMPANY_BILLING_DEFAULTS } from '../company-billing-defaults';
 import { CLIENT_BILLING_DEFAULTS } from '../client-billing-defaults';
 import { amountToFrenchWords as toFrenchAmountInWords } from '../amount-to-words';
 import { downloadCsv, printReport } from '../report-export';
-import { nextMonthlyDocumentNumber } from '../document-number';
 
 interface VehicleDraft {
   series: string;
@@ -614,8 +613,9 @@ export class Isuzu {
           },
         };
       });
+      const reserved = await this.api.reserveDocumentNumber(kind);
       this.documentKind.set(kind);
-      this.invoiceDraft.set(this.createInvoiceDraft(bills, kind));
+      this.invoiceDraft.set(this.createInvoiceDraft(bills, kind, reserved.documentNumber));
       this.invoice.set(true);
       const dialog = this.invoiceDialog?.nativeElement;
       if (!dialog) throw new Error('The invoice dialog is not available.');
@@ -648,18 +648,7 @@ export class Isuzu {
   protected updateInvoiceField(field: Exclude<keyof InvoiceDraft, 'items'>, event: Event): void {
     const target = event.target;
     if (!(target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement)) return;
-    this.invoiceDraft.update((draft) => ({
-      ...draft,
-      [field]: target.value,
-      ...(field === 'invoiceDate'
-        ? {
-            invoiceNumber: nextMonthlyDocumentNumber(
-              this.documentKind(),
-              target.value,
-            ),
-          }
-        : {}),
-    }));
+    this.invoiceDraft.update((draft) => ({ ...draft, [field]: target.value }));
   }
 
   protected updateInvoiceItem(
@@ -798,12 +787,13 @@ export class Isuzu {
   private createInvoiceDraft(
     invoices: Array<{ vehicleId: number; bill: IsuzuInvoice }>,
     kind: DocumentKind,
+    documentNumber: string,
   ): InvoiceDraft {
     const firstBill = invoices[0].bill;
     return {
       sellerName: firstBill.companyName,
       ...COMPANY_BILLING_DEFAULTS,
-      invoiceNumber: nextMonthlyDocumentNumber(kind, this.today()),
+      invoiceNumber: documentNumber,
       invoiceDate: this.today(),
       preparedBy: '',
       ...CLIENT_BILLING_DEFAULTS,

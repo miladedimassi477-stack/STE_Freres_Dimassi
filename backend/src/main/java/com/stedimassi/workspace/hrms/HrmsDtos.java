@@ -126,8 +126,18 @@ public final class HrmsDtos {
             @NotBlank @Size(max = 50) String category,
             @NotNull @DecimalMin("0.001") @Digits(integer = 10, fraction = 3) BigDecimal amount,
             @NotNull LocalDate occurredOn,
-            @Size(max = 160) String description
+            @Size(max = 160) String description,
+            BankPaymentMethod paymentMethod
     ) {
+        public MoneyMovementRequest(
+                CashDirection direction,
+                String category,
+                BigDecimal amount,
+                LocalDate occurredOn,
+                String description
+        ) {
+            this(direction, category, amount, occurredOn, description, null);
+        }
     }
 
     public record AncientExpenseRequest(
@@ -165,7 +175,8 @@ public final class HrmsDtos {
             String reviewNote,
             Long advanceId,
             LocalDate reimbursedOn,
-            String reimbursedBy
+            String reimbursedBy,
+            BankPaymentMethod paymentMethod
     ) {
     }
 
@@ -196,8 +207,16 @@ public final class HrmsDtos {
     public record FinanceEntryRequest(
             @NotNull @DecimalMin("0.001") @Digits(integer = 10, fraction = 3) BigDecimal amount,
             @NotNull LocalDate occurredOn,
-            @Size(max = 160) String description
+            @Size(max = 160) String description,
+            BankPaymentMethod paymentMethod
     ) {
+        public FinanceEntryRequest(
+                BigDecimal amount,
+                LocalDate occurredOn,
+                String description
+        ) {
+            this(amount, occurredOn, description, null);
+        }
     }
 
     public record PoolSummaryResponse(

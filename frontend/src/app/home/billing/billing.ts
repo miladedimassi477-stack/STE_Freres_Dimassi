@@ -1,11 +1,23 @@
 import { Component, computed, signal } from '@angular/core';
 import { COMPANY_BILLING_DEFAULTS } from '../company-billing-defaults';
+import { CLIENT_BILLING_DEFAULTS } from '../client-billing-defaults';
 import { amountToFrenchWords } from '../amount-to-words';
 import { printReport } from '../report-export';
 import { nextMonthlyDocumentNumber } from '../document-number';
 
 type DocumentType = 'DEVIS' | 'BON_DE_LIVRAISON' | 'FACTURE';
-type BillingLineField = 'reference' | 'description' | 'quantity' | 'unit' | 'unitPrice';
+type ClientSource = 'ISUZU' | 'OTHER';
+type BillingLineField =
+  | 'reference'
+  | 'description'
+  | 'quantity'
+  | 'unit'
+  | 'unitPrice'
+  | 'deliveryDriver'
+  | 'deliveredOn'
+  | 'paidOn'
+  | 'checkNumber'
+  | 'bankName';
 type BillingField =
   | 'documentType'
   | 'documentNumber'
@@ -18,7 +30,9 @@ type BillingField =
   | 'clientCity'
   | 'clientCountry'
   | 'clientPhone'
+  | 'clientFax'
   | 'clientEmail'
+  | 'preparedBy'
   | 'fodecRate'
   | 'vatRate'
   | 'notes';
@@ -29,6 +43,11 @@ interface BillingLine {
   quantity: string;
   unit: string;
   unitPrice: string;
+  deliveryDriver: string;
+  deliveredOn: string;
+  paidOn: string;
+  checkNumber: string;
+  bankName: string;
 }
 
 interface BillingDraft {
@@ -43,7 +62,9 @@ interface BillingDraft {
   clientCity: string;
   clientCountry: string;
   clientPhone: string;
+  clientFax: string;
   clientEmail: string;
+  preparedBy: string;
   fodecRate: string;
   vatRate: string;
   notes: string;
@@ -58,6 +79,7 @@ interface BillingDraft {
 export class Billing {
   protected readonly companyName = 'STE FRERES DIMASSI DE CONSTRUCTION METALLIQUE';
   protected readonly companyBilling = COMPANY_BILLING_DEFAULTS;
+  protected readonly clientSource = signal<ClientSource>('OTHER');
   protected readonly draft = signal<BillingDraft>(this.createDraft());
   protected readonly totals = computed(() => {
     const draft = this.draft();
@@ -110,6 +132,27 @@ export class Billing {
         documentNumber: nextMonthlyDocumentNumber(value, draft.documentDate),
       }));
     }
+  }
+
+  protected setClientSource(event: Event): void {
+    const value = this.eventValue(event);
+    if (value !== 'ISUZU' && value !== 'OTHER') return;
+    this.clientSource.set(value);
+    const client = value === 'ISUZU'
+      ? CLIENT_BILLING_DEFAULTS
+      : {
+          clientCode: '',
+          clientName: '',
+          clientTaxId: '',
+          clientAddress: '',
+          clientPostalCode: '',
+          clientCity: '',
+          clientCountry: '',
+          clientPhone: '',
+          clientFax: '',
+          clientEmail: '',
+        };
+    this.draft.update((draft) => ({ ...draft, ...client }));
   }
 
   protected updateField(field: BillingField, event: Event): void {
@@ -176,10 +219,27 @@ export class Billing {
     return this.formatAmount(this.round(this.number(line.quantity) * unitPriceHt));
   }
 
+  protected lineFodec(line: BillingLine): string {
+    const fodecRate = this.number(this.draft().fodecRate);
+    const vatRate = this.number(this.draft().vatRate);
+    const taxMultiplier = (1 + fodecRate / 100) * (1 + vatRate / 100);
+    const totalHt = this.number(line.quantity) * this.number(line.unitPrice) / taxMultiplier;
+    return this.formatAmount(this.round(totalHt * (fodecRate / 100)));
+  }
+
+  protected linePriceTtc(line: BillingLine): string {
+    return this.formatAmount(this.number(line.unitPrice));
+  }
+
   protected formatDate(value: string): string {
+    if (!value) return '—';
     const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
     if (!match) return value;
-    return new Intl.DateTimeFormat('fr-FR').format(
+    return new Intl.DateTimeFormat('fr-FR', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    }).format(
       new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 12),
     );
   }
@@ -199,7 +259,9 @@ export class Billing {
       clientCity: '',
       clientCountry: '',
       clientPhone: '',
+      clientFax: '',
       clientEmail: '',
+      preparedBy: '',
       fodecRate: '1',
       vatRate: '19',
       notes: '',
@@ -214,6 +276,11 @@ export class Billing {
       quantity: '1',
       unit: 'Espèce',
       unitPrice: '',
+      deliveryDriver: '',
+      deliveredOn: '',
+      paidOn: '',
+      checkNumber: '',
+      bankName: '',
     };
   }
 

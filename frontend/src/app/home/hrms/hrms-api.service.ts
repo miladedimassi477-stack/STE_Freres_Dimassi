@@ -6,6 +6,7 @@ import { API_BASE_URL } from '../../auth.service';
 export type AttendanceStatus = 'ABSENT' | 'HALF_DAY' | 'FULL_DAY';
 export type CashDirection = 'INFLOW' | 'OUTFLOW';
 export type MoneyPool = 'BUREAU' | 'BANK';
+export type BankPaymentMethod = 'CHEQUE' | 'VIREMENT' | 'ESPECES';
 
 export interface AuditRecord {
   id: number;
@@ -85,6 +86,7 @@ export interface MoneyMovement {
   advanceId: number | null;
   reimbursedOn: string | null;
   reimbursedBy: string | null;
+  paymentMethod?: BankPaymentMethod | null;
 }
 
 export interface MoneyMovementRequest {
@@ -93,6 +95,7 @@ export interface MoneyMovementRequest {
   amount: number;
   occurredOn: string;
   description: string | null;
+  paymentMethod?: BankPaymentMethod | null;
 }
 
 export interface AncientExpenseRequest {
@@ -129,6 +132,7 @@ export interface FinanceEntryRequest {
   amount: number;
   occurredOn: string;
   description: string | null;
+  paymentMethod?: BankPaymentMethod | null;
 }
 
 export interface SpendingDifference {

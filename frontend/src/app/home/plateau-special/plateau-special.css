@@ -728,6 +728,19 @@ app-plateau-special {
   border: 1px solid #dedbd4;
   background: #fff;
   box-shadow: 0 8px 22px rgb(43 48 46 / 5%);
+  font-weight: 500;
+}
+.plateau-devis-paper input,
+.plateau-devis-paper textarea {
+  font-weight: 600;
+}
+.plateau-devis-paper .plateau-devis-company-name-input {
+  font-weight: 700;
+}
+.plateau-devis-paper .plateau-devis-section-heading span,
+.plateau-devis-paper .plateau-devis-print-footer,
+.plateau-devis-paper .plateau-carrier-invoice-payment p {
+  font-weight: 500;
 }
 .plateau-devis-fieldset {
   min-width: 0;

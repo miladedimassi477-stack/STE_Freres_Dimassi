@@ -63,7 +63,7 @@
 
 .billing-workspace {
   display: grid;
-  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
   gap: 18px;
 }
@@ -95,6 +95,16 @@
   margin: 0;
   color: #263744;
   font-size: 18px;
+}
+
+.billing-section-heading small,
+.billing-help-text {
+  display: block;
+  margin: 6px 0 0;
+  color: #78858a;
+  font-size: 11px;
+  font-weight: 450;
+  line-height: 1.5;
 }
 
 .billing-editor-section {
@@ -179,6 +189,46 @@
   grid-template-columns: 26px minmax(0, 0.8fr) minmax(0, 1.5fr) minmax(0, 64px) minmax(0, 58px) minmax(0, 0.9fr) 25px;
   align-items: end;
   gap: 6px;
+}
+
+.billing-delivery-editor {
+  display: grid;
+  grid-column: 2 / -1;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  min-width: 0;
+  margin: 4px 0 0;
+  padding: 9px;
+  border: 1px solid #e2e5e3;
+  border-radius: 8px;
+}
+
+.billing-delivery-editor legend {
+  padding: 0 5px;
+  color: #78858a;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.billing-delivery-editor label {
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+  color: #66757b;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.billing-delivery-editor input {
+  width: 100%;
+  min-width: 0;
+  min-height: 32px;
+  padding: 6px;
+  border: 1px solid #dfe3e1;
+  border-radius: 7px;
+  color: #2d3e48;
+  background: #fff;
+  font-size: 11px;
 }
 
 .billing-line-index {
@@ -438,6 +488,81 @@
   text-align: center;
 }
 
+.billing-paper.isuzu-printable-bill {
+  display: block;
+  width: min(100%, 1020px);
+  padding: clamp(18px, 3vw, 34px);
+  border: 1px solid #e8e0d4;
+  border-radius: 14px;
+  color: #2e3a3b;
+  background: #fff;
+  box-shadow: 0 12px 32px rgb(52 49 40 / 8%);
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+.billing-paper.isuzu-printable-bill .invoice-seller h2,
+.billing-paper.isuzu-printable-bill .invoice-kind strong {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 800;
+}
+
+.billing-paper.isuzu-printable-bill .invoice-kind strong {
+  letter-spacing: 0.07em;
+}
+
+.billing-paper.isuzu-printable-bill .invoice-meta-row strong,
+.billing-paper.isuzu-printable-bill .invoice-client-heading small,
+.billing-paper.isuzu-printable-bill .invoice-items th,
+.billing-paper.isuzu-printable-bill .invoice-delivery-table th {
+  font-weight: 650;
+}
+
+.billing-paper.isuzu-printable-bill .invoice-seller p,
+.billing-paper.isuzu-printable-bill .invoice-meta-row span,
+.billing-paper.isuzu-printable-bill .invoice-client-card p,
+.billing-paper.isuzu-printable-bill .invoice-tax-summary span,
+.billing-paper.isuzu-printable-bill .invoice-totals span,
+.billing-paper.isuzu-printable-bill .invoice-items td,
+.billing-paper.isuzu-printable-bill .invoice-delivery-table td,
+.billing-paper.isuzu-printable-bill .invoice-amount-words span,
+.billing-paper.isuzu-printable-bill .invoice-page-number {
+  font-weight: 500;
+}
+
+.billing-paper.isuzu-printable-bill .invoice-meta-row strong,
+.billing-paper.isuzu-printable-bill .invoice-totals strong {
+  font-weight: 650;
+}
+
+.billing-paper.isuzu-printable-bill .invoice-grand-total strong {
+  font-weight: 700;
+}
+
+.billing-paper.isuzu-printable-bill .invoice-grand-total {
+  border-left: 4px solid #b9875f;
+}
+
+.billing-paper.isuzu-printable-bill .invoice-client-card {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.billing-paper.isuzu-printable-bill .invoice-client-heading {
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.billing-paper.isuzu-printable-bill .invoice-client-card h3,
+.billing-paper.isuzu-printable-bill .invoice-client-card p,
+.billing-paper.isuzu-printable-bill .invoice-client-card span,
+.billing-paper.isuzu-printable-bill .invoice-client-card small {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
 @media (max-width: 1050px) {
   .billing-workspace {
     grid-template-columns: 1fr;
@@ -464,7 +589,11 @@
     grid-row: 2;
   }
 
-  .billing-paper {
+  .billing-delivery-editor {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .billing-paper:not(.isuzu-printable-bill) {
     padding: 18px 12px;
   }
 
@@ -488,94 +617,235 @@
     margin: 8mm;
   }
 
-  body.print-report-mode .print-report-active.billing-paper {
+  .print-report-active.billing-paper {
+    box-sizing: border-box;
     width: 100% !important;
-    height: 273mm;
+    height: 273mm !important;
+    min-height: 273mm !important;
     max-width: none !important;
+    margin: 0 !important;
     padding: 0 !important;
-    overflow: hidden;
+    overflow: hidden !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    display: flex !important;
+    flex-direction: column;
     color: #111 !important;
     background: #fff !important;
-    display: flex;
-    flex-direction: column;
-    gap: 7mm;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
     break-inside: avoid;
     page-break-inside: avoid;
   }
 
-  .billing-paper {
-    display: flex;
-    flex-direction: column;
-    gap: 7mm;
-    width: 100%;
-    min-height: 0;
-    padding: 0;
-    border: 0;
-    border-radius: 0;
-    break-inside: avoid;
+  .print-report-active.billing-paper .invoice-letterhead > img {
+    filter: grayscale(1);
   }
 
-  .billing-paper,
-  .billing-paper * {
+  .print-report-active.billing-paper .invoice-seller h2,
+  .print-report-active.billing-paper .invoice-kind,
+  .print-report-active.billing-paper .invoice-kind strong,
+  .print-report-active.billing-paper .invoice-meta-row strong,
+  .print-report-active.billing-paper .invoice-client-card h3,
+  .print-report-active.billing-paper .invoice-tax-summary strong,
+  .print-report-active.billing-paper .invoice-totals strong {
     color: #111 !important;
-    background: transparent !important;
   }
 
-  .billing-company-details p,
-  .billing-client-details p,
-  .billing-notes p,
-  .billing-paper-footer p,
-  .billing-paper-footer span {
-    font-size: 11px;
+  .print-report-active.billing-paper .invoice-seller p,
+  .print-report-active.billing-paper .invoice-meta-row span,
+  .print-report-active.billing-paper .invoice-client-heading,
+  .print-report-active.billing-paper .invoice-client-heading small,
+  .print-report-active.billing-paper .invoice-client-card p,
+  .print-report-active.billing-paper .invoice-tax-summary span,
+  .print-report-active.billing-paper .invoice-totals span,
+  .print-report-active.billing-paper .invoice-signature-text,
+  .print-report-active.billing-paper .invoice-amount-words span,
+  .print-report-active.billing-paper .invoice-amount-words strong,
+  .print-report-active.billing-paper .invoice-notes,
+  .print-report-active.billing-paper .invoice-page-number {
+    color: #222 !important;
   }
 
-  .billing-client-details,
-  .billing-notes,
-  .billing-paper-footer {
-    border-color: #111 !important;
+  .print-report-active.billing-paper .invoice-overline {
+    color: #333 !important;
   }
 
-  .billing-document-bottom {
-    grid-template-columns: minmax(0, 1fr) 205px;
+  .print-report-active.billing-paper .invoice-rule {
+    background: #111;
+  }
+
+  .print-report-active.billing-paper .invoice-meta-row > div,
+  .print-report-active.billing-paper .invoice-client-card,
+  .print-report-active.billing-paper .invoice-totals,
+  .print-report-active.billing-paper .invoice-amount-words {
+    border-color: #555;
+    background: #fff;
+  }
+
+  .print-report-active.billing-paper .invoice-items th,
+  .print-report-active.billing-paper .invoice-tax-summary h3 {
+    color: #111;
+    background: #e8e8e8;
+  }
+
+  .print-report-active.billing-paper .invoice-items th,
+  .print-report-active.billing-paper .invoice-items td,
+  .print-report-active.billing-paper .invoice-delivery-table th,
+  .print-report-active.billing-paper .invoice-delivery-table td,
+  .print-report-active.billing-paper .invoice-tax-summary,
+  .print-report-active.billing-paper .invoice-totals {
+    border-color: #555;
+  }
+
+  .print-report-active.billing-paper .invoice-delivery-table th {
+    color: #111;
+    background: #e8e8e8;
+  }
+
+  .print-report-active.billing-paper .invoice-tax-summary > div,
+  .print-report-active.billing-paper .invoice-totals > div {
+    border-top-color: #777;
+    background: #fff;
+  }
+
+  .print-report-active.billing-paper .invoice-grand-total {
+    color: #111;
+    background: #e8e8e8;
+    border-left-color: #111;
+  }
+
+  .print-report-active.billing-paper .invoice-grand-total span,
+  .print-report-active.billing-paper .invoice-grand-total strong {
+    color: #111;
+  }
+
+  .print-report-active.billing-paper .invoice-amount-words {
+    border-left-color: #111;
+    background: #f2f2f2;
+  }
+
+  .print-report-active.billing-paper .invoice-letterhead {
+    grid-template-columns: 150px minmax(0, 1fr) auto;
+    gap: 18px;
+  }
+
+  .print-report-active.billing-paper .invoice-letterhead > img {
+    width: 150px;
+    max-height: 86px;
+  }
+
+  .print-report-active.billing-paper .invoice-seller h2,
+  .print-report-active.billing-paper .invoice-kind strong {
+    font-size: 17px;
+  }
+
+  .print-report-active.billing-paper .invoice-seller p {
+    margin-top: 3px;
+    font-size: 10px;
+    line-height: 1.4;
+  }
+
+  .print-report-active.billing-paper .invoice-rule {
+    margin: 12px 0 9px;
+  }
+
+  .print-report-active.billing-paper .invoice-meta-row {
     gap: 10px;
-    margin-top: auto;
+    margin-bottom: 10px;
   }
 
-
-  .billing-items th,
-  .billing-items td {
-    padding: 6px 5px;
-    border-bottom-color: #777 !important;
-    font-size: 11px;
+  .print-report-active.billing-paper .invoice-meta-row > div {
+    padding: 7px 9px;
+    font-size: 10px;
   }
 
-  .billing-items th {
-    color: #fff !important;
-    background: #111 !important;
-  }
-
-  .billing-totals {
-    width: 100%;
+  .print-report-active.billing-paper .invoice-client-card {
+    min-height: 76px;
+    margin-bottom: 12px;
     padding: 9px 11px;
-    border: 1px solid #111;
   }
 
-  .billing-totals > div {
-    font-size: 11px;
-  }
-
-  .billing-totals .billing-total-due {
-    border-top-color: #111 !important;
+  .print-report-active.billing-paper .invoice-client-card h3 {
+    margin: 7px 0 4px;
     font-size: 13px;
   }
 
-  .billing-amount-words {
-    padding: 8px 10px;
-    border: 1px solid #111;
+  .print-report-active.billing-paper .invoice-client-card p {
+    margin-top: 2px;
+    font-size: 10px;
+    line-height: 1.4;
+  }
+
+  .print-report-active.billing-paper .invoice-summary-row {
+    gap: 14px;
+    margin-top: auto;
+  }
+
+  .print-report-active.billing-paper .invoice-items {
+    flex: 1 1 82mm;
+    min-height: 82mm;
+    width: 100%;
+    table-layout: fixed;
     font-size: 11px;
   }
 
-  .billing-amount-words strong {
-    font-size: 12px;
+  .print-report-active.billing-paper .invoice-items th,
+  .print-report-active.billing-paper .invoice-items td {
+    padding: 5px 4px;
+  }
+
+  .print-report-active.billing-paper .invoice-delivery-table {
+    margin-top: 10px;
+    font-size: 9px;
+  }
+
+  .print-report-active.billing-paper .invoice-delivery-table th,
+  .print-report-active.billing-paper .invoice-delivery-table td {
+    padding: 5px 4px;
+  }
+
+  .print-report-active.billing-paper .invoice-tax-summary h3,
+  .print-report-active.billing-paper .invoice-tax-summary > div,
+  .print-report-active.billing-paper .invoice-totals > div {
+    padding: 7px 8px;
+    font-size: 10px;
+  }
+
+  .print-report-active.billing-paper .invoice-signature-text {
+    margin-top: 12px;
+    font-size: 13px;
+  }
+
+  .print-report-active.billing-paper .invoice-amount-words {
+    gap: 4px;
+    margin-top: 10px;
+    padding: 9px 10px;
+  }
+
+  .print-report-active.billing-paper .invoice-notes {
+    margin-top: 8px;
+    font-size: 10px;
+  }
+
+  .print-report-active.billing-paper .invoice-page-number {
+    margin-top: 8px;
+  }
+
+  .print-report-active.billing-paper > :is(
+    .invoice-letterhead,
+    .invoice-rule,
+    .invoice-meta-row,
+    .invoice-client-card,
+    .invoice-items,
+    .invoice-delivery-table,
+    .invoice-summary-row,
+    .invoice-amount-words,
+    .invoice-notes,
+    .invoice-page-number
+  ) {
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
 }

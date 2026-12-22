@@ -439,7 +439,7 @@
                       } @else if (vehicle.status === 'DELIVERED' || vehicle.status === 'PAID') {
                         <div class="isuzu-document-actions">
                           <button
-                            class="isuzu-button isuzu-button-print"
+                            class="isuzu-button isuzu-button-document-delivery"
                             type="button"
                             [disabled]="invoiceLoading()"
                             (click)="showInvoice(vehicle)"
@@ -447,7 +447,7 @@
                             Bon de livraison
                           </button>
                           <button
-                            class="isuzu-button isuzu-button-document"
+                            class="isuzu-button isuzu-button-document isuzu-button-document-invoice"
                             type="button"
                             [disabled]="invoiceLoading()"
                             (click)="showInvoice(vehicle, 'INVOICE')"
@@ -455,7 +455,7 @@
                             Facture
                           </button>
                           <button
-                            class="isuzu-button isuzu-button-document"
+                            class="isuzu-button isuzu-button-document isuzu-button-document-quote"
                             type="button"
                             [disabled]="invoiceLoading()"
                             (click)="showInvoice(vehicle, 'QUOTE')"
@@ -1017,9 +1017,9 @@
                 <div class="invoice-kind">
                   <span>DOCUMENT COMMERCIAL</span>
                   <strong>{{ documentTitle() }}</strong>
-                  <small>
-                    {{ invoicePaid() ? 'RÉGLÉ' : 'À ENCAISSER' }}
-                  </small>
+                  @if (invoicePaid()) {
+                    <small>RÉGLÉ</small>
+                  }
                 </div>
               </header>
 
