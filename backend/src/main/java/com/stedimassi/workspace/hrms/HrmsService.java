@@ -785,6 +785,12 @@ public class HrmsService {
                         "An old expense must remain an old expense."
                 );
             }
+        } else if (editor.getRole() != UserRole.ADMIN
+                && !movement.getCreatedBy().getId().equals(editor.getId())) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "You can only edit your own personal expenses."
+            );
         }
         if (movement.getReimbursedOn() != null) {
             throw new ResponseStatusException(

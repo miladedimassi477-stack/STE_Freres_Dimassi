@@ -250,6 +250,8 @@ describe('TrackingSystem / Bureau', () => {
 
     expect(ziedCard.querySelector('[aria-label="Supprimer cette dépense"]')).not.toBeNull();
     expect(samiCard.querySelector('[aria-label="Supprimer cette dépense"]')).toBeNull();
+    expect(ziedCard.querySelector('[aria-label="Modifier cette dépense"]')).not.toBeNull();
+    expect(samiCard.querySelector('[aria-label="Modifier cette dépense"]')).toBeNull();
 
     TestBed.inject(AuthService).user.set({
       id: 3,
@@ -260,6 +262,7 @@ describe('TrackingSystem / Bureau', () => {
     fixture.detectChanges();
 
     expect(samiCard.querySelector('[aria-label="Supprimer cette dépense"]')).not.toBeNull();
+    expect(samiCard.querySelector('[aria-label="Modifier cette dépense"]')).not.toBeNull();
   });
 
   it('edits a Bureau withdrawal from its history row', async () => {

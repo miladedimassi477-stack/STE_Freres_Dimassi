@@ -1125,6 +1125,102 @@ class HrmsServiceTest {
     }
 
     @Test
+    void rejectsEditingAnotherUsersPersonalExpense() {
+        AppUser actor = user();
+        AppUser otherUser = mock(AppUser.class);
+        when(otherUser.getId()).thenReturn(OTHER_WORKER_ID);
+        CompanyMoneyMovement movement = new CompanyMoneyMovement(
+                CashDirection.OUTFLOW,
+                "Carburant",
+                null,
+                null,
+                new BigDecimal("68.000"),
+                WEEK_START,
+                "Plein de carburant",
+                otherUser
+        );
+        when(movements.findByIdForUpdateWithAdvance(42L)).thenReturn(Optional.of(movement));
+
+        ResponseStatusException error = assertThrows(
+                ResponseStatusException.class,
+                () -> service.updateMoneyMovement(
+                        42L,
+                        new MoneyMovementRequest(
+                                CashDirection.OUTFLOW,
+                                "Carburant",
+                                new BigDecimal("75.000"),
+                                WEEK_START,
+                                "Montant modifié"
+                        ),
+                        USER_ID
+                )
+        );
+
+        assertEquals(HttpStatus.FORBIDDEN, error.getStatusCode());
+        verify(movements, never()).save(any(CompanyMoneyMovement.class));
+        verify(audit, never()).record(
+                eq("MONEY_MOVEMENT"),
+                eq(42L),
+                eq("UPDATED"),
+                eq(actor),
+                any(),
+                any()
+        );
+    }
+
+    @Test
+    void miledAdministratorCanEditAnotherUsersPersonalExpense() {
+        AppUser miled = mock(AppUser.class);
+        when(miled.getId()).thenReturn(ADMIN_ID);
+        when(miled.getDisplayName()).thenReturn("Miled");
+        when(miled.getEmail()).thenReturn("miled@stedimassi.local");
+        when(miled.getRole()).thenReturn(UserRole.ADMIN);
+        AppUser otherUser = mock(AppUser.class);
+        when(otherUser.getId()).thenReturn(OTHER_WORKER_ID);
+        CompanyMoneyMovement movement = new CompanyMoneyMovement(
+                CashDirection.OUTFLOW,
+                "Carburant",
+                null,
+                null,
+                new BigDecimal("68.000"),
+                WEEK_START,
+                "Plein de carburant",
+                otherUser
+        );
+        when(users.findById(ADMIN_ID)).thenReturn(Optional.of(miled));
+        when(movements.findByIdForUpdateWithAdvance(42L)).thenReturn(Optional.of(movement));
+        when(movements.findAllByCreatedBy_IdAndDirectionOrderByOccurredOnAscCreatedAtAsc(
+                OTHER_WORKER_ID,
+                CashDirection.OUTFLOW
+        )).thenReturn(List.of(movement));
+        when(reimbursements.sumAmountsByMemberId(OTHER_WORKER_ID)).thenReturn(BigDecimal.ZERO);
+        when(pocketTrackingConfig.findTrackingStartedOn()).thenReturn(Optional.of(WEEK_START.minusDays(1)));
+
+        service.updateMoneyMovement(
+                42L,
+                new MoneyMovementRequest(
+                        CashDirection.OUTFLOW,
+                        "Carburant",
+                        new BigDecimal("75.000"),
+                        WEEK_START,
+                        "Montant modifié"
+                ),
+                ADMIN_ID
+        );
+
+        assertEquals(new BigDecimal("75.000"), movement.getAmount());
+        verify(movements).save(movement);
+        verify(audit).record(
+                eq("MONEY_MOVEMENT"),
+                eq(42L),
+                eq("UPDATED"),
+                eq(miled),
+                any(),
+                any()
+        );
+    }
+
+    @Test
     void deletesAnOwnedUnreimbursedPersonalExpense() {
         AppUser administrator = user();
         CompanyMoneyMovement movement = new CompanyMoneyMovement(
