@@ -875,3 +875,122 @@
     page-break-inside: avoid;
   }
 }
+
+.carrossage-editor {
+  align-content: start;
+}
+
+.carrossage-vehicle-picker {
+  display: grid;
+  max-width: 520px;
+  gap: 6px;
+  color: #66757b;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.carrossage-vehicle-picker select,
+.carrossage-editor-grid input,
+.carrossage-editor-grid textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 34px;
+  padding: 7px 9px;
+  border: 1px solid #dfe3e1;
+  border-radius: 7px;
+  color: #344b5a;
+  background: #fff;
+  font: inherit;
+  font-size: 11px;
+}
+
+.carrossage-vehicle-status,
+.carrossage-vehicle-error {
+  margin: 0;
+  color: #68777d;
+  font-size: 11px;
+}
+
+.carrossage-vehicle-error {
+  color: #ad3f36;
+}
+
+.carrossage-retry {
+  justify-self: start;
+}
+
+.carrossage-editor-section {
+  display: grid;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid #e5e8e8;
+}
+
+.carrossage-editor-section h4 {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  color: #344b5a;
+  font-size: 12px;
+}
+
+.carrossage-editor-section h4 span {
+  color: #76858b;
+  font-size: 12px;
+}
+
+.carrossage-editor-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px 12px;
+}
+
+.carrossage-editor-grid label {
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+  color: #596c74;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.carrossage-editor-grid label > span {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.carrossage-editor-grid label small {
+  color: #74818a;
+  font-size: 10px;
+}
+
+.carrossage-editor-grid textarea {
+  min-height: 54px;
+  resize: vertical;
+}
+
+.carrossage-safety-editor {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+}
+
+.carrossage-safety-editor label {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  gap: 8px;
+  color: #536871;
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.carrossage-safety-editor input {
+  flex: 0 0 auto;
+  width: 15px;
+  height: 15px;
+  accent-color: #344d63;
+}

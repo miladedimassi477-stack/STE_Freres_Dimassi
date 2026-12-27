@@ -34,6 +34,10 @@ export const routes: Routes = [
       { path: 'loans', component: Loans },
       { path: 'plateau-special', component: PlateauSpecial },
       {
+        path: 'carrossage',
+        loadComponent: () => import('./home/carrossage/carrossage').then((module) => module.Carrossage),
+      },
+      {
         path: 'billing',
         loadComponent: () => import('./home/billing/billing').then((module) => module.Billing),
       },

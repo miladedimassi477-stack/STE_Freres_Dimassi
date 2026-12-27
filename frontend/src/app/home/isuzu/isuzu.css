@@ -311,6 +311,7 @@
 
 .isuzu-vehicle-search-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
@@ -345,6 +346,26 @@
   background: transparent;
   font: inherit;
   font-size: 11px;
+}
+
+.isuzu-vehicle-status-filter {
+  display: flex;
+  min-height: 35px;
+  align-items: center;
+  gap: 7px;
+  color: #61727b;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.isuzu-vehicle-status-filter select {
+  min-height: 35px;
+  padding: 7px 9px;
+  border: 1px solid #dce5e9;
+  border-radius: 8px;
+  color: #394d58;
+  background: #fff;
+  font: inherit;
 }
 
 .isuzu-vehicle-search-count {

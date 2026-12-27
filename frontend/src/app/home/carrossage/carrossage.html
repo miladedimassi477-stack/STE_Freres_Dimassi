@@ -1,0 +1,352 @@
+<main class="carrossage-workspace">
+  @if (!editing()) {
+    <header class="page-heading">
+      <div>
+        <p class="eyebrow">CERTIFICATS DE CARROSSAGE</p>
+        <h1>Annexe B — Montage d’une carrosserie</h1>
+        <p>Créez, vérifiez, imprimez et retrouvez vos certificats enregistrés.</p>
+      </div>
+      <div class="heading-actions">
+        <button class="secondary-button" type="button" (click)="openSettings()">Paramètres carrossier</button>
+        <button class="primary-button" type="button" (click)="startNew()">Nouveau certificat</button>
+      </div>
+    </header>
+
+    @if (notice()) { <p class="notice" role="status">{{ notice() }}</p> }
+    @if (actionError()) { <p class="error-banner" role="alert">{{ actionError() }}</p> }
+    @if (settingsError() && !settingsOpen()) { <p class="error-banner" role="alert">{{ settingsError() }}</p> }
+
+    @if (settingsOpen()) {
+      <div class="settings-backdrop">
+        <form class="settings-dialog" (submit)="saveSettings($event)">
+          <h2>Paramètres du carrossier</h2>
+          <label class="field">
+            <span class="field-label">Nom du carrossier</span>
+            <input required maxlength="512" [value]="settingsDraft().builderName" (input)="updateSetting('builderName', $event)" />
+          </label>
+          <label class="field">
+            <span class="field-label">Adresse</span>
+            <input maxlength="512" [value]="settingsDraft().builderAddress" (input)="updateSetting('builderAddress', $event)" />
+          </label>
+          <label class="field">
+            <span class="field-label">Téléphone</span>
+            <input maxlength="120" [value]="settingsDraft().builderPhone" (input)="updateSetting('builderPhone', $event)" />
+          </label>
+          @if (settingsError()) { <p class="error-banner" role="alert">{{ settingsError() }}</p> }
+          <div class="step-buttons">
+            <button class="secondary-button" type="button" [disabled]="settingsSaving()" (click)="closeSettings()">Annuler</button>
+            <button class="primary-button" type="submit" [disabled]="settingsSaving()">
+              {{ settingsSaving() ? 'Enregistrement…' : 'Enregistrer' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    }
+
+    <section class="record-panel" aria-label="Certificats enregistrés">
+      <div class="record-toolbar">
+        <label class="search-box">
+          <span>Rechercher par client, VIN, immatriculation ou date</span>
+          <input type="search" [value]="search()" (input)="setSearch($event)" />
+        </label>
+        <button class="secondary-button" type="button" (click)="loadRecords()">Actualiser</button>
+      </div>
+      @if (listError()) { <p class="error-banner" role="alert">{{ listError() }}</p> }
+      @if (loading()) {
+        <p class="empty-state">Chargement des certificats…</p>
+      } @else if (records().length === 0) {
+        <p class="empty-state">Aucun certificat enregistré pour cette recherche.</p>
+      } @else {
+        <div class="table-scroll">
+          <table class="records-table">
+            <thead>
+              <tr>
+                <th>N°</th><th>Client</th><th>VIN</th><th>Immatriculation</th><th>Date</th>
+                <th>État</th><th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of records(); track item.id) {
+                <tr>
+                  <td>{{ item.documentNumber }}</td>
+                  <td>{{ item.ownerName || '—' }}</td>
+                  <td>{{ item.vin || '—' }}</td>
+                  <td>{{ item.registration || '—' }}</td>
+                  <td>{{ displayDate(item.documentDate) || '—' }}</td>
+                  <td><span class="status-chip" [class.status-final]="item.status === 'FINAL'">
+                    {{ item.status === 'FINAL' ? 'Imprimé' : 'Brouillon' }}
+                  </span></td>
+                  <td class="row-actions">
+                    <button type="button" (click)="openRecord(item)">Ouvrir</button>
+                    <button type="button" (click)="duplicate(item)">Dupliquer</button>
+                    <button type="button" (click)="reprint(item)">Réimprimer</button>
+                    <button class="delete-action" type="button" (click)="deleteRecord(item)">Supprimer</button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  } @else {
+    <header class="editor-heading">
+      <div>
+        <button class="back-link" type="button" (click)="backToList()">← Liste des certificats</button>
+        <p class="eyebrow">ANNEXE B · {{ documentNumber() || 'NOUVEAU' }}</p>
+        <h1>Certificat de montage d’une carrosserie</h1>
+      </div>
+      @if (recordStatus() === 'DRAFT') {
+        <button class="secondary-button" type="button" [disabled]="saving()" (click)="saveDraft()">
+          {{ saving() ? 'Enregistrement…' : 'Enregistrer le brouillon' }}
+        </button>
+      } @else {
+        <p class="readonly-notice">Certificat finalisé en lecture seule. Dupliquez-le pour créer une nouvelle version.</p>
+      }
+    </header>
+
+    @if (notice()) { <p class="notice" role="status">{{ notice() }}</p> }
+    @if (actionError()) { <p class="error-banner" role="alert">{{ actionError() }}</p> }
+
+    <nav class="step-navigation" aria-label="Étapes du formulaire">
+      @for (label of steps; track label; let index = $index) {
+        <button
+          type="button"
+          [class.step-active]="step() === index"
+          [attr.aria-current]="step() === index ? 'step' : null"
+          (click)="changeStep(index)"
+        ><span>{{ index + 1 }}</span>{{ label }}</button>
+      }
+    </nav>
+
+    <div class="editor-layout">
+      <section class="form-panel">
+        <h2>Étape {{ step() + 1 }} — {{ steps[step()] }}</h2>
+        @if (step() < 4) {
+          <div class="form-grid">
+            @for (item of stepFields[step()]; track item.name) {
+              <label class="field" [class.field-wide]="item.wide">
+                <span class="field-label">{{ item.label }}@if (item.unit) { <b>({{ item.unit }})</b> }</span>
+                @if (item.kind === 'textarea') {
+                  <textarea rows="4" [disabled]="recordStatus() === 'FINAL'" [value]="fieldValue(item.name)" (input)="updateField(item.name, $event)"></textarea>
+                } @else if (item.kind === 'select') {
+                  <select [disabled]="recordStatus() === 'FINAL'" [value]="fieldValue(item.name)" (change)="updateField(item.name, $event)">
+                    @for (option of item.options; track option) {
+                      <option [value]="option">
+                        @if (item.name === 'axleReference') {
+                          {{ option === 'rear' ? 'Essieu arrière' : 'Milieu du tandem' }}
+                        } @else { {{ option }} }
+                      </option>
+                    }
+                  </select>
+                } @else {
+                  <input
+                    [type]="item.kind"
+                    [disabled]="recordStatus() === 'FINAL'"
+                    [step]="item.kind === 'number' ? 'any' : null"
+                    [attr.inputmode]="item.kind === 'number' ? 'decimal' : null"
+                    [dir]="item.name === 'ownerName' ? 'auto' : null"
+                    [attr.list]="item.name === 'ownerName' ? 'commercial-clients' : null"
+                    [value]="fieldValue(item.name)"
+                    (input)="updateField(item.name, $event)"
+                  />
+                }
+                <small>{{ item.help }}</small>
+              </label>
+            }
+          </div>
+          <datalist id="commercial-clients">
+            <option [value]="commercialClientSuggestion"></option>
+          </datalist>
+          @if (step() === 2) {
+            <p class="override-note">Un Y manuel remplace la formule Y = T/2 − X et est signalé sur le certificat.</p>
+          }
+        } @else {
+          <div class="preview-callout">
+            <strong>{{ documentNumber() || 'Nouveau certificat' }}</strong>
+            <span>Les calculs sont mis à jour en direct. Enregistrez le brouillon ou choisissez le mode d’impression.</span>
+          </div>
+          <div class="form-grid preview-fields">
+            @for (item of stepFields[4]; track item.name) {
+              <label class="field" [class.field-wide]="item.wide">
+                <span class="field-label">{{ item.label }}@if (item.unit) { <b>({{ item.unit }})</b> }</span>
+                @if (item.kind === 'textarea') {
+                  <textarea rows="4" [disabled]="recordStatus() === 'FINAL'" [value]="fieldValue(item.name)" (input)="updateField(item.name, $event)"></textarea>
+                } @else {
+                  <input [type]="item.kind" [disabled]="recordStatus() === 'FINAL'" [value]="fieldValue(item.name)" (input)="updateField(item.name, $event)" />
+                }
+                <small>{{ item.help }}</small>
+              </label>
+            }
+          </div>
+          @if (recordStatus() === 'DRAFT') {
+            <div class="print-actions">
+              <button class="secondary-button" type="button" [disabled]="saving()" (click)="print(false)">Imprimer comme brouillon</button>
+              <button class="primary-button" type="button" [disabled]="saving() || calculated().errors.length > 0" (click)="print(true)">Finaliser et imprimer</button>
+            </div>
+            @if (calculated().errors.length) {
+              <p class="print-blocked">La finalisation est bloquée tant que les erreurs signalées ne sont pas corrigées.</p>
+            }
+          } @else {
+            <p class="readonly-notice">Utilisez « Réimprimer » depuis la liste pour produire une nouvelle copie de ce certificat finalisé.</p>
+          }
+        }
+        <div class="step-buttons">
+          <button class="secondary-button" type="button" [disabled]="step() === 0" (click)="changeStep(step() - 1)">Précédent</button>
+          @if (step() < 4) {
+            <button class="primary-button" type="button" (click)="changeStep(step() + 1)">Suivant</button>
+          }
+        </div>
+      </section>
+
+      <aside class="results-panel" aria-live="polite">
+        <h2>Résultats et contrôles</h2>
+        <div class="check-list">
+          @if (calculated().errors.length === 0) {
+            <p class="check-ok">✓ Aucune erreur de calcul détectée.</p>
+          } @else {
+            @for (error of calculated().errors; track error) { <p class="check-error">✕ {{ error }}</p> }
+          }
+          @for (warning of calculated().warnings; track warning) { <p class="check-warning">! {{ warning }}</p> }
+        </div>
+        <dl class="results-list">
+          <div><dt>Surface (L × l)</dt><dd>{{ length(calculated().surface) }} m²</dd></div>
+          <div><dt>Y {{ draft().yOverride ? '(manuel)' : '(T/2 − X)' }}</dt><dd>{{ length(calculated().Y) }} m</dd></div>
+          <div><dt>Porte-à-faux utile</dt><dd>{{ length(calculated().usefulOverhang) }} m</dd></div>
+          <div><dt>Porte-à-faux maximal (X + incrément)</dt><dd>{{ length(calculated().maxOverhang) }} m</dd></div>
+          <div><dt>F − Y</dt><dd>{{ length(calculated().FminusY) }} m</dd></div>
+          <div><dt>PV</dt><dd>{{ weight(calculated().PV) }} t</dd></div>
+          <div><dt>P</dt><dd>{{ weight(calculated().P) }} t</dd></div>
+          <div><dt>Ch</dt><dd>{{ weight(calculated().Ch) }} t</dd></div>
+          <div><dt>Ch.AV</dt><dd>{{ weight(calculated().ChFront) }} t</dd></div>
+          <div><dt>Ch.AR</dt><dd>{{ weight(calculated().ChRear) }} t</dd></div>
+          <div><dt>PT.AV</dt><dd>{{ weight(calculated().PTFront) }} t</dd></div>
+          <div><dt>PT.AR</dt><dd>{{ weight(calculated().PTRear) }} t</dd></div>
+        </dl>
+        <p class="units-note">Longueurs et surfaces : 2 décimales. Poids : 3 décimales. Saisissez une virgule ou un point décimal.</p>
+      </aside>
+    </div>
+  }
+
+  @if (printMode()) {
+    <section class="print-document" aria-label="Certificat imprimable">
+      <div class="print-page">
+        <header class="official-heading">
+          <p>ANNEXE B</p>
+          <h1>CERTIFICAT DE MONTAGE D’UNE CARROSSERIE</h1>
+          <p class="print-number">{{ documentNumber() }}</p>
+          @if (isDraft()) { <strong class="draft-watermark">BROUILLON</strong> }
+        </header>
+        <p class="official-intro">Je soussignée <b>{{ draft().builderName }}</b> carrossier demeurant à : <b>{{ draft().builderAddress }}</b> <b>{{ draft().builderPhone }}</b> déclarer avoir monté sur la véhicule ci après, appartenant à <b dir="auto">{{ draft().ownerName }}</b> La carrosserie suivante: <b>{{ draft().bodyType }}</b></p>
+        <div class="page-one-columns">
+          <div>
+            <section class="official-section">
+              <h2>I) Caractéristique du véhicule (1):</h2>
+              <p>Genre : <b>{{ draft().genre }}</b></p>
+              <p>Marque : <b>{{ draft().brand }}</b></p>
+              <p>Type : <b>{{ draft().vehicleType }}</b></p>
+              <p>Empattement : <b>{{ draft().F }} m</b></p>
+              <p>N° de série : <b>{{ draft().vin }}</b></p>
+              <p>Immatriculation : <b>{{ draft().registration }}</b></p>
+              <p>Source d’énergie : <b>{{ draft().energy }}</b></p>
+              <p>Puissance fiscale : <b>{{ draft().fiscalPower }}</b></p>
+              <p>Nombre de places assises : <b>{{ draft().seats }}</b></p>
+              <p>(Y compris le conducteur)</p>
+              <p>P.T.C: <b>{{ draft().PTC }} t</b></p>
+            </section>
+            <section class="official-section">
+              <h2>II) Dimensions du véhicule carrossé:( voir schéma ci-dessous )</h2>
+              <p>Longueur utile (L) = <b>{{ draft().overallLength }} m</b></p>
+              <p>Largueur (l) = <b>{{ draft().overallWidth }} m</b></p>
+              <p>Surface (Lxl) = <b>{{ length(calculated().surface) }} m²</b></p>
+            </section>
+          </div>
+          <section class="official-section">
+            <h2>III) Caractéristique de la carrosserie :</h2>
+            <p>Longueur utile (T) = <b>{{ draft().insideLength }} m</b></p>
+            <p>Largueur utile (l) = <b>{{ draft().insideWidth }} m</b></p>
+            <p>Hauteur des ridelles (S) = <b>{{ draft().sideHeight }} m</b></p>
+            <p>Distance de centre de gravité du chargement à l’axe de l’essieu arrière ou a l’axe du tandem (Y) = <b>{{ length(calculated().Y) }} m</b></p>
+            <p>Porte-à-faux arrière utile (T/2-Y) = <b>{{ length(calculated().usefulOverhang) }} m</b></p>
+            <p>Porte-à-faux arrière maximale du véhicule toutes saillies comprises =(x + ferrures (cas général ferrure=120mm)) <b>X = {{ draft().X }} m ; valeur calculée : {{ length(calculated().maxOverhang) }} m</b></p>
+            <p>- Poids total en charge (PTC) = <b>{{ draft().PTC }} t</b></p>
+            <p>- Poids à vide avec carrosserie (PV): PV = P C + M +Ca = <b>{{ weight(calculated().PV) }} t</b></p>
+            <p>P C : Poids du châssis cabine en ordre de marche. <b>{{ draft().PC }} t</b></p>
+            <p>M : Poids du ou des portes-roues de secours garnis. <b>{{ draft().M }} t</b></p>
+            <p>Ca : Poids de la carrosserie vide et de ses équipements. <b>{{ draft().Ca }} t</b></p>
+            <p>- Poids à vide sur essieu avant (ou sur pivot) PV. AV = <b>{{ draft().pvFront }} t</b></p>
+            <p>- Poids à vide sur essieu arrière (ou sur tandem) PV. AR = <b>{{ draft().pvRear }} t</b></p>
+            <p>- Poids du conducteur et passagers (P) P = 75 Kg x Nombre de passagers (conducteurs y compris) P = <b>{{ weight(calculated().P) }} t</b></p>
+            <p>- Poids du conducteur et passagers sur essieu avant (P. AV) : P. AV = <b>{{ weight(calculated().passengerFront) }} t</b></p>
+            <p>PAV = P (cas de cabine avancée)</p>
+            <p>PAV = 2P/3 (cas de cabine normale)</p>
+            <p>- Poids du conducteur et passagers sur essieu arrière (P.AR) P. AR = <b>{{ weight(calculated().passengerRear) }} t</b></p>
+            <p>P. AR = 0 (cas de cabine avancée)</p>
+            <p>P. AR = P/3 (cas de cabine normale)</p>
+            <p>- Poids du chargement (Ch) : Ch = PTC - PV - P = <b>{{ weight(calculated().Ch) }} t</b></p>
+          </section>
+        </div>
+        <p class="official-footnotes">(1) Voir la notice descriptive&nbsp;&nbsp;&nbsp; (2) Joindre la justification des pesés</p>
+        <footer class="page-footer"><span>Correspondant</span><b>1 / 3</b></footer>
+      </div>
+
+      <div class="print-page">
+        <div class="diagram-frame">
+          <img src="/assets/annexe_b_schemas.svg" alt="Schémas réglementaires de mesure du véhicule et de la carrosserie" />
+        </div>
+        <p class="official-nota"><strong>NOTA :</strong> -Le chargement est supposé concentré au point G (centre de gravité).<br />-Dans les cas contraires, la position du centre de gravité doit être déterminée en premier lieu.</p>
+        <div class="page-two-values">
+          <p><span>Empattement: F ou F’ =</span><b>{{ draft().F }} m</b></p>
+          <p><span>Distance du centre de gravité du chargement à l’axe de l’essieu arrière (ou tandem) : Y =</span><b>{{ length(calculated().Y) }} m{{ draft().yOverride ? ' (Y manuel)' : '' }}</b></p>
+          <p><span>Porte-à-faux arrière utile : T/2 – Y =</span><b>{{ length(calculated().usefulOverhang) }} m</b></p>
+          <p><span>Longueur utile de chargement : T =</span><b>{{ draft().insideLength }} m</b></p>
+          <p><span>Distance du centre de gravité du chargement à l’axe d’essieu avant (ou pivot) [(F ou F’) – Y] =</span><b>{{ length(calculated().FminusY) }} m</b></p>
+        </div>
+        <h2 class="official-section-title">IV) Répartition du poids de chargement :</h2>
+        <div class="distribution-lines">
+          <p>Essieu avant (ou pivot) : Ch. AV = Ch × <span class="fraction"><b>Y = {{ length(calculated().Y) }}</b><i>F ou F’ = {{ draft().F }}</i></span> = <b>{{ weight(calculated().ChFront) }} t</b></p>
+          <p>Essieu arrière (ou tandem) : Ch. AR = Ch × <span class="fraction"><b>(F ou F’) – Y = {{ draft().F }} − {{ length(calculated().Y) }}</b><i>F ou F’ = {{ draft().F }}</i></span> = <b>{{ weight(calculated().ChRear) }} t</b></p>
+        </div>
+        <h2 class="official-section-title">V) Répartition du poids total en charge PTC :</h2>
+        <div class="axle-columns">
+          <section>
+            <h3>- Sur l’essieu avant (ou pivot):</h3>
+            <p>Poids à vide : PV. AV = <b>{{ draft().pvFront }} t</b></p>
+            <p>Poids du conducteur et passagers P. AV = <b>{{ weight(calculated().passengerFront) }} t</b></p>
+            <p>Ch. AV = <b>{{ weight(calculated().ChFront) }} t</b></p>
+            <p>PT. AV total = <b>{{ weight(calculated().PTFront) }} t</b></p>
+            <p>Pad. AV autorisé (maximal) : <b>{{ draft().allowedFront }} t</b></p>
+          </section>
+          <section>
+            <h3>- Sur l’essieu arrière (ou tandem):</h3>
+            <p>Poids à vide : PV. AR = <b>{{ draft().pvRear }} t</b></p>
+            <p>Poids du conducteur et passagers P. AR = <b>{{ weight(calculated().passengerRear) }} t</b></p>
+            <p>Ch. AR = <b>{{ weight(calculated().ChRear) }} t</b></p>
+            <p>PT. AR total = <b>{{ weight(calculated().PTRear) }} t</b></p>
+            <p>Pad. AR autorisé ( maximal) : <b>{{ draft().allowedRear }} t</b></p>
+          </section>
+        </div>
+        <footer class="page-footer"><span>{{ documentNumber() }}</span><b>2 / 3</b></footer>
+      </div>
+
+      <div class="print-page">
+        <h2 class="remarks-title">REMARQUES:</h2>
+        <section class="remarks-box">
+          <p>-Le châssis doit rester conforme au type décrit dans la notice descriptive.</p>
+          <p>-Le véhicule doit satisfaire aux prescription des articles<span class="article-entry">{{ draft().articles || '............................................................' }}</span></p>
+          <p>-Le porte-à-faux arrière du véhicule carrossé, toutes saillies comprises, doit satisfaire aux limites minimales et maximales fixé par le constructeur.</p>
+          <p>-Si le poids en charge supporté par l’essieu avant ( ou le pivot ), l’essieu arrière (ou le tandem), sont supérieur au maximum autorisé par le constructeur ou par la réglementation, le chargement doit être réduit.</p>
+          <p>La réduction du poids du chargement sera déterminée par les services spécialisés du Ministère du Transport.</p>
+        </section>
+        <div class="place-date">
+          <p>Fait a <b>{{ draft().place }}</b></p>
+          <p>Le <b>{{ displayDate(draft().documentDate) }}</b></p>
+        </div>
+        <div class="signature-space" aria-label="Espace réservé à la signature et au cachet">
+          <span>Le Carrossier</span>
+        </div>
+        <footer class="page-footer"><span>{{ documentNumber() }}</span><b>3 / 3</b></footer>
+      </div>
+    </section>
+  }
+</main>

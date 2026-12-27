@@ -45,13 +45,16 @@ describe('service routes', () => {
     expect(harness.routeNativeElement?.textContent).toContain('Solde du Bureau');
 
     await harness.navigateByUrl('/home/bank');
-    expect(harness.routeNativeElement?.textContent).toContain('Solde de la banque');
+    expect(harness.routeNativeElement?.textContent).toContain('Solde disponible');
 
     await harness.navigateByUrl('/home/loans');
     expect(harness.routeNativeElement?.textContent).toContain('Prêts reçus');
 
     await harness.navigateByUrl('/home/billing');
     expect(harness.routeNativeElement?.textContent).toContain('Documents commerciaux');
+
+    await harness.navigateByUrl('/home/carrossage');
+    expect(harness.routeNativeElement?.textContent).toContain('Annexe B');
   });
 
   it('redirects protected service pages to login when signed out', async () => {

@@ -48,7 +48,7 @@
 
       <div class="services-heading">
         <p class="nav-section-label">VOS SERVICES</p>
-        <span class="service-count" aria-label="7 services">7</span>
+        <span class="service-count" aria-label="8 services">8</span>
       </div>
 
       <div class="service-list">
@@ -179,9 +179,29 @@
           </span>
           <span class="service-copy">
             <strong>Documents commerciaux</strong>
-            <small>Devis, factures &amp; livraisons</small>
+            <small>Devis, factures, livraisons &amp; carrosserie</small>
           </span>
           <span class="service-status">Documents</span>
+        </a>
+        <a
+          class="service-link"
+          routerLink="/home/carrossage"
+          aria-label="Ouvrir Carrossage"
+          (click)="closeSidebar()"
+        >
+          <span class="service-symbol" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M3 16h18M5 16V9h10v7m0-4h3l3 3v1"></path>
+              <circle cx="7" cy="18" r="2"></circle>
+              <circle cx="18" cy="18" r="2"></circle>
+              <path d="M8 9V6h5v3"></path>
+            </svg>
+          </span>
+          <span class="service-copy">
+            <strong>Carrossage</strong>
+            <small>Certificats Annexe B</small>
+          </span>
+          <span class="service-status">Atelier</span>
         </a>
       </div>
     </nav>

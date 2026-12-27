@@ -3,7 +3,7 @@
     <div>
       <p class="billing-eyebrow">ESPACE PROFESSIONNEL · DOCUMENTS</p>
       <h1>Documents commerciaux</h1>
-      <p>Préparez et imprimez des devis, factures et bons de livraison personnalisés.</p>
+      <p>Préparez des devis, factures, bons de livraison et certificats de carrossage.</p>
     </div>
     <button class="billing-primary-button" type="button" (click)="printDocument()">
       <span aria-hidden="true">▤</span>
@@ -33,7 +33,13 @@
         <div>
           <p>PARAMÈTRES</p>
           <h2>Informations du document</h2>
-          <small>Commencez par le type et les références, puis renseignez le client et les lignes.</small>
+          <small>
+            @if (draft().documentType === 'CAROSSAGE') {
+              Complétez les informations du carrossier, du propriétaire, du véhicule et du plateau.
+            } @else {
+              Commencez par le type et les références, puis renseignez le client et les lignes.
+            }
+          </small>
         </div>
       </header>
 
@@ -48,6 +54,7 @@
             <option value="DEVIS">Devis</option>
             <option value="FACTURE">Facture</option>
             <option value="BON_DE_LIVRAISON">Bon de livraison</option>
+            <option value="CAROSSAGE">Carossage</option>
           </select>
         </label>
         <label>
@@ -68,17 +75,142 @@
             (input)="updateField('documentDate', $event)"
           />
         </label>
-        <label>
-          Établie par
-          <input
-            name="preparedBy"
-            [value]="draft().preparedBy"
-            (input)="updateField('preparedBy', $event)"
-            placeholder="Nom du responsable"
-          />
-        </label>
+        @if (draft().documentType !== 'CAROSSAGE') {
+          <label>
+            Établie par
+            <input
+              name="preparedBy"
+              [value]="draft().preparedBy"
+              (input)="updateField('preparedBy', $event)"
+              placeholder="Nom du responsable"
+            />
+          </label>
+        }
       </div>
 
+      @if (draft().documentType === 'CAROSSAGE') {
+        <section class="billing-editor-section carrossage-editor">
+          <div>
+            <h3>Certificat de montage de carrosserie</h3>
+            <p class="billing-help-text">
+              Associez un produit ISUZU si vous le souhaitez, puis complétez ou corrigez chaque
+              champ avant impression.
+            </p>
+          </div>
+          <label class="carrossage-vehicle-picker">
+            Produit ISUZU associé (facultatif)
+            <select
+              name="carrossageVehicle"
+              [value]="carrossageDraft().linkedVehicleId"
+              (change)="selectCarrossageVehicle($event)"
+            >
+              <option value="">Aucun produit associé — saisie manuelle</option>
+              @for (vehicle of isuzuVehicles(); track vehicle.id) {
+                <option [value]="vehicle.id">
+                  {{ vehicle.reference }} · {{ vehicle.vehicleType || vehicle.description || 'ISUZU' }}
+                </option>
+              }
+            </select>
+          </label>
+          @if (vehicleOptionsLoading()) {
+            <p class="carrossage-vehicle-status" role="status">Chargement des produits ISUZU…</p>
+          }
+          @if (vehicleOptionsError()) {
+            <p class="carrossage-vehicle-error" role="alert">{{ vehicleOptionsError() }}</p>
+            <button
+              class="billing-secondary-button carrossage-retry"
+              type="button"
+              (click)="retryLoadIsuzuVehicles()"
+            >
+              Réessayer le chargement
+            </button>
+          }
+
+          @for (section of carrossageSections; track section.titleFr) {
+            <section class="carrossage-editor-section">
+              <h4>{{ section.titleFr }} <span lang="ar" dir="rtl">{{ section.titleAr }}</span></h4>
+              <div class="carrossage-editor-grid">
+                @for (row of section.rows; track row.left.name) {
+                  @for (field of [row.left, row.right]; track field.name) {
+                    <label>
+                      <span>{{ field.labelFr }} <small lang="ar" dir="rtl">{{ field.labelAr }}</small></span>
+                      @if (field.multiline) {
+                        <textarea
+                          [name]="'carrossage-' + field.name"
+                          rows="2"
+                          maxlength="300"
+                          [value]="carrossageDraft()[field.name]"
+                          (input)="updateCarrossageField(field.name, $event)"
+                        ></textarea>
+                      } @else {
+                        <input
+                          [name]="'carrossage-' + field.name"
+                          [type]="field.type || 'text'"
+                          [attr.min]="field.type === 'number' ? '0' : null"
+                          [attr.step]="field.type === 'number' ? 'any' : null"
+                          [attr.maxlength]="field.type === 'text' || !field.type ? 180 : null"
+                          [value]="carrossageDraft()[field.name]"
+                          (input)="updateCarrossageField(field.name, $event)"
+                        />
+                      }
+                    </label>
+                  }
+                }
+              </div>
+            </section>
+          }
+
+          <section class="carrossage-editor-section">
+            <h4>Équipements de sécurité <span lang="ar" dir="rtl">تجهيزات السلامة</span></h4>
+            <div class="carrossage-safety-editor">
+              @for (item of carrossageSafetyItems; track item.name) {
+                <label>
+                  <input
+                    type="checkbox"
+                    [name]="'carrossage-safety-' + item.name"
+                    [checked]="carrossageDraft().safetyEquipment[item.name]"
+                    (change)="updateCarrossageSafety(item.name, $event)"
+                  />
+                  {{ item.labelFr }}
+                </label>
+              }
+            </div>
+          </section>
+
+          <section class="carrossage-editor-section">
+            <h4>Lieu et signature</h4>
+            <div class="carrossage-editor-grid carrossage-signature-editor">
+              <label>
+                Fait à
+                <input
+                  name="carrossage-signatureCity"
+                  maxlength="120"
+                  [value]="carrossageDraft().signatureCity"
+                  (input)="updateCarrossageField('signatureCity', $event)"
+                />
+              </label>
+              <label>
+                Le
+                <input
+                  name="carrossage-signedDate"
+                  type="date"
+                  [value]="carrossageDraft().signedDate"
+                  (input)="updateCarrossageField('signedDate', $event)"
+                />
+              </label>
+              <label>
+                Nom et qualité du responsable
+                <input
+                  name="carrossage-responsibleNameTitle"
+                  maxlength="180"
+                  [value]="carrossageDraft().responsibleNameTitle"
+                  (input)="updateCarrossageField('responsibleNameTitle', $event)"
+                />
+              </label>
+            </div>
+          </section>
+        </section>
+      } @else {
       <section class="billing-editor-section">
         <div>
           <h3>Client <span>Choisir le profil</span></h3>
@@ -341,13 +473,19 @@
           </label>
         </div>
       </section>
+      }
     </form>
 
-    <article
-      id="billing-print-sheet"
-      class="billing-paper isuzu-printable-bill"
-      aria-label="Aperçu imprimable"
-    >
+    @if (draft().documentType === 'CAROSSAGE') {
+      <app-carrossage-certificate
+        [draft]="carrossageDraft()"
+        [documentNumber]="draft().documentNumber"
+        [documentDate]="draft().documentDate"
+        [sections]="carrossageSections"
+        [safetyItems]="carrossageSafetyItems"
+      />
+    } @else {
+    <article id="billing-print-sheet" class="billing-paper isuzu-printable-bill" aria-label="Aperçu imprimable">
       <header class="invoice-letterhead">
         <img src="/pictures/ste-freres-dimassi.png" alt="Logo STE FRERES DIMASSI DE CONSTRUCTION METALLIQUE" />
         <div class="invoice-seller">
@@ -484,5 +622,6 @@
         STE FRERES DIMASSI DE CONSTRUCTION METALLIQUE · {{ documentTitle() }} · 1 / 1
       </div>
     </article>
+    }
   </section>
 </main>

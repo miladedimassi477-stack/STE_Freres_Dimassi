@@ -125,7 +125,54 @@ describe('Isuzu', () => {
     expect(rows).toHaveLength(1);
     expect(rows[0].textContent).toContain('ISZ-002');
     expect(rows[0].textContent).not.toContain('ISZ-001');
-    expect(element.querySelector('.isuzu-vehicle-search-count')?.textContent).toContain('1 véhicule');
+    expect(element.querySelector('.isuzu-vehicle-search-count')?.textContent).toContain('1 produit');
+  });
+
+  it('orders products by state and filters the list by state', async () => {
+    const vehicles = [...api.dashboard.vehicles].reverse();
+    api.getDashboard.mockResolvedValue({ ...api.dashboard, vehicles });
+    fixture.destroy();
+    fixture = TestBed.createComponent(Isuzu);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    const rows = () =>
+      [...element.querySelectorAll<HTMLTableRowElement>('.isuzu-vehicle-panel .isuzu-table tbody tr')];
+    const stateFilter = element.querySelector<HTMLSelectElement>(
+      '.isuzu-vehicle-status-filter select',
+    )!;
+
+    expect(rows().map((row) => row.querySelector('.isuzu-status')?.textContent?.trim())).toEqual([
+      'En fabrication',
+      'Livré · non payé',
+      'Payé',
+      'Payé',
+    ]);
+    expect([...stateFilter.options].map((option) => option.value)).toEqual([
+      'ALL',
+      'IN_YARD',
+      'DELIVERED',
+      'PAID',
+    ]);
+
+    stateFilter.value = 'DELIVERED';
+    stateFilter.dispatchEvent(new Event('change', { bubbles: true }));
+    fixture.detectChanges();
+
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0].textContent).toContain('ISZ-002');
+    expect(element.querySelector('.isuzu-vehicle-search-count')?.textContent).toContain('1 produit');
+
+    stateFilter.value = 'PAID';
+    stateFilter.dispatchEvent(new Event('change', { bubbles: true }));
+    fixture.detectChanges();
+
+    expect(rows().map((row) => row.textContent)).toEqual(
+      expect.arrayContaining([expect.stringContaining('ISZ-003'), expect.stringContaining('ISZ-004')]),
+    );
+    expect(rows()).toHaveLength(2);
   });
 
   it('creates a vehicle with its series, tonnage, price, type, and entry date', async () => {

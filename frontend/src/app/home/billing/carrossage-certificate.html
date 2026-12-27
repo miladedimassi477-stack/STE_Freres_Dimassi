@@ -1,0 +1,96 @@
+<article
+  id="carrossage-print-sheet"
+  class="billing-paper isuzu-printable-bill carrossage-certificate"
+  aria-label="Certificat de montage de carrosserie"
+>
+  <header class="carrossage-print-header">
+    <img
+      src="/pictures/ste-freres-dimassi.png"
+      alt="Logo STE FRERES DIMASSI DE CONSTRUCTION METALLIQUE"
+    />
+    <h2>CERTIFICAT DE MONTAGE DE CARROSSERIE</h2>
+    <p lang="ar" dir="rtl">شهادة تركيب هيكل</p>
+  </header>
+  <div class="carrossage-print-meta">
+    <span>N° : <strong>{{ documentNumber || '..............................' }}</strong></span>
+    <span>Date : <strong>{{ documentDate ? formatDate(documentDate) : '..............................' }}</strong></span>
+  </div>
+
+  @for (section of sections; track section.titleFr) {
+    <section class="carrossage-print-section">
+      <header>
+        <strong>{{ section.titleFr }}</strong>
+        <span lang="ar" dir="rtl">{{ section.titleAr }}</span>
+      </header>
+      <div class="carrossage-print-grid">
+        @for (row of section.rows; track row.left.name) {
+          @for (field of [row.left, row.right]; track field.name) {
+            <div class="carrossage-print-field">
+              <div class="carrossage-print-field-heading">
+                <strong>{{ field.labelFr }}</strong>
+                <span lang="ar" dir="rtl">{{ field.labelAr }}</span>
+              </div>
+              <div class="carrossage-print-field-value">{{ displayField(field) }}</div>
+            </div>
+          }
+        }
+      </div>
+    </section>
+  }
+
+  <section class="carrossage-print-section carrossage-safety-section">
+    <header>
+      <strong>ÉQUIPEMENTS DE SÉCURITÉ</strong>
+      <span lang="ar" dir="rtl">تجهيزات السلامة</span>
+    </header>
+    <div class="carrossage-safety-grid">
+      @for (item of safetyItems; track item.name) {
+        <div class="carrossage-safety-item">
+          <span
+            class="carrossage-check"
+            [class.carrossage-check-selected]="draft.safetyEquipment[item.name]"
+            aria-hidden="true"
+          ></span>
+          <span>{{ item.labelFr }}</span>
+        </div>
+      }
+    </div>
+  </section>
+
+  <section class="carrossage-attestation">
+    <header>
+      <strong>5. ATTESTATION</strong>
+      <span lang="ar" dir="rtl">التصريح</span>
+    </header>
+    <p>
+      Nous, soussignés, {{ draft.builderName || 'STE FRERES DIMASSI' }}, attestons avoir fabriqué et
+      monté, à la demande du client, le plateau décrit ci-dessus sur le véhicule identifié dans le
+      présent certificat.
+    </p>
+    <p lang="ar" dir="rtl">
+      نشهد نحن شركة {{ draft.builderName || 'STE FRERES DIMASSI' }} أننا قمنا بصنع وتركيب الصندوق
+      المسطح المبيّن أعلاه على الشاحنة المذكورة في هذه الشهادة، وذلك بطلب من الحريف.
+    </p>
+    <p class="carrossage-legal-note">
+      Ce certificat atteste uniquement les travaux de fabrication et de montage. Il ne remplace pas
+      la réception ou l’homologation délivrée par les autorités compétentes.
+    </p>
+  </section>
+
+  <div class="carrossage-place-date">
+    <span>Fait à : <strong>{{ draft.signatureCity || '..............................' }}</strong></span>
+    <span>Le : <strong>{{ draft.signedDate ? formatDate(draft.signedDate) : '..............................' }}</strong></span>
+  </div>
+  <div class="carrossage-signature-boxes">
+    <div>
+      <span>Nom et qualité du responsable</span>
+      <strong>{{ draft.responsibleNameTitle || '' }}</strong>
+    </div>
+    <div>
+      <span>Signature et cachet du carrossier</span>
+    </div>
+  </div>
+  <footer class="carrossage-print-footer">
+    STE FRERES DIMASSI DE CONSTRUCTION METALLIQUE · Construire en Métal, Bâtir l’Avenir
+  </footer>
+</article>

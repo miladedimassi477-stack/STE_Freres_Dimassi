@@ -304,8 +304,21 @@
                 (input)="updateVehicleSearch($event)"
               />
             </label>
+            <label class="isuzu-vehicle-status-filter">
+              <span>État</span>
+              <select
+                aria-label="Filtrer les produits par état"
+                [value]="vehicleStatusFilter()"
+                (change)="updateVehicleStatusFilter($event)"
+              >
+                <option value="ALL">Tous les états</option>
+                <option value="IN_YARD">En fabrication</option>
+                <option value="DELIVERED">Livré · non payé</option>
+                <option value="PAID">Payé</option>
+              </select>
+            </label>
             <span class="isuzu-vehicle-search-count">
-              {{ filteredVehicles().length }} véhicule(s)
+              {{ filteredVehicles().length }} produit(s)
             </span>
           </div>
           <div class="isuzu-table-wrap">

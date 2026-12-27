@@ -109,6 +109,7 @@ export class Isuzu {
   protected readonly maxDate = this.today();
   protected readonly dashboard = signal<IsuzuDashboard | null>(null);
   protected readonly vehicleSearch = signal('');
+  protected readonly vehicleStatusFilter = signal<'ALL' | IsuzuVehicle['status']>('ALL');
   protected readonly loading = signal(true);
   protected readonly error = signal('');
   protected readonly feedback = signal('');
@@ -241,9 +242,20 @@ export class Isuzu {
   );
   protected readonly filteredVehicles = computed(() => {
     const query = this.vehicleSearch().trim().toLocaleLowerCase();
-    return this.vehicles().filter((vehicle) =>
-      vehicle.reference.toLocaleLowerCase().includes(query),
-    );
+    const selectedStatus = this.vehicleStatusFilter();
+    const statusOrder: Record<IsuzuVehicle['status'], number> = {
+      IN_YARD: 0,
+      DELIVERED: 1,
+      PAID: 2,
+    };
+
+    return this.vehicles()
+      .filter(
+        (vehicle) =>
+          (selectedStatus === 'ALL' || vehicle.status === selectedStatus) &&
+          vehicle.reference.toLocaleLowerCase().includes(query),
+      )
+      .sort((first, second) => statusOrder[first.status] - statusOrder[second.status]);
   });
   protected readonly checks = computed(() => this.dashboard()?.checks ?? []);
   protected readonly unpaidVehicles = computed(() =>
@@ -360,6 +372,16 @@ export class Isuzu {
   protected updateVehicleSearch(event: Event): void {
     const target = event.target;
     if (target instanceof HTMLInputElement) this.vehicleSearch.set(target.value);
+  }
+
+  protected updateVehicleStatusFilter(event: Event): void {
+    const target = event.target;
+    if (!(target instanceof HTMLSelectElement)) return;
+
+    const status = target.value;
+    if (status === 'ALL' || status === 'IN_YARD' || status === 'DELIVERED' || status === 'PAID') {
+      this.vehicleStatusFilter.set(status);
+    }
   }
 
   protected openVehicleForm(): void {

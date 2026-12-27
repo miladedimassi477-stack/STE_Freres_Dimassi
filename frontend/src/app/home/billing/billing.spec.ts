@@ -1,5 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { CLIENT_BILLING_DEFAULTS } from '../client-billing-defaults';
+import { vi } from 'vitest';
+import { IsuzuApi, IsuzuDashboard } from '../isuzu/isuzu-api.service';
 import { Billing } from './billing';
 
 describe('Billing', () => {
@@ -7,7 +9,42 @@ describe('Billing', () => {
 
   beforeEach(async () => {
     window.localStorage.clear();
-    await TestBed.configureTestingModule({ imports: [Billing] }).compileComponents();
+    const dashboard: IsuzuDashboard = {
+      analytics: {
+        inYardCount: 1,
+        deliveredUnpaidCount: 0,
+        checksReceivedInPeriod: 0,
+        amountCollectedInPeriod: 0,
+        outstandingAmount: 0,
+      },
+      vehicles: [
+        {
+          id: 11,
+          reference: 'ISZ-9001',
+          description: 'Plateforme',
+          tonnage: 8,
+          vehicleType: 'Camion',
+          amountDue: 1000,
+          status: 'IN_YARD',
+          createdOn: '2026-12-01',
+          deliveryDriver: null,
+          deliveredOn: null,
+          checkId: null,
+          checkNumber: null,
+          paidOn: null,
+        },
+      ],
+      checks: [],
+    };
+    await TestBed.configureTestingModule({
+      imports: [Billing],
+      providers: [
+        {
+          provide: IsuzuApi,
+          useValue: { getDashboard: vi.fn(async () => dashboard) },
+        },
+      ],
+    }).compileComponents();
     fixture = TestBed.createComponent(Billing);
     fixture.detectChanges();
   });
@@ -144,6 +181,52 @@ describe('Billing', () => {
     expect(element.querySelector('.invoice-kind')?.textContent).not.toContain('À ENCAISSER');
     expect(element.querySelector('.invoice-tax-summary')?.textContent).toContain('Remise articles');
     expect(element.querySelector('.invoice-totals')?.textContent).toContain('Timbre fiscal');
+  });
+
+  it('creates an editable carossage certificate linked to an ISUZU product', async () => {
+    const element = fixture.nativeElement as HTMLElement;
+    const documentType = element.querySelector<HTMLSelectElement>('[name="documentType"]')!;
+    documentType.value = 'CAROSSAGE';
+    documentType.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const vehicleSelector = element.querySelector<HTMLSelectElement>(
+      '[name="carrossageVehicle"]',
+    )!;
+    vehicleSelector.value = '11';
+    vehicleSelector.dispatchEvent(new Event('change'));
+    const model = element.querySelector<HTMLInputElement>('[name="carrossage-vehicleModel"]')!;
+    const chassis = element.querySelector<HTMLInputElement>('[name="carrossage-chassisNumber"]')!;
+    const owner = element.querySelector<HTMLInputElement>('[name="carrossage-ownerName"]')!;
+    model.value = 'Camion plateau';
+    model.dispatchEvent(new Event('input'));
+    owner.value = 'Société Exemple';
+    owner.dispatchEvent(new Event('input'));
+    const safety = element.querySelector<HTMLInputElement>(
+      '[name="carrossage-safety-frontRearBumpers"]',
+    )!;
+    safety.checked = true;
+    safety.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    const printSheet = element.querySelector<HTMLElement>('#carrossage-print-sheet')!;
+    expect(vehicleSelector.options).toHaveLength(2);
+    expect(chassis.value).toBe('ISZ-9001');
+    expect(printSheet.textContent).toContain('CERTIFICAT DE MONTAGE DE CARROSSERIE');
+    expect(printSheet.textContent).toContain('Société Exemple');
+    expect(printSheet.textContent).toContain('ISZ-9001');
+    expect(printSheet.querySelector('.carrossage-check-selected')).not.toBeNull();
+    expect(printSheet.querySelectorAll('.carrossage-print-section')).toHaveLength(5);
+    expect(printSheet.textContent).toContain('تجهيزات السلامة');
+
+    const print = vi.spyOn(window, 'print').mockImplementation(() => undefined);
+    element.querySelector<HTMLButtonElement>('.billing-primary-button')!.click();
+    expect(print).toHaveBeenCalledOnce();
+    expect(printSheet.classList.contains('print-report-active')).toBe(true);
+    window.dispatchEvent(new Event('afterprint'));
+    print.mockRestore();
   });
 
   it('lets the user add and remove item rows without removing the last row', () => {
