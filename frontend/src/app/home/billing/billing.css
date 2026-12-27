@@ -54,6 +54,27 @@
   cursor: pointer;
 }
 
+.billing-blank-print-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: #78858a;
+  font-size: 11px;
+}
+
+.billing-blank-print-actions button {
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid #d7d4ca;
+  border-radius: 8px;
+  color: #3e586c;
+  background: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
 .billing-secondary-button {
   min-height: 32px;
   border-color: #d7d4ca;
@@ -515,6 +536,11 @@
 .billing-paper.isuzu-printable-bill .invoice-items th,
 .billing-paper.isuzu-printable-bill .invoice-delivery-table th {
   font-weight: 650;
+}
+
+.billing-paper.isuzu-printable-bill .invoice-items td,
+.billing-paper.isuzu-printable-bill .invoice-delivery-table td {
+  vertical-align: top;
 }
 
 .billing-paper.isuzu-printable-bill .invoice-seller p,

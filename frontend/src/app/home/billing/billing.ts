@@ -1,4 +1,4 @@
-import { Component, computed, signal } from '@angular/core';
+import { ChangeDetectorRef, Component, computed, inject, signal } from '@angular/core';
 import { COMPANY_BILLING_DEFAULTS } from '../company-billing-defaults';
 import { CLIENT_BILLING_DEFAULTS } from '../client-billing-defaults';
 import { amountToFrenchWords } from '../amount-to-words';
@@ -77,6 +77,7 @@ interface BillingDraft {
   templateUrl: './billing.html',
 })
 export class Billing {
+  private readonly changeDetector = inject(ChangeDetectorRef);
   protected readonly companyName = 'STE FRERES DIMASSI DE CONSTRUCTION METALLIQUE';
   protected readonly companyBilling = COMPANY_BILLING_DEFAULTS;
   protected readonly clientSource = signal<ClientSource>('OTHER');
@@ -195,6 +196,44 @@ export class Billing {
 
   protected printDocument(): void {
     printReport('#billing-print-sheet');
+  }
+
+  protected printBlankDocument(documentType: DocumentType): void {
+    const originalDraft = this.draft();
+    const restoreDraft = (): void => {
+      this.draft.set(originalDraft);
+      this.changeDetector.detectChanges();
+    };
+    const restoreAfterPrint = (): void => restoreDraft();
+
+    this.draft.set({
+      ...originalDraft,
+      documentType,
+      documentNumber: '',
+      documentDate: '',
+      clientCode: '',
+      clientName: '',
+      clientTaxId: '',
+      clientAddress: '',
+      clientPostalCode: '',
+      clientCity: '',
+      clientCountry: '',
+      clientPhone: '',
+      clientFax: '',
+      clientEmail: '',
+      preparedBy: '',
+      notes: '',
+      lines: [],
+    });
+    this.changeDetector.detectChanges();
+    window.addEventListener('afterprint', restoreAfterPrint, { once: true });
+    try {
+      printReport('#billing-print-sheet');
+    } catch (error: unknown) {
+      window.removeEventListener('afterprint', restoreAfterPrint);
+      restoreDraft();
+      throw error;
+    }
   }
 
   protected formatAmount(value: number): string {

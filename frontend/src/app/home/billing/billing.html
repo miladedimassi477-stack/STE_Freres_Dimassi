@@ -10,6 +10,22 @@
       Imprimer le document
     </button>
   </header>
+  <div class="billing-blank-print-actions" aria-label="Imprimer un document vierge">
+    <span>Imprimer un document vierge :</span>
+    <button type="button" aria-label="Imprimer un devis vierge" (click)="printBlankDocument('DEVIS')">
+      Devis vierge
+    </button>
+    <button type="button" aria-label="Imprimer une facture vierge" (click)="printBlankDocument('FACTURE')">
+      Facture vierge
+    </button>
+    <button
+      type="button"
+      aria-label="Imprimer un bon de livraison vierge"
+      (click)="printBlankDocument('BON_DE_LIVRAISON')"
+    >
+      Bon de livraison vierge
+    </button>
+  </div>
 
   <section class="billing-workspace" aria-label="Création et aperçu du document">
     <form class="billing-editor" (submit)="$event.preventDefault()">

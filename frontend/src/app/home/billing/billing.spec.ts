@@ -192,4 +192,37 @@ describe('Billing', () => {
     expect(document.body.classList.contains('print-report-mode')).toBe(false);
     print.mockRestore();
   });
+
+  it('prints blank templates for each document type without changing the current draft', () => {
+    const print = vi.spyOn(window, 'print').mockImplementation(() => undefined);
+    const element = fixture.nativeElement as HTMLElement;
+    const documentType = element.querySelector<HTMLSelectElement>('[name="documentType"]')!;
+    const documentNumber = element.querySelector<HTMLInputElement>('[name="documentNumber"]')!;
+    const originalNumber = documentNumber.value;
+    const blankPrintButtons = element.querySelectorAll<HTMLButtonElement>(
+      '.billing-blank-print-actions button',
+    );
+    const expectedTitles = ['DEVIS', 'FACTURE', 'BON DE LIVRAISON'];
+
+    expect(blankPrintButtons).toHaveLength(3);
+    for (const [index, button] of [...blankPrintButtons].entries()) {
+      button.click();
+      fixture.detectChanges();
+
+      expect(element.querySelector('.invoice-kind strong')?.textContent).toBe(expectedTitles[index]);
+      expect(element.querySelectorAll('.invoice-items tbody tr')).toHaveLength(0);
+      expect(element.querySelectorAll('.invoice-delivery-table tbody tr')).toHaveLength(0);
+      expect(document.querySelector('.invoice-items tbody tr')).toBeNull();
+      expect(documentNumber.value).toBe('');
+      expect(print).toHaveBeenCalledTimes(index + 1);
+
+      window.dispatchEvent(new Event('afterprint'));
+      fixture.detectChanges();
+      expect(documentType.value).toBe('DEVIS');
+      expect(documentNumber.value).toBe(originalNumber);
+      expect(element.querySelectorAll('.invoice-items tbody tr')).toHaveLength(1);
+    }
+
+    print.mockRestore();
+  });
 });
