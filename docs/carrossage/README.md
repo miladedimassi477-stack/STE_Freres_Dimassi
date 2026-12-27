@@ -17,6 +17,12 @@ The company-wide carrossier name, address, and phone are editable from
 commercial-document default; other owners can be entered directly, including
 Arabic names.
 
-`Annexe_B_certificat_montage_vierge.pdf` and `annexe_b_schemas.svg` are the
-provided reference files. The SVG is served to the printable page as a vector
-asset. The print template uses three A4 portrait page containers.
+The three `annexe_b_page-*.svg` files in this directory are the supplied page
+references. The print view uses each page as a vector background and overlays
+the filled fields as SVG text. Their served copies are under
+`frontend/public/assets/carrossage/`; field coordinates are maintained in
+`carrossage-print-layout.ts`.
+
+Printing uses three A4 portrait SVG pages at 100% with zero page margins. Noto
+Serif and Noto Naskh Arabic are self-hosted for embedded Latin and Arabic text;
+their Open Font License notices are included alongside the references.

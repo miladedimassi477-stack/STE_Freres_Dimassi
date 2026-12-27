@@ -7,6 +7,12 @@ import {
   formatCarrossageWeight,
   type CarrossageDraft,
 } from './carrossage-calculations';
+import {
+  createCarrossagePrintValues,
+} from './carrossage-print-layout';
+import { CarrossagePrintPage1 } from './carrossage-print-page-1';
+import { CarrossagePrintPage2 } from './carrossage-print-page-2';
+import { CarrossagePrintPage3 } from './carrossage-print-page-3';
 import { CLIENT_BILLING_DEFAULTS } from '../client-billing-defaults';
 import {
   CarrossageApi,
@@ -40,6 +46,7 @@ const field = (
 
 @Component({
   selector: 'app-carrossage',
+  imports: [CarrossagePrintPage1, CarrossagePrintPage2, CarrossagePrintPage3],
   styleUrl: './carrossage.css',
   templateUrl: './carrossage.html',
 })
@@ -132,6 +139,9 @@ export class Carrossage implements OnInit {
   protected readonly saving = signal(false);
   protected readonly printMode = signal<'draft' | 'final' | null>(null);
   protected readonly calculated = computed(() => calculateCarrossage(this.draft()));
+  protected readonly printValues = computed(() =>
+    createCarrossagePrintValues(this.draft(), this.calculated()),
+  );
   protected readonly isDraft = computed(() => this.printMode() === 'draft');
 
   ngOnInit(): void {
@@ -300,8 +310,7 @@ export class Carrossage implements OnInit {
     if (!saved) return;
     this.printMode.set(finalize ? 'final' : 'draft');
     this.actionError.set('');
-    window.addEventListener('afterprint', () => void this.afterPrint(saved.id, finalize), { once: true });
-    requestAnimationFrame(() => window.print());
+    this.schedulePrint(() => void this.afterPrint(saved.id, finalize));
   }
 
   protected async reprint(item: CarrossageListItem): Promise<void> {
@@ -309,12 +318,7 @@ export class Carrossage implements OnInit {
       const record = await this.api.get(item.id);
       this.loadRecordIntoEditor(record);
       this.printMode.set(record.status === 'FINAL' ? 'final' : 'draft');
-      window.addEventListener(
-        'afterprint',
-        () => void this.afterPrint(record.id, record.status === 'FINAL'),
-        { once: true },
-      );
-      requestAnimationFrame(() => window.print());
+      this.schedulePrint(() => void this.afterPrint(record.id, record.status === 'FINAL'));
     } catch (error: unknown) {
       this.actionError.set(this.errorMessage(error, 'Le certificat n’a pas pu être réimprimé.'));
     }
@@ -324,6 +328,7 @@ export class Carrossage implements OnInit {
     if (this.saving()) return;
     this.editing.set(false);
     this.printMode.set(null);
+    document.body.classList.remove('carrossage-print-mode');
     this.actionError.set('');
     void this.loadRecords();
   }
@@ -358,6 +363,7 @@ export class Carrossage implements OnInit {
 
   private async afterPrint(id: number, finalize: boolean): Promise<void> {
     this.printMode.set(null);
+    document.body.classList.remove('carrossage-print-mode');
     if (finalize) {
       try {
         const saved = await this.api.markPrinted(id);
@@ -374,6 +380,60 @@ export class Carrossage implements OnInit {
       this.notice.set('Impression du brouillon terminée ; le certificat reste en brouillon.');
     }
     await this.loadRecords();
+  }
+
+  private schedulePrint(afterPrint: () => void): void {
+    document.body.classList.add('carrossage-print-mode');
+    requestAnimationFrame(() => {
+      void this.waitForPrintAssets()
+        .then(() => {
+          window.addEventListener('afterprint', afterPrint, { once: true });
+          window.print();
+        })
+        .catch((error: unknown) => {
+          this.printMode.set(null);
+          document.body.classList.remove('carrossage-print-mode');
+          const reason = error instanceof Error ? ` ${error.message}` : '';
+          this.actionError.set(`Le certificat n’a pas été imprimé : les pages ou les polices n’ont pas pu être chargées.${reason}`);
+        });
+    });
+  }
+
+  private async waitForPrintAssets(): Promise<void> {
+    if (!('fonts' in document)) return;
+
+    const [serifFaces, arabicFaces] = await Promise.all([
+      document.fonts.load('700 7px "Noto Serif"', 'ANNEXE'),
+      document.fonts.load('700 7px "Noto Naskh Arabic"', 'مرحبا'),
+    ]);
+    if (!serifFaces.length || !arabicFaces.length) {
+      throw new Error('Les polices intégrées Noto Serif / Noto Naskh Arabic sont indisponibles.');
+    }
+
+    const sources = Array.from(
+      document.querySelectorAll<SVGImageElement>('.print-document .print-svg-page image'),
+    )
+      .map((image) => image.getAttribute('href'))
+      .filter((source): source is string => source !== null);
+    if (sources.length !== 3) {
+      throw new Error('Les trois pages SVG du certificat sont introuvables.');
+    }
+
+    await Promise.all(sources.map((source) => this.loadPrintImage(source)));
+    await document.fonts.ready;
+  }
+
+  private loadPrintImage(source: string): Promise<void> {
+    return new Promise((resolve, reject) => {
+      const image = new Image();
+      image.onload = () => resolve();
+      image.onerror = () => reject(new Error(`Ressource SVG inaccessible : ${source}`));
+      image.src = source;
+      if (image.complete) {
+        if (image.naturalWidth > 0) resolve();
+        else reject(new Error(`Ressource SVG inaccessible : ${source}`));
+      }
+    });
   }
 
   private errorMessage(error: unknown, fallback: string): string {

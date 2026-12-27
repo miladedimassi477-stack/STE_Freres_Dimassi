@@ -43,6 +43,46 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+@page carrossage-annex-b {
+  size: A4 portrait;
+  margin: 0;
+}
+
+@media print {
+  body.carrossage-print-mode,
+  body.carrossage-print-mode app-root,
+  body.carrossage-print-mode app-home,
+  body.carrossage-print-mode .workspace-shell,
+  body.carrossage-print-mode .workspace-main {
+    width: 210mm !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  body.carrossage-print-mode .workspace-shell {
+    display: block !important;
+  }
+
+  body.carrossage-print-mode .sidebar,
+  body.carrossage-print-mode .sidebar-backdrop,
+  body.carrossage-print-mode .workspace-topbar,
+  body.carrossage-print-mode .workspace-main > :not(app-carrossage) {
+    display: none !important;
+  }
+
+  body.carrossage-print-mode app-carrossage {
+    display: block !important;
+    position: static !important;
+    width: 210mm !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+}
+
 button,
 input {
   font: inherit;

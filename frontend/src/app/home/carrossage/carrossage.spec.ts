@@ -5,7 +5,7 @@ import { CarrossageApi } from './carrossage-api.service';
 import { DEFAULT_CARROSSAGE_DRAFT } from './carrossage-calculations';
 
 describe('Carrossage print template', () => {
-  it('keeps three print pages and wraps a long Arabic owner name', async () => {
+  it('renders the three reference SVG pages and preserves a long Arabic owner name', async () => {
     const api = {
       list: vi.fn().mockResolvedValue([]),
       getSettings: vi.fn().mockResolvedValue({
@@ -58,9 +58,21 @@ describe('Carrossage print template', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
-    expect(element.querySelectorAll('.print-page')).toHaveLength(3);
-    expect(element.querySelector('.print-page [dir="auto"]')?.textContent).toContain('شركة عائلية');
+    const pages = element.querySelectorAll<SVGSVGElement>('.print-svg-page');
+    expect(pages).toHaveLength(3);
+    expect(Array.from(pages).map((page) => page.getAttribute('width'))).toEqual([
+      '210mm',
+      '210mm',
+      '210mm',
+    ]);
+    expect(Array.from(pages).map((page) => page.querySelector('image')?.getAttribute('href'))).toEqual([
+      '/assets/carrossage/annexe_b_page-1.svg',
+      '/assets/carrossage/annexe_b_page-2.svg',
+      '/assets/carrossage/annexe_b_page-3.svg',
+    ]);
+    expect(pages[0].textContent).toContain('شركة عائلية ذات اسم تجاري طويل جداً');
     printFrame.callback?.(0);
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
     expect(printSpy).toHaveBeenCalledOnce();
 
     window.dispatchEvent(new Event('afterprint'));
