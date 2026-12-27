@@ -167,7 +167,7 @@ export class Bank implements OnInit {
         await this.api.withdrawPool('BANK', {
           amount,
           occurredOn: this.occurredOn(),
-          description: 'Retrait d’argent de la Banque',
+          description: this.chequeNote().trim() || 'Retrait d’argent de la Banque',
           paymentMethod: this.paymentMethod(),
         });
       } else if (this.modal() === 'edit') {

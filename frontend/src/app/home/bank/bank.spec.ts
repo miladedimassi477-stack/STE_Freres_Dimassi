@@ -20,10 +20,10 @@ describe('Bank', () => {
     fixture.detectChanges();
   });
 
-  it('shows bank balance and the cheque and withdrawal actions', () => {
+  it('shows bank balance and the income and withdrawal actions', () => {
     const element = fixture.nativeElement as HTMLElement;
     expect(element.textContent).toContain('125,00');
-    expect(element.textContent).toContain('Ajouter un chèque');
+    expect(element.textContent).toContain('Ajouter de l’argent');
     expect(element.textContent).toContain('Retirer de l’argent');
   });
 
@@ -75,6 +75,36 @@ describe('Bank', () => {
     const method = element.querySelector('.bank-modal select') as HTMLSelectElement;
     expect(method).not.toBeNull();
     expect(['CHEQUE', 'VIREMENT', 'ESPECES']).toContain(method.value);
+  });
+
+  it('saves the reason entered for a bank withdrawal', async () => {
+    const element = fixture.nativeElement as HTMLElement;
+    const withdrawButton = Array.from(
+      element.querySelectorAll<HTMLButtonElement>('.bank-actions button'),
+    ).find((button) => button.textContent?.includes('Retirer')) as HTMLButtonElement;
+    withdrawButton.click();
+    fixture.detectChanges();
+
+    const amount = element.querySelector<HTMLInputElement>('.bank-modal input[type="number"]')!;
+    amount.value = '20';
+    amount.dispatchEvent(new Event('input', { bubbles: true }));
+    const withdrawalDate = element.querySelector<HTMLInputElement>('.bank-modal input[type="date"]')!.value;
+    const description = element.querySelector<HTMLInputElement>('.bank-modal input[type="text"]')!;
+    expect(description.closest('label')?.textContent).toContain('Dépense / motif');
+    description.value = 'Achat de pièces';
+    description.dispatchEvent(new Event('input', { bubbles: true }));
+    const method = element.querySelector<HTMLSelectElement>('.bank-modal select')!;
+    method.value = 'VIREMENT';
+    method.dispatchEvent(new Event('change', { bubbles: true }));
+    element.querySelector<HTMLButtonElement>('.bank-modal-actions button:last-child')!.click();
+    await fixture.whenStable();
+
+    expect(api.withdrawPool).toHaveBeenCalledWith('BANK', {
+      amount: 20,
+      occurredOn: withdrawalDate,
+      description: 'Achat de pièces',
+      paymentMethod: 'VIREMENT',
+    });
   });
 
   it('edits bank withdrawal amount, date, description and payment method', async () => {

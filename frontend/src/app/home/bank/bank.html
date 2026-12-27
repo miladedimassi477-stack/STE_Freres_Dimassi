@@ -11,7 +11,7 @@
         <div class="bank-total" aria-live="polite">{{ formatAmount(pool().bankTotal) }} <span>TND</span></div>
       }
       <div class="bank-actions">
-        <button class="bank-action-primary" type="button" (click)="openModal('income')"><span aria-hidden="true">↗</span> Ajouter un chèque</button>
+        <button class="bank-action-primary" type="button" (click)="openModal('income')"><span aria-hidden="true">↗</span> Ajouter de l’argent</button>
         <button type="button" (click)="openModal('withdraw')"><span aria-hidden="true">↘</span> Retirer de l’argent</button>
       </div>
     </div>
@@ -170,7 +170,7 @@
           <span class="bank-modal-icon" aria-hidden="true">{{ modal() === 'income' || (modal() === 'edit' && selectedMovement()?.direction === 'INFLOW') ? '↗' : '↘' }}</span>
           <div>
             <p>{{ modal() === 'income' ? 'ENTRÉE SUR LE COMPTE' : modal() === 'withdraw' ? 'RETRAIT BANCAIRE' : modal() === 'edit' ? (editingWithdrawal() ? 'MODIFIER UN RETRAIT' : 'MODIFIER UN DÉPÔT') : (selectedMovement()?.direction === 'OUTFLOW' ? 'SUPPRIMER UN RETRAIT' : 'SUPPRIMER UN DÉPÔT') }}</p>
-            <h2 id="bank-modal-title">{{ modal() === 'income' ? 'Ajouter un chèque' : modal() === 'withdraw' ? 'Retirer de l’argent' : modal() === 'edit' ? (editingWithdrawal() ? 'Modifier le retrait' : 'Modifier le chèque') : (selectedMovement()?.direction === 'OUTFLOW' ? 'Supprimer le retrait' : 'Supprimer le dépôt') }}</h2>
+            <h2 id="bank-modal-title">{{ modal() === 'income' ? 'Ajouter de l’argent' : modal() === 'withdraw' ? 'Retirer de l’argent' : modal() === 'edit' ? (editingWithdrawal() ? 'Modifier le retrait' : 'Modifier le chèque') : (selectedMovement()?.direction === 'OUTFLOW' ? 'Supprimer le retrait' : 'Supprimer le dépôt') }}</h2>
           </div>
           <button type="button" aria-label="Fermer" (click)="closeModal()">×</button>
         </header>
@@ -185,11 +185,11 @@
         } @else {
         <div class="bank-modal-fields">
           <label><span>Montant <small>TND</small></span><input type="number" min="0.001" step="0.001" placeholder="0,000" [value]="amount()" (input)="updateAmount($event)" /></label>
-          <label><span>{{ modal() === 'income' || (modal() === 'edit' && selectedMovement()?.direction === 'INFLOW') ? 'Date du chèque' : 'Date du retrait' }}</span><input type="date" [max]="maxDate" [value]="occurredOn()" (input)="updateDate($event)" /></label>
+          <label><span>{{ modal() === 'income' ? 'Date de l’entrée' : modal() === 'edit' && selectedMovement()?.direction === 'INFLOW' ? 'Date du chèque' : 'Date du retrait' }}</span><input type="date" [max]="maxDate" [value]="occurredOn()" (input)="updateDate($event)" /></label>
           @if (modal() === 'income' || (modal() === 'edit' && selectedMovement()?.direction === 'INFLOW')) {
-            <label><span>Numéro ou note <small>FACULTATIF</small></span><input type="text" maxlength="160" placeholder="Ex. numéro de chèque" [value]="chequeNote()" (input)="updateChequeNote($event)" /></label>
-          } @else if (editingWithdrawal()) {
-            <label><span>Détail du retrait <small>FACULTATIF</small></span><input type="text" maxlength="160" placeholder="Motif ou référence" [value]="chequeNote()" (input)="updateChequeNote($event)" /></label>
+            <label><span>Note ou référence <small>FACULTATIF</small></span><input type="text" maxlength="160" placeholder="Ex. numéro de chèque" [value]="chequeNote()" (input)="updateChequeNote($event)" /></label>
+          } @else if (modal() === 'withdraw' || editingWithdrawal()) {
+            <label><span>Dépense / motif <small>FACULTATIF</small></span><input type="text" maxlength="160" placeholder="Ex. achat de fournitures" [value]="chequeNote()" (input)="updateChequeNote($event)" /></label>
           }
           @if (modal() === 'withdraw' || editingWithdrawal()) {
             <label><span>Type de paiement <small>OBLIGATOIRE</small></span>
