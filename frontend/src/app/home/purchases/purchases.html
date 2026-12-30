@@ -230,7 +230,12 @@
           <form (submit)="saveInvoice($event)">
             <label class="purchase-image-picker">
               <span>Photo de la facture {{ dialog() === 'edit' ? '(facultative)' : '*' }}</span>
-              <input type="file" accept="image/*" [required]="dialog() === 'create'" (change)="chooseImage($event)" />
+              <input
+                type="file"
+                accept="image/*"
+                [attr.aria-required]="dialog() === 'create' ? 'true' : null"
+                (change)="chooseImage($event)"
+              />
               @if (imagePreview()) {
                 <img [src]="imagePreview()" alt="Aperçu de la nouvelle photo de facture" />
               } @else if (dialog() === 'edit' && selectedInvoice(); as invoice) {
