@@ -85,13 +85,14 @@ describe('TrackingSystem / Bureau', () => {
     fixture.detectChanges();
   });
 
-  it('shows the Bureau title, balance and two detail tabs', () => {
+  it('shows Bureau movements without a balance card and two detail tabs', () => {
     const element = fixture.nativeElement as HTMLElement;
-    expect(element.textContent).toContain('Solde du Bureau');
-    expect(element.textContent).toContain('300,00');
+    expect(element.textContent).toContain('Mouvements du Bureau');
+    expect(element.textContent).not.toContain('Solde du Bureau');
     expect(element.querySelectorAll('.bureau-tab')).toHaveLength(2);
     expect(element.textContent).not.toContain('Soldes personnels');
-    expect(element.querySelector('.bureau-overview')).not.toBeNull();
+    expect(element.querySelector('.bureau-balance-card')).toBeNull();
+    expect(element.querySelector('.bureau-history')).not.toBeNull();
   });
 
   it('shows the reimbursement action only for the highest spender', () => {
@@ -100,15 +101,6 @@ describe('TrackingSystem / Bureau', () => {
     fixture.detectChanges();
     expect(element.querySelector('.bureau-reimbursement-action button')?.textContent).toContain('Ajouter un remboursement');
     expect(element.querySelector('.bureau-reimbursement-action')?.previousElementSibling?.classList.contains('bureau-spending-difference')).toBe(true);
-  });
-
-  it('shows separate Bureau inflow and outflow summaries', () => {
-    const element = fixture.nativeElement as HTMLElement;
-    const metrics = element.querySelector('.bureau-metrics')?.textContent ?? '';
-    expect(metrics).toContain('Total des entrées');
-    expect(metrics).toContain('75,00 TND');
-    expect(metrics).toContain('Total des sorties');
-    expect(metrics).toContain('75,00 TND');
   });
 
   it('switches to the detail selected by each tab', () => {

@@ -13,7 +13,7 @@ import {
 } from '../hrms/hrms-api.service';
 
 type ModalType = 'withdraw' | 'income' | 'spending' | 'ancient-spending' | 'ancient-settle' | 'reimburse' | 'edit' | 'delete' | null;
-type BureauSection = 'balance' | 'spending';
+type BureauSection = 'movements' | 'spending';
 
 @Component({
   imports: [],
@@ -37,7 +37,7 @@ export class TrackingSystem implements OnInit {
   protected readonly occurredOn = signal(this.maxDate);
   protected readonly description = signal('');
   protected readonly spendingUser = signal('Sami');
-  protected readonly activeSection = signal<BureauSection>('balance');
+  protected readonly activeSection = signal<BureauSection>('movements');
   protected readonly movements = signal<MoneyMovement[]>([]);
   protected readonly spendingLogs = signal<MoneyMovement[]>([]);
   protected readonly pool = signal<PoolSummary>({ bureauTotal: 0, bankTotal: 0, companyTotal: 0 });
@@ -64,16 +64,6 @@ export class TrackingSystem implements OnInit {
   );
   protected readonly ziedLogs = computed(() =>
     this.spendingLogs().filter((item) => this.sameAccount(item.createdBy, 'Zied')),
-  );
-  protected readonly bureauIncomeTotal = computed(() =>
-    this.movements()
-      .filter((item) => item.direction === 'INFLOW')
-      .reduce((total, item) => total + item.amount, 0),
-  );
-  protected readonly bureauOutflowTotal = computed(() =>
-    this.movements()
-      .filter((item) => item.direction === 'OUTFLOW')
-      .reduce((total, item) => total + item.amount, 0),
   );
   protected readonly maximumReimbursement = computed(() => {
     const highestSpender = this.difference().highestSpender;

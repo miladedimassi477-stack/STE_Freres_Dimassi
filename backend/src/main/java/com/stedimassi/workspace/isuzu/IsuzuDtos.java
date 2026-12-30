@@ -44,6 +44,7 @@ public final class IsuzuDtos {
     public record VehicleResponse(
             Long id,
             String reference,
+            String documentCode,
             String description,
             BigDecimal tonnage,
             String vehicleType,
@@ -80,6 +81,7 @@ public final class IsuzuDtos {
             String companyName,
             String billNumber,
             String vehicleReference,
+            String documentCode,
             String description,
             BigDecimal tonnage,
             String vehicleType,

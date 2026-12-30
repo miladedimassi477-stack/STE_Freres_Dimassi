@@ -60,6 +60,7 @@ describe('Isuzu', () => {
     api.dashboard.vehicles.push({
       id: 5,
       reference: 'ISZ-005',
+      documentCode: 'ISZ-000005',
       description: 'Plateforme compacte',
       tonnage: 5,
       vehicleType: 'Camion',
@@ -585,6 +586,7 @@ function createApi() {
     {
       id: 1,
       reference: 'ISZ-001',
+      documentCode: 'ISZ-000001',
       description: 'Plateforme en fabrication',
       tonnage: 12,
       vehicleType: 'Camion',
@@ -600,6 +602,7 @@ function createApi() {
     {
       id: 2,
       reference: 'ISZ-002',
+      documentCode: 'ISZ-000002',
       description: 'Plateforme',
       tonnage: 8,
       vehicleType: 'Remorque',
@@ -615,6 +618,7 @@ function createApi() {
     {
       id: 3,
       reference: 'ISZ-003',
+      documentCode: 'ISZ-000003',
       description: 'Plateforme',
       tonnage: 6,
       vehicleType: 'Camion',
@@ -630,6 +634,7 @@ function createApi() {
     {
       id: 4,
       reference: 'ISZ-004',
+      documentCode: 'ISZ-000004',
       description: 'Plateforme lourde',
       tonnage: 9,
       vehicleType: 'Remorque',
@@ -667,6 +672,7 @@ function createApi() {
   const invoice: IsuzuInvoice = {
     companyName: 'STE FRERES DIMASSI DE CONSTRUCTION METALLIQUE',
     billNumber: 'ISUZU-ISZ-003',
+    documentCode: 'ISZ-000003',
     vehicleReference: 'ISZ-003',
     description: 'Plateforme',
     tonnage: 6,

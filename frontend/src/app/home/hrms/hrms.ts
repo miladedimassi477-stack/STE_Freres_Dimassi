@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, HostListener, OnInit, computed, inject, signal } from '@angular/core';
 import {
   Advance,
   AuditRecord,
@@ -9,7 +9,7 @@ import {
   Payment,
   Worker,
 } from './hrms-api.service';
-import { downloadCsv, printReport } from '../report-export';
+import { downloadCsv } from '../report-export';
 
 type AttendanceChoice = 'unrecorded' | AttendanceStatus;
 type HrmsSection = 'attendance' | 'payroll' | 'workers';
@@ -55,6 +55,7 @@ export class Hrms implements OnInit {
   protected readonly deleteError = signal('');
   protected readonly archivedVisible = signal(false);
   protected readonly formError = signal('');
+  protected readonly printWorkerIds = signal<number[]>([]);
 
   protected readonly weekDays = computed<WeekDay[]>(() => {
     const start = new Date(`${this.selectedWeek()}T12:00:00`);
@@ -465,8 +466,66 @@ export class Hrms implements OnInit {
     );
   }
 
-  protected printPayroll(): void {
-    printReport('#payroll-report-region');
+  protected printPayroll(workerId?: number): void {
+    const workers = workerId == null
+      ? this.activeWorkers()
+      : this.activeWorkers().filter((worker) => worker.id === workerId);
+    if (workers.length === 0) return;
+    this.printWorkerIds.set(workers.map((worker) => worker.id));
+    document.body.classList.add('hrms-payroll-print-mode');
+    window.setTimeout(() => window.print(), 0);
+  }
+
+  protected printableWorkers(): Worker[] {
+    const selected = new Set(this.printWorkerIds());
+    return this.activeWorkers().filter((worker) => selected.has(worker.id));
+  }
+
+  protected getWeekAdvances(workerId: number): Advance[] {
+    return this.recentAdvances().filter((advance) => advance.workerId === workerId);
+  }
+
+  protected getWeekAdvanceTotal(workerId: number): number {
+    return this.getWeekAdvances(workerId)
+      .reduce((total, advance) => total + Math.round(advance.amount * 1000), 0) / 1000;
+  }
+
+  protected attendanceLabel(status: AttendanceChoice): string {
+    switch (status) {
+      case 'FULL_DAY':
+        return 'Journée complète';
+      case 'HALF_DAY':
+        return 'Demi-journée';
+      case 'ABSENT':
+        return 'Absent';
+      default:
+        return 'Non saisie';
+    }
+  }
+
+  protected getWeekPayment(workerId: number): Payment | null {
+    return this.getPayroll(workerId)?.payment ?? null;
+  }
+
+  protected getTotalPaidThisWeek(workerId: number): number {
+    const advances = Math.round(this.getWeekAdvanceTotal(workerId) * 1000);
+    const paid = Math.round((this.getWeekPayment(workerId)?.cashPaid ?? 0) * 1000);
+    return (advances + paid) / 1000;
+  }
+
+  protected getRemainingPay(workerId: number): number {
+    const payroll = this.getPayroll(workerId);
+    if (!payroll) return 0;
+    const gross = Math.round(payroll.earnedPay * 1000);
+    const paid = Math.round((payroll.payment?.cashPaid ?? 0) * 1000);
+    const deducted = Math.round((payroll.payment?.advanceDeduction ?? 0) * 1000);
+    return Math.max(0, gross - paid - deducted) / 1000;
+  }
+
+  @HostListener('window:afterprint')
+  protected finishPayrollPrint(): void {
+    document.body.classList.remove('hrms-payroll-print-mode');
+    this.printWorkerIds.set([]);
   }
 
   protected isExpectedPayrollWeek(worker: Worker): boolean {

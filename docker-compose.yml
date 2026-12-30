@@ -49,7 +49,10 @@ services:
       APP_ALERTS_DISK_PATH: "${APP_ALERTS_DISK_PATH:-/}"
       APP_ALERTS_DISK_MIN_FREE_PERCENT: "${APP_ALERTS_DISK_MIN_FREE_PERCENT:-10}"
       APP_ALERTS_DISK_CHECK_INTERVAL_MS: "${APP_ALERTS_DISK_CHECK_INTERVAL_MS:-3600000}"
+      APP_UPLOAD_DIRECTORY: /var/lib/ste/uploads
       SERVER_FORWARD_HEADERS_STRATEGY: framework
+    volumes:
+      - facture_uploads:/var/lib/ste/uploads
     ports:
       - "127.0.0.1:${API_HOST_PORT:-18081}:8081"
     depends_on:
@@ -76,3 +79,4 @@ services:
 
 volumes:
   mysql_data:
+  facture_uploads:

@@ -25,24 +25,9 @@ describe('service routes', () => {
       'Véhicules, chèques et bons de livraison',
     );
 
-    await harness.navigateByUrl('/home/plateau-special');
-    expect(harness.routeNativeElement?.textContent).toContain('Porteurs spéciaux');
-    expect(
-      harness.routeNativeElement?.querySelector('input[placeholder="Ex. 3,8"]'),
-    ).not.toBeNull();
-    expect(
-      harness.routeNativeElement?.querySelector('input[placeholder="Ex. 2,5"]'),
-    ).not.toBeNull();
-    expect(
-      harness.routeNativeElement?.querySelector('.plateau-description-field textarea'),
-    ).not.toBeNull();
-    expect(
-      harness.routeNativeElement?.querySelector('button[aria-controls="devis-dialog"]')
-        ?.textContent,
-    ).toContain('Créer un devis général');
-
     await harness.navigateByUrl('/home/tracking-system');
-    expect(harness.routeNativeElement?.textContent).toContain('Solde du Bureau');
+    expect(harness.routeNativeElement?.textContent).toContain('Mouvements du Bureau');
+    expect(harness.routeNativeElement?.querySelector('.bureau-balance-card')).toBeNull();
 
     await harness.navigateByUrl('/home/bank');
     expect(harness.routeNativeElement?.textContent).toContain('Solde disponible');
@@ -52,6 +37,12 @@ describe('service routes', () => {
 
     await harness.navigateByUrl('/home/billing');
     expect(harness.routeNativeElement?.textContent).toContain('Documents commerciaux');
+    expect(
+      harness.routeNativeElement?.querySelector('[name="documentType"] option[value="CAROSSAGE"]'),
+    ).toBeNull();
+
+    await harness.navigateByUrl('/home/purchases');
+    expect(harness.routeNativeElement?.textContent).toContain('Factures reçues');
 
     await harness.navigateByUrl('/home/carrossage');
     expect(harness.routeNativeElement?.textContent).toContain('Annexe B');

@@ -1,0 +1,283 @@
+<main class="purchases-page" aria-labelledby="purchases-title">
+  <header class="purchases-hero">
+    <div>
+      <p class="purchases-eyebrow">GESTION FINANCIÈRE · ACHATS</p>
+      <h1 id="purchases-title">Factures reçues</h1>
+      <p>Retrouvez les factures fournisseurs et suivez les paiements effectués.</p>
+    </div>
+    <button class="purchases-add-button" type="button" (click)="openCreateDialog()">
+      <span aria-hidden="true">＋</span> Ajouter une facture
+    </button>
+  </header>
+
+  <section class="purchases-global-total" aria-label="Montant restant global">
+    <span class="purchases-total-icon" aria-hidden="true">↘</span>
+    <div>
+      <p>RESTE À PAYER · TOUTES LES FACTURES</p>
+      @if (loading()) {
+        <strong class="purchases-total-skeleton" role="status">Chargement…</strong>
+      } @else {
+        @for (total of [globalRemaining()]; track total) {
+          <strong aria-live="polite">{{ formatAmount(total) }} <small>TND</small></strong>
+        }
+      }
+    </div>
+    <span class="purchases-total-caption">Total indépendant des filtres</span>
+  </section>
+
+  @if (loadError()) {
+    <div class="purchases-alert purchases-alert-error" role="alert">
+      <span>{{ loadError() }}</span>
+      <button type="button" (click)="load()">Réessayer</button>
+    </div>
+  }
+  @if (feedback()) {
+    <p class="purchases-alert purchases-alert-success" role="status">{{ feedback() }}</p>
+  }
+  @if (actionError() && !dialog()) {
+    <p class="purchases-alert purchases-alert-error" role="alert">{{ actionError() }}</p>
+  }
+
+  <section class="purchases-gallery" aria-labelledby="purchases-gallery-title">
+    <header class="purchases-gallery-heading">
+      <div>
+        <p class="purchases-section-kicker">VOTRE ARCHIVE</p>
+        <h2 id="purchases-gallery-title">Galerie des factures</h2>
+      </div>
+      <div class="purchases-filters">
+        <label>
+          <span>Rechercher</span>
+          <input
+            type="search"
+            placeholder="Fournisseur, note ou date"
+            [value]="query()"
+            (input)="updateQuery($event)"
+          />
+        </label>
+        <label>
+          <span>État</span>
+          <select [value]="statusFilter()" (change)="updateStatus($event)">
+            <option value="ALL">Tous les états</option>
+            <option value="UNPAID">Non payées</option>
+            <option value="PARTIAL">Partiellement payées</option>
+            <option value="PAID">Payées</option>
+          </select>
+        </label>
+        <span class="purchases-result-count">{{ filteredInvoices().length }} facture(s)</span>
+      </div>
+    </header>
+
+    @if (loading()) {
+      <div class="purchases-loading" role="status">Chargement des factures reçues…</div>
+    } @else if (invoices().length === 0) {
+      <div class="purchases-empty">
+        <span aria-hidden="true">▧</span>
+        <h3>Aucune facture reçue</h3>
+        <p>Ajoutez une photo de facture pour suivre vos achats et règlements.</p>
+        <button type="button" (click)="openCreateDialog()">Ajouter une facture</button>
+      </div>
+    } @else if (filteredInvoices().length === 0) {
+      <div class="purchases-empty purchases-empty-filtered">
+        <h3>Aucun résultat</h3>
+        <p>Essayez une autre recherche ou modifiez le filtre d’état.</p>
+      </div>
+    } @else {
+      <div class="purchases-grid">
+        @for (invoice of filteredInvoices(); track invoice.id) {
+          <article
+            class="purchase-card"
+            [class.purchase-card-paid]="invoice.status === 'PAID'"
+            [class.purchase-card-partial]="invoice.status === 'PARTIAL'"
+          >
+            <button
+              class="purchase-card-image-button"
+              type="button"
+              [attr.aria-label]="'Ouvrir la facture de ' + (invoice.supplierName || 'fournisseur inconnu')"
+              (click)="openDetail(invoice)"
+            >
+              <img [src]="invoiceImageUrl(invoice)" alt="Photo de la facture reçue" loading="lazy" />
+              <span class="purchase-zoom-hint" aria-hidden="true">Agrandir</span>
+            </button>
+            <div class="purchase-card-content">
+              <header class="purchase-card-heading">
+                <div>
+                  <h3>{{ invoice.supplierName || 'Fournisseur non indiqué' }}</h3>
+                  <p>{{ formatDate(invoice.factureDate) }}</p>
+                </div>
+                <span
+                  class="purchase-status"
+                  [class.purchase-status-unpaid]="invoice.status === 'UNPAID'"
+                  [class.purchase-status-paid]="invoice.status === 'PAID'"
+                  [class.purchase-status-partial]="invoice.status === 'PARTIAL'"
+                >{{ statusLabel(invoice.status) }}</span>
+              </header>
+              <dl class="purchase-card-amounts">
+                <div><dt>Total</dt><dd>{{ formatAmount(invoice.totalAmount) }} TND</dd></div>
+                <div><dt>Payé</dt><dd class="purchase-paid">{{ formatAmount(invoice.paidAmount) }} TND</dd></div>
+                <div><dt>Reste</dt><dd class="purchase-remaining">{{ formatAmount(invoice.remainingAmount) }} TND</dd></div>
+              </dl>
+              <button class="purchase-card-open" type="button" (click)="openDetail(invoice)">
+                Voir la facture et les paiements <span aria-hidden="true">→</span>
+              </button>
+            </div>
+          </article>
+        }
+      </div>
+    }
+  </section>
+
+  <dialog
+    #detailDialog
+    id="purchase-detail-dialog"
+    class="purchase-detail-dialog"
+    aria-labelledby="purchase-detail-title"
+    (click)="closeDetailOnBackdrop($event)"
+  >
+    @if (selectedInvoice(); as invoice) {
+      <section class="purchase-detail-content" (click)="$event.stopPropagation()">
+        <header class="purchase-detail-header">
+          <div>
+            <p class="purchases-section-kicker">DÉTAIL DE LA FACTURE</p>
+            <h2 id="purchase-detail-title">{{ invoice.supplierName || 'Fournisseur non indiqué' }}</h2>
+            <p>{{ formatDate(invoice.factureDate) }} · {{ statusLabel(invoice.status) }}</p>
+          </div>
+          <button class="purchase-close-button" type="button" aria-label="Fermer" (click)="closeDetail()">×</button>
+        </header>
+
+        <div class="purchase-detail-layout">
+          <div class="purchase-detail-photo">
+            <div class="purchase-photo-toolbar">
+              <button type="button" (click)="toggleZoom()">{{ zoomed() ? 'Réduire' : 'Zoomer' }}</button>
+              <button type="button" (click)="printImage()">Imprimer la photo</button>
+            </div>
+            <div class="purchase-photo-viewport" [class.purchase-photo-zoomed]="zoomed()">
+              <img id="purchase-print-image" [src]="invoiceImageUrl(invoice)" alt="Photo originale de la facture" />
+            </div>
+          </div>
+
+          <div class="purchase-detail-info">
+            <dl class="purchase-detail-totals">
+              <div><dt>Total de la facture</dt><dd>{{ formatAmount(invoice.totalAmount) }} TND</dd></div>
+              <div><dt>Total payé</dt><dd>{{ formatAmount(invoice.paidAmount) }} TND</dd></div>
+              <div class="purchase-detail-balance"><dt>Montant restant</dt><dd>{{ formatAmount(invoice.remainingAmount) }} TND</dd></div>
+            </dl>
+            @if (invoice.description) {
+              <section class="purchase-description">
+                <h3>Note / description</h3>
+                <p>{{ invoice.description }}</p>
+              </section>
+            }
+
+            <section class="purchase-payments" aria-labelledby="purchase-payments-title">
+              <header>
+                <div><p class="purchases-section-kicker">HISTORIQUE</p><h3 id="purchase-payments-title">Paiements</h3></div>
+                <span>{{ invoice.payments.length }}</span>
+              </header>
+              @if (invoice.payments.length) {
+                <ul>
+                  @for (payment of invoice.payments; track payment.id) {
+                    <li>
+                      <div><strong>{{ formatDate(payment.paidOn) }}</strong><small>{{ payment.note || ('Enregistré par ' + payment.recordedBy) }}</small></div>
+                      <strong>{{ formatAmount(payment.amount) }} TND</strong>
+                      <span>
+                        <button type="button" (click)="openEditPayment(payment)">Corriger</button>
+                        <button type="button" (click)="deletePayment(payment)">Supprimer</button>
+                      </span>
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <p class="purchase-no-payments">Aucun paiement enregistré pour le moment.</p>
+              }
+            </section>
+            @if (actionError() && !dialog()) {
+              <p class="purchase-form-error" role="alert">{{ actionError() }}</p>
+            }
+            <footer class="purchase-detail-actions">
+              @if (invoice.remainingAmount > 0) {
+                <button class="purchase-primary-action" type="button" (click)="openPaymentDialog(invoice)">＋ Ajouter un paiement</button>
+              }
+              <button type="button" (click)="openEditDialog(invoice)">Modifier</button>
+              <button class="purchase-delete-action" type="button" (click)="deleteInvoice(invoice)">Supprimer</button>
+            </footer>
+          </div>
+        </div>
+      </section>
+    }
+  </dialog>
+
+  @if (dialog()) {
+    <div
+      class="purchase-form-backdrop"
+      [class.purchase-form-backdrop-closing]="closingDialog()"
+      (click)="closeDialog()"
+    >
+      <section
+        class="purchase-form-dialog"
+        role="dialog"
+        aria-modal="true"
+        [attr.aria-labelledby]="dialog() === 'payment' || dialog() === 'payment-edit' ? 'purchase-payment-form-title' : 'purchase-form-title'"
+        (click)="$event.stopPropagation()"
+      >
+        @if (dialog() === 'create' || dialog() === 'edit') {
+          <header>
+            <div>
+              <p class="purchases-section-kicker">{{ dialog() === 'edit' ? 'MODIFICATION' : 'NOUVELLE FACTURE' }}</p>
+              <h2 id="purchase-form-title">{{ dialog() === 'edit' ? 'Modifier la facture' : 'Ajouter une facture reçue' }}</h2>
+            </div>
+            <button type="button" aria-label="Fermer" (click)="closeDialog()">×</button>
+          </header>
+          <form (submit)="saveInvoice($event)">
+            <label class="purchase-image-picker">
+              <span>Photo de la facture {{ dialog() === 'edit' ? '(facultative)' : '*' }}</span>
+              <input type="file" accept="image/*" [required]="dialog() === 'create'" (change)="chooseImage($event)" />
+              @if (imagePreview()) {
+                <img [src]="imagePreview()" alt="Aperçu de la nouvelle photo de facture" />
+              } @else if (dialog() === 'edit' && selectedInvoice(); as invoice) {
+                <img [src]="invoiceImageUrl(invoice)" alt="Photo actuelle de la facture" />
+              } @else {
+                <span class="purchase-image-placeholder">Choisir une photo JPG ou PNG · 10 Mo maximum</span>
+              }
+            </label>
+            <label><span>Montant total à payer (TND) *</span><input type="number" min="0.001" step="0.001" required [value]="invoiceDraft().totalAmount" (input)="updateInvoiceDraft('totalAmount', $event)" /></label>
+            <div class="purchase-form-row">
+              <label><span>Nom du fournisseur</span><input type="text" maxlength="120" [value]="invoiceDraft().supplierName" (input)="updateInvoiceDraft('supplierName', $event)" /></label>
+              <label><span>Date de facture</span><input type="date" [max]="maxDate" [value]="invoiceDraft().factureDate" (input)="updateInvoiceDraft('factureDate', $event)" /></label>
+            </div>
+            <label><span>Note / description</span><textarea rows="3" maxlength="1000" [value]="invoiceDraft().description" (input)="updateInvoiceDraft('description', $event)"></textarea></label>
+            @if (actionError()) { <p class="purchase-form-error" role="alert">{{ actionError() }}</p> }
+            <footer>
+              <button type="button" [disabled]="submitting()" (click)="closeDialog()">Annuler</button>
+              <button class="purchase-primary-action" type="submit" [disabled]="submitting() || preparingImage()">
+                {{ submitting() ? 'Enregistrement…' : preparingImage() ? 'Préparation de la photo…' : 'Enregistrer' }}
+              </button>
+            </footer>
+          </form>
+        } @else {
+          <header>
+            <div>
+              <p class="purchases-section-kicker">{{ dialog() === 'payment-edit' ? 'CORRECTION' : 'RÈGLEMENT' }}</p>
+              <h2 id="purchase-payment-form-title">{{ dialog() === 'payment-edit' ? 'Corriger un paiement' : 'Ajouter un paiement' }}</h2>
+            </div>
+            <button type="button" aria-label="Fermer" (click)="closeDialog()">×</button>
+          </header>
+          @if (selectedInvoice(); as invoice) {
+            <p class="purchase-payment-callout">Reste à payer <strong>{{ formatAmount(invoice.remainingAmount) }} TND</strong></p>
+          }
+          <form (submit)="savePayment($event)">
+            <div class="purchase-form-row">
+              <label><span>Montant payé (TND) *</span><input type="number" min="0.001" step="0.001" required [value]="paymentDraft().amount" (input)="updatePaymentDraft('amount', $event)" /></label>
+              <label><span>Date du paiement *</span><input type="date" required [max]="maxDate" [value]="paymentDraft().paidOn" (input)="updatePaymentDraft('paidOn', $event)" /></label>
+            </div>
+            <label><span>Note (facultative)</span><textarea rows="3" maxlength="300" [value]="paymentDraft().note" (input)="updatePaymentDraft('note', $event)"></textarea></label>
+            @if (actionError()) { <p class="purchase-form-error" role="alert">{{ actionError() }}</p> }
+            <footer>
+              <button type="button" [disabled]="submitting()" (click)="closeDialog()">Annuler</button>
+              <button class="purchase-primary-action" type="submit" [disabled]="submitting()">{{ submitting() ? 'Enregistrement…' : 'Enregistrer le paiement' }}</button>
+            </footer>
+          </form>
+        }
+      </section>
+    </div>
+  }
+</main>

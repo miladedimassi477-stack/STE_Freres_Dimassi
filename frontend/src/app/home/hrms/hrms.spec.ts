@@ -245,7 +245,11 @@ describe('Hrms', () => {
     await mount();
 
     await clickTab(1);
-    (element().querySelector('.payroll-card-footer .hrms-button') as HTMLButtonElement).click();
+    (
+      element().querySelector(
+        '.payroll-card-footer button.hrms-button:not(.payroll-print-button)',
+      ) as HTMLButtonElement
+    ).click();
     fixture.detectChanges();
     const deduction = element().querySelector('.deduction-input input') as HTMLInputElement;
     deduction.value = '65';
@@ -260,6 +264,34 @@ describe('Hrms', () => {
     expect(element().querySelector('.payroll-card-settled')).toBeTruthy();
     await clickTab(0);
     expect(element().querySelector('.attendance-card-settled')).toBeTruthy();
+  });
+
+  it('prints a single worker payroll slip with attendance, pay totals, and signatures', async () => {
+    const worker = makeWorker();
+    api.workersStore.push(worker);
+    api.payrollStore.push(makePayroll(worker));
+    await mount();
+    await clickTab(1);
+
+    const print = vi.spyOn(window, 'print').mockImplementation(() => undefined);
+    const focus = vi.spyOn(window, 'focus').mockImplementation(() => undefined);
+    (element().querySelector('.payroll-print-button') as HTMLButtonElement).click();
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    fixture.detectChanges();
+
+    const slips = element().querySelectorAll('.payroll-print-slip');
+    expect(slips).toHaveLength(1);
+    expect(slips[0].textContent).toContain(worker.name);
+    expect(slips[0].textContent).toContain('Journée complète');
+    expect(slips[0].textContent).toContain('Salaire brut acquis');
+    expect(slips[0].textContent).toContain('Total payé cette semaine');
+    expect(slips[0].textContent).toContain('Signature de l’employeur');
+    expect(slips[0].textContent).toContain('Signature du travailleur');
+    expect(print).toHaveBeenCalledOnce();
+
+    window.dispatchEvent(new Event('afterprint'));
+    print.mockRestore();
+    focus.mockRestore();
   });
 });
 

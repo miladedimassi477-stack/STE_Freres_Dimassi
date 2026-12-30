@@ -17,22 +17,15 @@ import {
   IsuzuInvoice,
   IsuzuVehicle,
 } from './isuzu/isuzu-api.service';
-import {
-  PlateauCarrier,
-  PlateauDashboard,
-  PlateauSpecialApi,
-} from './plateau-special/plateau-special-api.service';
 
 describe('HomeDashboard', () => {
   let fixture: ComponentFixture<HomeDashboard>;
   let api: ReturnType<typeof createApi>;
   let isuzuApi: ReturnType<typeof createIsuzuApi>;
-  let plateauApi: ReturnType<typeof createPlateauApi>;
 
   beforeEach(async () => {
     api = createApi();
     isuzuApi = createIsuzuApi();
-    plateauApi = createPlateauApi();
     await TestBed.configureTestingModule({
       imports: [HomeDashboard],
       providers: [
@@ -40,7 +33,6 @@ describe('HomeDashboard', () => {
         provideRouter([]),
         { provide: HrmsApi, useValue: api },
         { provide: IsuzuApi, useValue: isuzuApi },
-        { provide: PlateauSpecialApi, useValue: plateauApi },
       ],
     }).compileComponents();
 
@@ -64,7 +56,6 @@ describe('HomeDashboard', () => {
     const financeText = element.querySelector('#company-finance-analytics')?.textContent ?? '';
     const hrmsText = element.querySelector('#hrms-analytics')?.textContent ?? '';
     const isuzuText = element.querySelector('#isuzu-analytics')?.textContent ?? '';
-    const plateauText = element.querySelector('#plateau-special-analytics')?.textContent ?? '';
     const trackingText = element.querySelector('#tracking-analytics')?.textContent ?? '';
 
     expect(element.querySelector('.quick-finance-actions')).not.toBeNull();
@@ -82,8 +73,8 @@ describe('HomeDashboard', () => {
     expect(quickFinanceButtons[0].textContent).toContain('Ajouter une dépense');
     expect(quickFinanceButtons[1].textContent).toContain('Retirer de l’argent');
     expect(element.querySelector('.company-finance-heading .finance-actions')).toBeNull();
-    expect(element.querySelectorAll('.analytics-card')).toHaveLength(5);
-    expect(element.querySelectorAll('.analytics-card > summary')).toHaveLength(5);
+    expect(element.querySelectorAll('.analytics-card')).toHaveLength(4);
+    expect(element.querySelectorAll('.analytics-card > summary')).toHaveLength(4);
     expect(element.querySelector('#company-finance-analytics')?.parentElement).toBe(
       element.querySelector('#hrms-analytics')?.parentElement,
     );
@@ -97,7 +88,6 @@ describe('HomeDashboard', () => {
     );
     expect(api.getTrackableMoneyMovements).toHaveBeenCalled();
     expect(isuzuApi.getDashboard).toHaveBeenCalledWith(month + '-01', monthEnd(month));
-    expect(plateauApi.getDashboard).toHaveBeenCalledOnce();
     expect(financeText).toContain('Finances de l’entreprise');
     expect(financeText).toContain('Dépenses ce mois');
     expect(financeText).toContain('400,00');
@@ -126,8 +116,6 @@ describe('HomeDashboard', () => {
     expect(isuzuText).toContain('Dans le parc');
     expect(isuzuText).toContain('En attente de paiement');
     expect(isuzuText).toContain('Reste total à encaisser');
-    expect(plateauText).toContain('Répartition des dossiers');
-    expect(plateauText).toContain('425,50');
     expect(isuzuText).toContain('Encaissé ce mois');
     expect(element.querySelector('#isuzu-analytics .isuzu-vehicle-panel')).toBeNull();
     expect(element.querySelector('#isuzu-analytics .isuzu-check-panel')).toBeNull();
@@ -194,28 +182,6 @@ describe('HomeDashboard', () => {
     expect(
       (annualPanel?.querySelector('#annual-finance-year') as HTMLInputElement).value,
     ).toBe(String(new Date().getFullYear()));
-  });
-
-  it('shows Plateau Spécial analytics in its own expandable service panel', () => {
-    const element = fixture.nativeElement as HTMLElement;
-    const panel = element.querySelector('#plateau-special-analytics') as HTMLDetailsElement;
-
-    expect(panel).not.toBeNull();
-    expect(panel.open).toBe(false);
-    expect(panel.textContent).toContain('3');
-    expect(panel.textContent).toContain('Répartition des dossiers');
-    expect(panel.querySelectorAll('.home-plateau-activity-item')).toHaveLength(3);
-    expect(panel.querySelector('.home-plateau-activity-list')?.textContent).toContain(
-      'PS-2026-003',
-    );
-
-    panel.querySelector('summary')?.click();
-    fixture.detectChanges();
-
-    expect(panel.open).toBe(true);
-    expect(
-      panel.querySelector('.home-plateau-status-bar')?.getAttribute('aria-label'),
-    ).toContain('1 en fabrication');
   });
 
   it('does not expose personal spending logs in company transaction filters', () => {
@@ -440,6 +406,11 @@ function createApi() {
     getAdvances: vi.fn(async () => advances),
     getPayments: vi.fn(async () => payments),
     getMoneyMovements: vi.fn(async () => movements),
+    getPoolSummary: vi.fn(async () => ({
+      bureauTotal: 0,
+      bankTotal: 0,
+      companyTotal: 0,
+    })),
     getTrackableMoneyMovements: vi.fn(async () =>
       movements.filter(
         (movement) =>
@@ -502,6 +473,7 @@ function createIsuzuApi() {
     {
       id: 1,
       reference: 'ISZ-001',
+      documentCode: 'ISZ-000001',
       description: 'Plateforme',
       tonnage: 12,
       vehicleType: 'Camion',
@@ -517,6 +489,7 @@ function createIsuzuApi() {
     {
       id: 2,
       reference: 'ISZ-002',
+      documentCode: 'ISZ-000002',
       description: 'Plateforme',
       tonnage: 8,
       vehicleType: 'Remorque',
@@ -532,6 +505,7 @@ function createIsuzuApi() {
     {
       id: 3,
       reference: 'ISZ-003',
+      documentCode: 'ISZ-000003',
       description: 'Plateforme',
       tonnage: 6,
       vehicleType: 'Camion',
@@ -570,6 +544,7 @@ function createIsuzuApi() {
   const invoice: IsuzuInvoice = {
     companyName: 'STE FRERES DIMASSI DE CONSTRUCTION METALLIQUE',
     billNumber: 'ISUZU-ISZ-003',
+    documentCode: 'ISZ-000003',
     vehicleReference: 'ISZ-003',
     description: 'Plateforme',
     tonnage: 6,
@@ -587,90 +562,6 @@ function createIsuzuApi() {
     recordDelivery: vi.fn(async () => vehicles[1]),
     receiveCheck: vi.fn(async () => dashboard.checks[0]),
     getInvoice: vi.fn(async () => invoice),
-  };
-}
-
-function createPlateauApi() {
-  const carriers: PlateauCarrier[] = [
-    {
-      id: 1,
-      reference: 'PS-2026-001',
-      clientName: 'Client fabrication',
-      clientPhone: null,
-      destination: 'Moknine',
-      lengthMeters: 8,
-      widthMeters: 2.5,
-      heightMeters: 3.8,
-      amountDue: 18500,
-      advanceAmount: 0,
-      balanceDue: 18500,
-      desiredDeliveryOn: null,
-      description: 'Plateau acier',
-      status: 'IN_PROGRESS',
-      createdOn: '2026-12-01',
-      deliveredOn: null,
-      paidOn: null,
-      paymentMethod: null,
-      paymentReference: null,
-      invoiceNumber: null,
-    },
-    {
-      id: 2,
-      reference: 'PS-2026-002',
-      clientName: 'Client livraison',
-      clientPhone: null,
-      destination: null,
-      lengthMeters: 10,
-      widthMeters: 2.5,
-      heightMeters: 3.8,
-      amountDue: 425.5,
-      advanceAmount: 0,
-      balanceDue: 425.5,
-      desiredDeliveryOn: null,
-      description: 'Plateau livré',
-      status: 'DELIVERED',
-      createdOn: '2026-12-02',
-      deliveredOn: '2026-12-03',
-      paidOn: null,
-      paymentMethod: null,
-      paymentReference: null,
-      invoiceNumber: null,
-    },
-    {
-      id: 3,
-      reference: 'PS-2026-003',
-      clientName: 'Client réglé',
-      clientPhone: null,
-      destination: 'Monastir',
-      lengthMeters: 6,
-      widthMeters: 2.5,
-      heightMeters: 3.8,
-      amountDue: 500,
-      advanceAmount: 0,
-      balanceDue: 0,
-      desiredDeliveryOn: null,
-      description: 'Plateau réglé',
-      status: 'PAID',
-      createdOn: '2026-12-03',
-      deliveredOn: '2026-12-04',
-      paidOn: '2026-12-05',
-      paymentMethod: 'CASH',
-      paymentReference: null,
-      invoiceNumber: 'DEV-PS-2026-003',
-    },
-  ];
-  const dashboard: PlateauDashboard = {
-    summary: {
-      totalCount: 3,
-      inProgressCount: 1,
-      deliveredUnpaidCount: 1,
-      deliveredUnpaidAmount: 425.5,
-      paidCount: 1,
-    },
-    carriers,
-  };
-  return {
-    getDashboard: vi.fn(async () => dashboard),
   };
 }
 

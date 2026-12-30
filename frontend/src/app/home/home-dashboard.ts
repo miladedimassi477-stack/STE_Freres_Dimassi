@@ -22,12 +22,6 @@ import {
 import { downloadCsv, printReport } from './report-export';
 import { AuthService } from '../auth.service';
 import { Isuzu } from './isuzu/isuzu';
-import {
-  PlateauCarrier,
-  PlateauCarrierStatus,
-  PlateauDashboard,
-  PlateauSpecialApi,
-} from './plateau-special/plateau-special-api.service';
 
 interface WorkerMonthStats {
   workerId: number;
@@ -164,10 +158,8 @@ interface MoneyMovementDraft {
 export class HomeDashboard implements OnInit {
   protected readonly auth = inject(AuthService);
   private readonly hrmsApi = inject(HrmsApi);
-  private readonly plateauApi = inject(PlateauSpecialApi);
   private loadSequence = 0;
   private annualLoadSequence = 0;
-  private plateauLoadSequence = 0;
 
   protected readonly selectedMonth = signal(this.getMonthKey(new Date()));
   protected readonly maxMonth = this.getMonthKey(new Date());
@@ -202,14 +194,6 @@ export class HomeDashboard implements OnInit {
       (transaction) => this.getWeekStart(transaction.occurredOn) === selectedWeek,
     );
   });
-  protected readonly plateauLoading = signal(true);
-  protected readonly plateauError = signal('');
-  protected readonly plateauDashboard = signal<PlateauDashboard | null>(null);
-  protected readonly recentPlateauCarriers = computed<PlateauCarrier[]>(() =>
-    [...(this.plateauDashboard()?.carriers ?? [])]
-      .sort((first, second) => second.createdOn.localeCompare(first.createdOn))
-      .slice(0, 5),
-  );
   protected readonly trackingPeriodStats = computed<TrackingMonthStats | null>(() => {
     return this.hrmsStats()?.tracking ?? null;
   });
@@ -229,40 +213,6 @@ export class HomeDashboard implements OnInit {
   ngOnInit(): void {
     void this.loadMonth();
     void this.loadAnnualStats();
-    void this.loadPlateauDashboard();
-  }
-
-  protected async loadPlateauDashboard(): Promise<void> {
-    const sequence = ++this.plateauLoadSequence;
-    this.plateauLoading.set(true);
-    this.plateauError.set('');
-
-    try {
-      const dashboard = await this.plateauApi.getDashboard();
-      if (sequence === this.plateauLoadSequence) this.plateauDashboard.set(dashboard);
-    } catch (error: unknown) {
-      if (sequence === this.plateauLoadSequence) {
-        this.plateauError.set(this.getPlateauErrorMessage(error));
-      }
-    } finally {
-      if (sequence === this.plateauLoadSequence) this.plateauLoading.set(false);
-    }
-  }
-
-  protected plateauStatusWidth(count: number): number {
-    const total = this.plateauDashboard()?.summary.totalCount ?? 0;
-    return total > 0 ? Math.max(0, Math.min((count / total) * 100, 100)) : 0;
-  }
-
-  protected plateauStatusLabel(status: PlateauCarrierStatus): string {
-    switch (status) {
-      case 'IN_PROGRESS':
-        return 'En fabrication';
-      case 'DELIVERED':
-        return 'Livré · à régler';
-      case 'PAID':
-        return 'Réglé';
-    }
   }
 
   protected async loadMonth(): Promise<void> {
@@ -1093,16 +1043,4 @@ export class HomeDashboard implements OnInit {
     return 'Une erreur inattendue a empêché le chargement des données mensuelles.';
   }
 
-  private getPlateauErrorMessage(error: unknown): string {
-    if (error instanceof HttpErrorResponse) {
-      if (error.status === 0) {
-        return 'Impossible de joindre le serveur. Vérifiez que le backend est démarré.';
-      }
-      if (error.status === 401 || error.status === 403) {
-        return 'Votre session ne permet plus de consulter les données Plateau Spécial. Reconnectez-vous.';
-      }
-      return `Les analyses Plateau Spécial n’ont pas pu être chargées (HTTP ${error.status}).`;
-    }
-    return 'Une erreur inattendue a empêché le chargement des analyses Plateau Spécial.';
-  }
 }

@@ -1,7 +1,6 @@
 @import './app/login/login.css';
 @import './app/home/home.css';
 @import './app/home/hrms/hrms.css';
-@import './app/home/plateau-special/plateau-special.css';
 
 :root {
   color-scheme: light;
@@ -89,8 +88,7 @@ input {
 }
 
 .workspace-main .hrms-heading.subsystem-hero,
-.workspace-main .isuzu-hero.subsystem-hero,
-.workspace-main .plateau-hero.subsystem-hero {
+.workspace-main .isuzu-hero.subsystem-hero {
   position: relative;
   isolation: isolate;
   display: flex;
@@ -149,8 +147,7 @@ input {
 }
 
 .workspace-main .subsystem-hero .hrms-eyebrow,
-.workspace-main .subsystem-hero .isuzu-eyebrow,
-.workspace-main .subsystem-hero .plateau-eyebrow {
+.workspace-main .subsystem-hero .isuzu-eyebrow {
   margin-bottom: 8px;
   color: #97835a;
   font-size: 10px;
@@ -183,8 +180,7 @@ input {
   gap: 9px;
 }
 
-.workspace-main .subsystem-hero-actions .hrms-button,
-.workspace-main .subsystem-hero-actions .plateau-button {
+.workspace-main .subsystem-hero-actions .hrms-button {
   min-height: 40px;
   border-radius: 9px;
   transition:
@@ -194,50 +190,40 @@ input {
     border-color 180ms ease;
 }
 
-.workspace-main .subsystem-hero-actions .hrms-button-primary,
-.workspace-main .subsystem-hero-actions .plateau-button-light {
+.workspace-main .subsystem-hero-actions .hrms-button-primary {
   border-color: #e5dcc7;
   color: #4a514b;
   background: #eee8da;
   box-shadow: 0 3px 9px rgb(52 49 40 / 8%);
 }
 
-.workspace-main .subsystem-hero-actions .hrms-button-secondary,
-.workspace-main .subsystem-hero-actions .plateau-button-outline {
+.workspace-main .subsystem-hero-actions .hrms-button-secondary {
   border-color: #d7ddd8;
   color: #53615c;
   background: rgb(255 255 255 / 58%);
 }
 
-.workspace-main .hrms-heading.subsystem-hero .subsystem-hero-actions .hrms-button-primary,
-.workspace-main .plateau-hero.subsystem-hero .subsystem-hero-actions .plateau-button-light {
+.workspace-main .hrms-heading.subsystem-hero .subsystem-hero-actions .hrms-button-primary {
   border-color: #e5dcc7;
   color: #4a514b;
   background: #eee8da;
   box-shadow: 0 3px 9px rgb(52 49 40 / 8%);
 }
 
-.workspace-main .hrms-heading.subsystem-hero .subsystem-hero-actions .hrms-button-secondary,
-.workspace-main .plateau-hero.subsystem-hero .subsystem-hero-actions .plateau-button-outline {
+.workspace-main .hrms-heading.subsystem-hero .subsystem-hero-actions .hrms-button-secondary {
   border-color: #d7ddd8;
   color: #53615c;
   background: rgb(255 255 255 / 58%);
 }
 
-.workspace-main .subsystem-hero-actions .hrms-button:hover,
-.workspace-main .subsystem-hero-actions .plateau-button:hover {
+.workspace-main .subsystem-hero-actions .hrms-button:hover {
   transform: translateY(-1px);
   box-shadow: 0 6px 13px rgb(52 49 40 / 11%);
 }
 
-.workspace-main .subsystem-hero-actions .hrms-button-secondary:hover,
-.workspace-main .subsystem-hero-actions .plateau-button-outline:hover {
+.workspace-main .subsystem-hero-actions .hrms-button-secondary:hover {
   border-color: #c5cec8;
   background: #fff;
-}
-
-.workspace-main .plateau-hero.subsystem-hero .plateau-eyebrow {
-  color: #97835a;
 }
 
 .workspace-main .subsystem-hero-control {
@@ -301,8 +287,7 @@ input {
 
 @media (max-width: 850px) {
   .workspace-main .hrms-heading.subsystem-hero,
-  .workspace-main .isuzu-hero.subsystem-hero,
-  .workspace-main .plateau-hero.subsystem-hero {
+  .workspace-main .isuzu-hero.subsystem-hero {
     min-height: 0;
     align-items: flex-start;
     flex-direction: column;
@@ -409,6 +394,75 @@ input {
   }
 }
 
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  body.print-purchase-image * {
+    visibility: hidden !important;
+    box-shadow: none !important;
+  }
+
+  body.print-purchase-image #purchase-detail-dialog {
+    position: static !important;
+    display: block !important;
+    width: auto !important;
+    max-width: none !important;
+    max-height: none !important;
+    overflow: visible !important;
+    border: 0 !important;
+    background: #fff !important;
+  }
+
+  body.print-purchase-image #purchase-print-image {
+    position: fixed !important;
+    inset: 0 !important;
+    display: block !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    object-fit: contain !important;
+    visibility: visible !important;
+  }
+
+  body.hrms-payroll-print-mode * {
+    visibility: hidden !important;
+  }
+
+  body.hrms-payroll-print-mode .payroll-print-slips,
+  body.hrms-payroll-print-mode .payroll-print-slips * {
+    visibility: visible !important;
+  }
+
+  body.hrms-payroll-print-mode .hrms-page {
+    display: block !important;
+    width: auto !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  body.hrms-payroll-print-mode .payroll-print-slips {
+    display: block !important;
+    position: static !important;
+  }
+
+  body.hrms-payroll-print-mode .payroll-print-slip {
+    min-height: 0;
+    padding: 0;
+    color: #111 !important;
+    background: #fff !important;
+    break-after: page;
+    page-break-after: always;
+  }
+
+  body.hrms-payroll-print-mode .payroll-print-slip-last {
+    break-after: auto;
+    page-break-after: auto;
+  }
+}
+
 body {
   font-size: 17px;
   -webkit-font-smoothing: auto;
@@ -418,8 +472,7 @@ body {
 .workspace-shell
   :is(p, li, label, small, th, td, dt, dd)
   :not(.billing-paper *)
-  :not(.isuzu-printable-bill *)
-  :not(.plateau-devis-paper *) {
+  :not(.isuzu-printable-bill *) {
   font-size: 15px !important;
   line-height: 1.5;
 }
@@ -432,8 +485,7 @@ body {
     .profile-label,
     .nav-link
   ):not(.billing-paper *)
-  :not(.isuzu-printable-bill *)
-  :not(.plateau-devis-paper *) {
+  :not(.isuzu-printable-bill *) {
   font-size: 15px !important;
   line-height: 1.45;
 }
@@ -441,8 +493,7 @@ body {
 .workspace-shell
   :is(input, select, textarea)
   :not(.billing-paper *)
-  :not(.isuzu-printable-bill *)
-  :not(.plateau-devis-paper *) {
+  :not(.isuzu-printable-bill *) {
   font-size: 17px !important;
   line-height: 1.45;
 }

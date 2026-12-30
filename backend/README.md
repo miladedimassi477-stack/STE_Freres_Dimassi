@@ -47,7 +47,7 @@ The URL is publicly reachable by anyone who has it. The app includes known devel
 
 The database itself must exist before the API connects. For a new local database, run `database/schema.sql` once (it creates `ste_dimassi` and seeds the local development accounts). For a blank database, you can instead create the database and let Flyway create its tables when the API starts.
 
-Flyway runs the versioned SQL migrations in `src/main/resources/db/migration` automatically at API startup. Existing non-empty databases are baselined at version `0`; the migrations use existence checks so the current schema and the earlier manually-updated schema can be upgraded without replaying destructive DDL. Keep the `mysql_data` volume when rebuilding or upgrading the Docker app; `docker compose down -v` deletes it.
+Flyway runs the versioned SQL migrations in `src/main/resources/db/migration` automatically at API startup. Existing non-empty databases are baselined at version `0`; the migrations use existence checks so the current schema and the earlier manually-updated schema can be upgraded without replaying destructive DDL. Keep the `mysql_data` volume when rebuilding or upgrading the Docker app; `docker compose down -v` deletes it. Legacy Plateau Spécial migrations and tables are retained so existing database records are not dropped, although the subsystem is no longer exposed by the application.
 
 The schema seeds two local development accounts: `sami@stedimassi.local` / `sami123` and `zied@stedimassi.local` / `zied123`. Passwords are stored as BCrypt hashes. These short example passwords are for local testing only; change them before using the app with real company data.
 
@@ -69,19 +69,19 @@ The HRMS stores worker profiles, Monday-to-Saturday attendance, advances, payrol
 
 Administrators can create and edit advances, expenses, and income without a second-administrator approval step. New and edited records are included in payroll and finance totals immediately. The audit history records who created or changed each entry and retains historical review events. Only administrators can add old Sami/Zied expenses and settle their difference; this one-time adjustment does not move Bureau or personal-pocket money.
 
-Payroll reports can be exported as CSV or printed. Finance exports follow the selected month/week filter; the ISUZU screen can export vehicle and check records separately and print the report view.
+Payroll reports can be exported as CSV or printed as individual A4 weekly slips for one worker or all active workers. The slips use recorded attendance and payment data; the HRMS does not store work-hour totals. Finance exports follow the selected month/week filter; the ISUZU screen can export vehicle and check records separately and print the report view.
 
-The database stores amounts with three decimal places. The application does not currently configure a currency, so select and label the company currency before entering real financial records.
+Amounts are stored with three decimal places and displayed in TND.
 
 ## ISUZU
 
 The Accueil dashboard loads the ISUZU vehicle lifecycle, check history, and monthly analytics from `/api/isuzu`. Flyway creates and upgrades the ISUZU tables automatically. Recorded checks create pending income movements that require approval before being included in finance totals.
 
-Add a vehicle with its unique series, tonnage in tonnes, price, type, and entry date. Record its delivery with the driver and date, then record a check against one or more delivered vehicles. The check total must exactly match the selected vehicles’ prices; each vehicle can be paid only once. A successful check is recorded as one ISUZU income movement in the company finance ledger. Each paid vehicle has an individual invoice endpoint at `GET /api/isuzu/vehicles/{vehicleId}/invoice`, which the Accueil screen can preview and print.
+Add a vehicle with its unique series, tonnage in tonnes, price, type, and entry date. Each vehicle also receives a permanent `ISZ-` document code used across its facture, devis, and bon de livraison; search by that code to find the vehicle and its documents. Record its delivery with the driver and date, then record a check against one or more delivered vehicles. The check total must exactly match the selected vehicles’ prices; each vehicle can be paid only once. A successful check is recorded as one ISUZU income movement in the company finance ledger. Each paid vehicle has an individual invoice endpoint at `GET /api/isuzu/vehicles/{vehicleId}/invoice`, which the Accueil screen can preview and print.
 
-## Plateau Spécial
+## Factures reçues
 
-The Plateau Spécial API stores custom-carrier dossiers and general devis. Flyway creates and upgrades these tables automatically. Carrier records move from fabrication to delivered and then paid. Payment must match the agreed price and is recorded as a pending company income movement. A paid carrier can be used to print its “devis acquitté”; general devis records are calculated and retained separately.
+Record supplier invoices with a JPG or PNG photo, amount, supplier, date, and note. Payments are stored individually; the API derives the paid, remaining, and status values using exact three-decimal TND arithmetic and rejects overpayments. In Docker, uploaded images are stored in the persistent `facture_uploads` volume, separate from the database volume. For local runs, set `APP_UPLOAD_DIRECTORY` to a persistent writable directory; the default is `backend/uploads/`, which is ignored by Git.
 
 ## Monitoring and email alerts
 

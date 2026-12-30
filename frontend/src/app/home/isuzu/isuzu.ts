@@ -42,6 +42,7 @@ interface CheckDraft {
 
 interface InvoiceItemDraft {
   vehicleId: number;
+  documentCode: string;
   itemCode: string;
   itemDescription: string;
   quantity: string;
@@ -253,7 +254,8 @@ export class Isuzu {
       .filter(
         (vehicle) =>
           (selectedStatus === 'ALL' || vehicle.status === selectedStatus) &&
-          vehicle.reference.toLocaleLowerCase().includes(query),
+          (vehicle.reference.toLocaleLowerCase().includes(query)
+            || vehicle.documentCode.toLocaleLowerCase().includes(query)),
       )
       .sort((first, second) => statusOrder[first.status] - statusOrder[second.status]);
   });
@@ -623,6 +625,7 @@ export class Isuzu {
             companyName: 'STE FRERES DIMASSI DE CONSTRUCTION METALLIQUE',
             billNumber: `ISUZU-${vehicle.reference}`,
             vehicleReference: vehicle.reference,
+            documentCode: vehicle.documentCode,
             description: vehicle.description,
             tonnage: vehicle.tonnage,
             vehicleType: vehicle.vehicleType,
@@ -823,6 +826,7 @@ export class Isuzu {
       fiscalStamp: '0',
       items: invoices.map(({ vehicleId, bill }) => ({
         vehicleId,
+        documentCode: bill.documentCode,
         itemCode: bill.vehicleReference,
         itemDescription: [
           bill.vehicleType,

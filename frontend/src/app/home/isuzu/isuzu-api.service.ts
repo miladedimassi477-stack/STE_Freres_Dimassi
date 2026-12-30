@@ -8,6 +8,7 @@ export type IsuzuVehicleStatus = 'IN_YARD' | 'DELIVERED' | 'PAID';
 export interface IsuzuVehicle {
   id: number;
   reference: string;
+  documentCode: string;
   description: string | null;
   tonnage: number | null;
   vehicleType: string | null;
@@ -41,6 +42,7 @@ export interface IsuzuInvoice {
   companyName: string;
   billNumber: string;
   vehicleReference: string;
+  documentCode: string;
   description: string | null;
   tonnage: number | null;
   vehicleType: string | null;

@@ -248,6 +248,7 @@ public class IsuzuService {
                 "STE FRERES DIMASSI DE CONSTRUCTION METALLIQUE",
                 "ISUZU-" + vehicle.getReference(),
                 vehicle.getReference(),
+                vehicle.getDocumentCode(),
                 vehicle.getDescription(),
                 vehicle.getTonnage(),
                 vehicle.getVehicleType(),
@@ -314,6 +315,7 @@ public class IsuzuService {
         return new VehicleResponse(
                 vehicle.getId(),
                 vehicle.getReference(),
+                vehicle.getDocumentCode(),
                 vehicle.getDescription(),
                 vehicle.getTonnage(),
                 vehicle.getVehicleType(),

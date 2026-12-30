@@ -184,7 +184,7 @@
                     required
                     [value]="vehicleDraft().series"
                     (input)="updateVehicleText('series', $event)"
-                    placeholder="Ex. ISZ-2026-001"
+                    placeholder="Ex. ISZ-000123"
                   />
                 </label>
                 <label>
@@ -298,8 +298,8 @@
               <span aria-hidden="true">⌕</span>
               <input
                 type="search"
-                aria-label="Rechercher un produit par numéro de série"
-                placeholder="Rechercher par numéro de série"
+                aria-label="Rechercher un véhicule par code permanent ou numéro de série"
+                placeholder="Code permanent ou numéro de série"
                 [value]="vehicleSearch()"
                 (input)="updateVehicleSearch($event)"
               />
@@ -353,6 +353,7 @@
                     </td>
                     <td>
                       <strong>{{ vehicle.reference }}</strong>
+                      <small class="isuzu-cell-detail">Code : {{ vehicle.documentCode }}</small>
                     </td>
                     <td>
                       <strong>{{ vehicle.vehicleType || vehicle.description || '—' }}</strong>
@@ -869,7 +870,7 @@
 
                 @for (item of invoiceDraft().items; track item.vehicleId; let index = $index) {
                   <fieldset class="isuzu-invoice-editor-wide isuzu-invoice-line-editor">
-                    <legend>Véhicule {{ index + 1 }} · {{ item.itemCode }}</legend>
+                    <legend>Véhicule {{ index + 1 }} · {{ item.documentCode }} · {{ item.itemCode }}</legend>
                     <label
                       >Code article / série<input
                         [value]="item.itemCode"
@@ -1109,7 +1110,7 @@
                 <tbody>
                   @for (item of invoiceDraft().items; track item.vehicleId; let index = $index) {
                     <tr>
-                      <td>{{ item.itemCode || '—' }}</td>
+                      <td>{{ item.itemCode || '—' }}<small class="invoice-vehicle-code">Code : {{ item.documentCode }}</small></td>
                       <td>{{ item.itemDescription || '—' }}</td>
                       <td>{{ item.quantity || '0' }}</td>
                       <td>{{ item.unit || '—' }}</td>
@@ -1138,7 +1139,7 @@
                 <tbody>
                   @for (item of invoiceDraft().items; track item.vehicleId) {
                     <tr>
-                      <td>{{ item.itemCode || '—' }}</td>
+                      <td>{{ item.itemCode || '—' }}<small class="invoice-vehicle-code">Code : {{ item.documentCode }}</small></td>
                       <td>{{ item.deliveryDriver || '—' }}</td>
                       <td>{{ formatDate(item.deliveredOn) }}</td>
                       <td>{{ formatDate(item.paidOn) }}</td>

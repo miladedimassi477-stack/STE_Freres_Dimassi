@@ -16,7 +16,7 @@
           Exporter CSV
         </button>
         <button class="hrms-button hrms-button-secondary" type="button" (click)="printPayroll()">
-          Imprimer la paie
+          Imprimer toutes les fiches
         </button>
         <button
           class="hrms-button hrms-button-secondary"
@@ -390,6 +390,13 @@
 
                 <footer class="payroll-card-footer">
                   <button
+                    class="hrms-button hrms-button-secondary payroll-print-button"
+                    type="button"
+                    (click)="printPayroll(worker.id)"
+                  >
+                    Imprimer le bulletin
+                  </button>
+                  <button
                     class="text-button advance-link"
                     type="button"
                     [disabled]="isWeekSettled(worker.id)"
@@ -431,6 +438,59 @@
             >
               Aller aux travailleurs
             </button>
+          </div>
+        }
+
+        @if (printWorkerIds().length > 0) {
+          <div class="payroll-print-slips" aria-hidden="true">
+            @for (worker of printableWorkers(); track worker.id; let last = $last) {
+              <article class="payroll-print-slip" [class.payroll-print-slip-last]="last">
+                <header>
+                  <p>STE FRERES DIMASSI DE CONSTRUCTION METALLIQUE</p>
+                  <h2>Bulletin de paie</h2>
+                  <span>Semaine du {{ formatDate(selectedWeek()) }} au {{ formatDate(weekDays()[5].date) }}</span>
+                </header>
+                <section class="payroll-slip-identity">
+                  <div><span>Travailleur</span><strong>{{ worker.name }}</strong></div>
+                  <div><span>Poste</span><strong>{{ worker.role }}</strong></div>
+                </section>
+                <table class="payroll-slip-attendance">
+                  <thead><tr><th>Jour</th><th>Date</th><th>Présence</th></tr></thead>
+                  <tbody>
+                    @for (day of weekDays(); track day.date; let dayIndex = $index) {
+                      <tr>
+                        <td>{{ day.label }}</td>
+                        <td>{{ formatDate(day.date) }}</td>
+                        <td>{{ attendanceLabel(getAttendance(worker, dayIndex)) }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+                <dl class="payroll-slip-breakdown">
+                  <div><dt>Taux journalier (salaire hebdomadaire / 6)</dt><dd>{{ formatAmount(worker.weeklySalary / 6) }} TND</dd></div>
+                  <div><dt>Salaire brut acquis</dt><dd>{{ formatAmount(getEarnedPay(worker)) }} TND</dd></div>
+                  <div><dt>Avances versées cette semaine</dt><dd>{{ formatAmount(getWeekAdvanceTotal(worker.id)) }} TND</dd></div>
+                  @if (getWeekPayment(worker.id); as payment) {
+                    <div><dt>Déduction d’avances</dt><dd>{{ formatAmount(payment.advanceDeduction) }} TND</dd></div>
+                    @for (detail of payment.advanceDetails; track detail.advanceId) {
+                      <div class="payroll-slip-detail"><dt>Avance du {{ formatDate(detail.advanceDate) }} déduite</dt><dd>{{ formatAmount(detail.deducted) }} TND</dd></div>
+                    }
+                    <div><dt>Paiement de paie · {{ formatDate(payment.paidOn) }}</dt><dd>{{ formatAmount(payment.cashPaid) }} TND</dd></div>
+                  } @else {
+                    <div><dt>Paiement de paie</dt><dd>Non réglé</dd></div>
+                  }
+                  @for (advance of getWeekAdvances(worker.id); track advance.id) {
+                    <div class="payroll-slip-detail"><dt>Avance · {{ formatDate(advance.date) }}@if (advance.note) { · {{ advance.note }} }</dt><dd>{{ formatAmount(advance.amount) }} TND</dd></div>
+                  }
+                  <div class="payroll-slip-total"><dt>Total payé cette semaine</dt><dd>{{ formatAmount(getTotalPaidThisWeek(worker.id)) }} TND</dd></div>
+                  <div class="payroll-slip-remaining"><dt>Reste à payer après déductions</dt><dd>{{ formatAmount(getRemainingPay(worker.id)) }} TND</dd></div>
+                </dl>
+                <footer class="payroll-slip-signatures">
+                  <div><span>Signature de l’employeur</span><i></i></div>
+                  <div><span>Signature du travailleur</span><i></i></div>
+                </footer>
+              </article>
+            }
           </div>
         }
       </section>

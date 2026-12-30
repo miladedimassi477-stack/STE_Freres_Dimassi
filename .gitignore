@@ -10,6 +10,8 @@
 **/coverage/
 **/.dist/
 **/.tsupgrader/
+backend/uploads/
+/uploads/
 
 # Local and operating-system artifacts
 *.log

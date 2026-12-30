@@ -32,6 +32,9 @@ public class IsuzuVehicle {
     @Column(nullable = false, length = 80)
     private String reference;
 
+    @Column(name = "document_code", nullable = false, unique = true, length = 32)
+    private String documentCode;
+
     @Column(length = 160)
     private String description;
 
@@ -81,6 +84,7 @@ public class IsuzuVehicle {
             AppUser createdBy
     ) {
         this.reference = reference;
+        this.documentCode = newDocumentCode();
         this.description = description;
         this.tonnage = tonnage;
         this.vehicleType = vehicleType;
@@ -124,6 +128,14 @@ public class IsuzuVehicle {
 
     public String getReference() {
         return reference;
+    }
+
+    public String getDocumentCode() {
+        return documentCode;
+    }
+
+    private String newDocumentCode() {
+        return "ISZ-" + java.util.UUID.randomUUID().toString().replace("-", "").toUpperCase(java.util.Locale.ROOT);
     }
 
     public String getDescription() {

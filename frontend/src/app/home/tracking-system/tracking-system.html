@@ -2,8 +2,8 @@
   <header class="bureau-heading subsystem-hero">
     <div class="subsystem-hero-copy">
       <p class="bureau-eyebrow">GESTION FINANCIÈRE</p>
-      <h1 id="bureau-title">Solde du Bureau</h1>
-      <p class="bureau-intro">Consultez le solde, les entrées et les sorties du Bureau.</p>
+      <h1 id="bureau-title">Mouvements du Bureau</h1>
+      <p class="bureau-intro">Consultez les entrées, sorties et dépenses du Bureau.</p>
     </div>
   </header>
 
@@ -11,12 +11,12 @@
     <button
       class="bureau-tab"
       type="button"
-      [class.bureau-tab-active]="activeSection() === 'balance'"
-      [attr.aria-current]="activeSection() === 'balance' ? 'page' : null"
-      (click)="selectSection('balance')"
+      [class.bureau-tab-active]="activeSection() === 'movements'"
+      [attr.aria-current]="activeSection() === 'movements' ? 'page' : null"
+      (click)="selectSection('movements')"
     >
       <span class="bureau-tab-number">01</span>
-      <span class="bureau-tab-copy"><strong>Solde</strong><small>Entrées et sorties</small></span>
+      <span class="bureau-tab-copy"><strong>Mouvements</strong><small>Entrées et sorties</small></span>
     </button>
     <button
       class="bureau-tab"
@@ -37,33 +37,20 @@
     <p class="bureau-message bureau-success" role="status">{{ feedback() }}</p>
   }
 
-  @if (activeSection() === 'balance') {
+  @if (activeSection() === 'movements') {
   <div class="bureau-overview">
-    <section class="bureau-main-card">
-      <p class="bureau-kicker">Solde du Bureau</p>
-      @if (loading()) {
-        <div class="bureau-total bureau-skeleton" role="status">Chargement…</div>
-      } @else {
-        <div class="bureau-total" aria-live="polite">{{ formatAmount(pool().bureauTotal) }} <span>TND</span></div>
-      }
-      <div class="bureau-metrics" aria-label="Résumé des entrées et sorties">
-        <div><span>Total des entrées</span><strong>{{ formatAmount(bureauIncomeTotal()) }} TND</strong></div>
-        <div><span>Total des sorties</span><strong>{{ formatAmount(bureauOutflowTotal()) }} TND</strong></div>
-      </div>
-      <div class="bureau-actions">
-        <button type="button" (click)="openModal('income')">Ajouter de l’argent</button>
-        <button type="button" (click)="openModal('withdraw')">Retirer de l’argent</button>
-      </div>
-    </section>
-
     <section class="bureau-history" aria-labelledby="bureau-history-title">
       <header class="bureau-panel-heading">
         <div>
-          <p>Mouvements du Bureau</p>
+          <p>HISTORIQUE FINANCIER</p>
           <h2 id="bureau-history-title">Entrées et retraits</h2>
         </div>
         <span class="bureau-count">{{ movements().length }} opérations</span>
       </header>
+      <div class="bureau-actions bureau-history-actions">
+        <button type="button" (click)="openModal('income')">Ajouter de l’argent</button>
+        <button type="button" (click)="openModal('withdraw')">Retirer de l’argent</button>
+      </div>
       @if (loading()) {
         <p class="bureau-empty">Chargement…</p>
       } @else if (movements().length) {
