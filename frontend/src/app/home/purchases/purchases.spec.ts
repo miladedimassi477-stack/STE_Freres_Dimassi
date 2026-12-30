@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { vi } from 'vitest';
-import { PurchasesApi } from './purchases-api.service';
+import { afterEach, vi } from 'vitest';
+import { PurchaseInvoice, PurchasesApi } from './purchases-api.service';
 import { Purchases } from './purchases';
 
 describe('Purchases', () => {
@@ -18,6 +18,14 @@ describe('Purchases', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
+  });
+
+  afterEach(() => {
+    fixture.destroy();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    Reflect.deleteProperty(URL, 'createObjectURL');
+    Reflect.deleteProperty(URL, 'revokeObjectURL');
   });
 
   it('does not let the cleared file picker block invoice validation', () => {
@@ -41,11 +49,73 @@ describe('Purchases', () => {
     );
     expect(api.createFacture).not.toHaveBeenCalled();
   });
+
+  it('keeps a selected photo attached when creating an invoice', async () => {
+    vi.stubGlobal('createImageBitmap', vi.fn(async () => ({
+      width: 2,
+      height: 2,
+      close: vi.fn(),
+    })));
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+      drawImage: vi.fn(),
+    } as unknown as CanvasRenderingContext2D);
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((callback) => {
+      callback(new Blob(['photo'], { type: 'image/jpeg' }));
+    });
+    Object.defineProperty(URL, 'createObjectURL', {
+      configurable: true,
+      value: vi.fn(() => 'blob:invoice-preview'),
+    });
+    Object.defineProperty(URL, 'revokeObjectURL', {
+      configurable: true,
+      value: vi.fn(),
+    });
+
+    const element = fixture.nativeElement as HTMLElement;
+    (element.querySelector('.purchases-add-button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    const form = element.querySelector('.purchase-form-dialog form') as HTMLFormElement;
+    const fileInput = form.querySelector('input[type="file"]') as HTMLInputElement;
+    Object.defineProperty(fileInput, 'files', {
+      configurable: true,
+      value: [new File(['photo'], 'phone-photo.png', { type: 'image/png' })],
+    });
+    fileInput.dispatchEvent(new Event('change', { bubbles: true }));
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const amountInput = form.querySelector('input[type="number"]') as HTMLInputElement;
+    amountInput.value = '100';
+    amountInput.dispatchEvent(new Event('input', { bubbles: true }));
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    await fixture.whenStable();
+
+    expect(api.createFacture).toHaveBeenCalledOnce();
+    expect(api.createFacture.mock.calls[0][0].image.name).toBe('facture.jpg');
+    expect(api.createFacture.mock.calls[0][0].image.type).toBe('image/jpeg');
+  });
 });
 
 function createApi() {
   return {
     getFactures: vi.fn(async () => []),
-    createFacture: vi.fn(async () => undefined),
+    createFacture: vi.fn(async (_data: Parameters<PurchasesApi['createFacture']>[0]) => invoice()),
+  };
+}
+
+function invoice(): PurchaseInvoice {
+  return {
+    id: 1,
+    supplierName: null,
+    factureDate: null,
+    totalAmount: 100,
+    paidAmount: 0,
+    remainingAmount: 100,
+    status: 'UNPAID',
+    description: null,
+    imageUrl: '/api/purchases/1/image',
+    payments: [],
+    recordedBy: 'Test',
   };
 }

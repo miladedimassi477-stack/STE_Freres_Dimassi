@@ -190,8 +190,8 @@ export class Purchases implements OnInit, OnDestroy {
         ),
       );
       const normalized = new File([blob], 'facture.jpg', { type: 'image/jpeg' });
-      this.selectedImage.set(normalized);
       this.setPreview(URL.createObjectURL(normalized));
+      this.selectedImage.set(normalized);
     } catch (error: unknown) {
       this.actionError.set(error instanceof Error
         ? error.message
