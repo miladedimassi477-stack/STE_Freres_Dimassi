@@ -42,7 +42,8 @@ public final class LoanDtos {
             BigDecimal amount,
             LocalDate paidOn,
             String note,
-            String recordedBy
+            String recordedBy,
+            String imageUrl
     ) {
     }
 

@@ -45,6 +45,7 @@ public final class IsuzuDtos {
             Long id,
             String reference,
             String documentCode,
+            String documentNumber,
             String description,
             BigDecimal tonnage,
             String vehicleType,
@@ -82,6 +83,7 @@ public final class IsuzuDtos {
             String billNumber,
             String vehicleReference,
             String documentCode,
+            String documentNumber,
             String description,
             BigDecimal tonnage,
             String vehicleType,
@@ -91,16 +93,6 @@ public final class IsuzuDtos {
             String bankName,
             String deliveryDriver,
             LocalDate deliveredOn
-    ) {
-    }
-
-    public record DocumentNumberRequest(
-            @NotNull IsuzuDocumentType documentType
-    ) {
-    }
-
-    public record DocumentNumberResponse(
-            String documentNumber
     ) {
     }
 

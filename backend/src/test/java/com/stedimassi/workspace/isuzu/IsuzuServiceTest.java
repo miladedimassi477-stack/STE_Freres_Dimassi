@@ -1,5 +1,6 @@
 package com.stedimassi.workspace.isuzu;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -34,12 +35,15 @@ class IsuzuServiceTest {
     private final CompanyMoneyMovementRepository movements = mock(CompanyMoneyMovementRepository.class);
     private final AppUserRepository users = mock(AppUserRepository.class);
     private final BusinessAuditService audit = mock(BusinessAuditService.class);
-    private final IsuzuService service = new IsuzuService(vehicles, checks, movements, users, audit);
+    private final IsuzuDocumentSequenceRepository documentSequences = mock(IsuzuDocumentSequenceRepository.class);
+    private final IsuzuService service =
+            new IsuzuService(vehicles, checks, movements, users, audit, documentSequences);
 
     @Test
     void createsVehicleInTheYardWithAnAuditedUser() {
         when(vehicles.existsByReferenceIgnoreCase("ISZ-001")).thenReturn(false);
         when(vehicles.save(any(IsuzuVehicle.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        prepareMonthlySequence();
         user();
 
         var result = service.createVehicle(
@@ -55,6 +59,8 @@ class IsuzuServiceTest {
         );
 
         assertEquals("ISZ-001", result.reference());
+        assertThat(result.documentNumber()).matches("\\d{8}");
+        assertThat(result.documentCode()).matches("ISZ-[0-9A-F]{32}");
         assertEquals("Plateau 6 mètres", result.description());
         assertEquals(new BigDecimal("12.500"), result.tonnage());
         assertEquals("Camion", result.vehicleType());
@@ -63,9 +69,72 @@ class IsuzuServiceTest {
     }
 
     @Test
+    void assignsStableUniqueNumbersToVehiclesUsingTheCurrentMonthSequence() {
+        when(vehicles.existsByReferenceIgnoreCase("ISZ-001")).thenReturn(false);
+        when(vehicles.existsByReferenceIgnoreCase("ISZ-002")).thenReturn(false);
+        when(vehicles.save(any(IsuzuVehicle.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        prepareMonthlySequence();
+        user();
+
+        var first = service.createVehicle(
+                new IsuzuDtos.VehicleRequest(
+                        "ISZ-001",
+                        null,
+                        new BigDecimal("12.500"),
+                        "Camion",
+                        new BigDecimal("750.000"),
+                        DATE
+                ),
+                USER_ID
+        );
+        var second = service.createVehicle(
+                new IsuzuDtos.VehicleRequest(
+                        "ISZ-002",
+                        null,
+                        new BigDecimal("12.500"),
+                        "Camion",
+                        new BigDecimal("750.000"),
+                        DATE
+                ),
+                USER_ID
+        );
+        when(vehicles.existsByReferenceIgnoreCase("ISZ-003")).thenReturn(false);
+        AppUser createdBy = user();
+        IsuzuVehicle deletedVehicle = new IsuzuVehicle(
+                "ISZ-001",
+                first.documentNumber(),
+                null,
+                new BigDecimal("750.000"),
+                DATE,
+                createdBy
+        );
+        when(vehicles.findByIdForUpdate(1L)).thenReturn(Optional.of(deletedVehicle));
+        service.deleteVehicle(1L);
+        var third = service.createVehicle(
+                new IsuzuDtos.VehicleRequest(
+                        "ISZ-003",
+                        null,
+                        new BigDecimal("12.500"),
+                        "Camion",
+                        new BigDecimal("750.000"),
+                        DATE
+                ),
+                USER_ID
+        );
+        String prefix = String.format("%04d%02d", LocalDate.now().getYear(), LocalDate.now().getMonthValue());
+
+        assertEquals(prefix + "01", first.documentNumber());
+        assertEquals(prefix + "02", second.documentNumber());
+        assertEquals(prefix + "03", third.documentNumber());
+        assertThat(first.documentNumber()).isNotEqualTo(second.documentNumber());
+        verify(documentSequences, org.mockito.Mockito.times(3)).incrementSequence(LocalDate.now().withDayOfMonth(1));
+    }
+
+    @Test
     void deletesAProductStillInFabrication() {
         IsuzuVehicle vehicle = new IsuzuVehicle(
                 "ISZ-001",
+                "20261201",
                 "Plateforme",
                 new BigDecimal("12.500"),
                 DATE,
@@ -109,6 +178,7 @@ class IsuzuServiceTest {
     void recordsTheDriverAndDeliveryDateBeforeCheckPayment() {
         IsuzuVehicle vehicle = new IsuzuVehicle(
                 "ISZ-002",
+                "20261202",
                 "Plateforme",
                 new BigDecimal("425.500"),
                 DATE.minusDays(1),
@@ -194,7 +264,7 @@ class IsuzuServiceTest {
 
     @Test
     void preventsPayingAnUndeliveredOrAlreadyPaidVehicle() {
-        IsuzuVehicle vehicle = new IsuzuVehicle("ISZ-301", null, new BigDecimal("100.000"), DATE, user());
+        IsuzuVehicle vehicle = new IsuzuVehicle("ISZ-301", "20261203", null, new BigDecimal("100.000"), DATE, user());
         when(checks.existsByCheckNumberIgnoreCase("CH-301")).thenReturn(false);
         when(vehicles.findAllByIdInForUpdate(List.of(1L))).thenReturn(List.of(vehicle));
 
@@ -242,7 +312,7 @@ class IsuzuServiceTest {
 
     @Test
     void refusesToReturnADeliveryNoteBeforeVehicleDelivery() {
-        IsuzuVehicle vehicle = new IsuzuVehicle("ISZ-401", "Plateforme", new BigDecimal("200.000"), DATE, user());
+        IsuzuVehicle vehicle = new IsuzuVehicle("ISZ-401", "20261204", "Plateforme", new BigDecimal("200.000"), DATE, user());
         when(vehicles.findById(4L)).thenReturn(Optional.of(vehicle));
 
         ResponseStatusException error = assertThrows(
@@ -260,7 +330,9 @@ class IsuzuServiceTest {
 
         var bill = service.getInvoice(4L);
 
-        assertEquals("ISUZU-ISZ-403", bill.billNumber());
+        assertEquals("20261206", bill.billNumber());
+        assertEquals("20261206", bill.documentNumber());
+        assertThat(bill.documentCode()).matches("ISZ-[0-9A-F]{32}");
         assertEquals("ISZ-403", bill.vehicleReference());
         assertEquals(new BigDecimal("200.000"), bill.amount());
         assertEquals(DATE.minusDays(1), bill.deliveredOn());
@@ -284,7 +356,8 @@ class IsuzuServiceTest {
 
         var bill = service.getInvoice(4L);
 
-        assertEquals("ISUZU-ISZ-402", bill.billNumber());
+        assertEquals("20261206", bill.billNumber());
+        assertEquals("20261206", bill.documentNumber());
         assertEquals("ISZ-402", bill.vehicleReference());
         assertEquals("CH-402", bill.checkNumber());
         assertEquals(new BigDecimal("200.000"), bill.amount());
@@ -296,6 +369,7 @@ class IsuzuServiceTest {
         LocalDate monthEnd = LocalDate.of(2026, 12, 31);
         IsuzuVehicle inYard = new IsuzuVehicle(
                 "ISZ-501",
+                "20261205",
                 null,
                 new BigDecimal("750.000"),
                 DATE,
@@ -341,6 +415,7 @@ class IsuzuServiceTest {
     private IsuzuVehicle deliveredVehicle(String reference, String amount) {
         IsuzuVehicle vehicle = new IsuzuVehicle(
                 reference,
+                "20261206",
                 "Plateforme",
                 new BigDecimal(amount),
                 DATE.minusDays(2),
@@ -356,5 +431,15 @@ class IsuzuServiceTest {
         when(user.getDisplayName()).thenReturn("Sami");
         when(users.findById(USER_ID)).thenReturn(Optional.of(user));
         return user;
+    }
+
+    private void prepareMonthlySequence() {
+        LocalDate month = LocalDate.now().withDayOfMonth(1);
+        IsuzuDocumentSequence sequence = new IsuzuDocumentSequence(month);
+        when(documentSequences.incrementSequence(month)).thenAnswer(invocation -> {
+            sequence.increment();
+            return 1;
+        });
+        when(documentSequences.findBySequenceMonth(month)).thenReturn(Optional.of(sequence));
     }
 }

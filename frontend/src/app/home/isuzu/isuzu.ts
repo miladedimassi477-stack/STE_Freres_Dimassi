@@ -42,7 +42,7 @@ interface CheckDraft {
 
 interface InvoiceItemDraft {
   vehicleId: number;
-  documentCode: string;
+  documentNumber: string;
   itemCode: string;
   itemDescription: string;
   quantity: string;
@@ -255,7 +255,7 @@ export class Isuzu {
         (vehicle) =>
           (selectedStatus === 'ALL' || vehicle.status === selectedStatus) &&
           (vehicle.reference.toLocaleLowerCase().includes(query)
-            || vehicle.documentCode.toLocaleLowerCase().includes(query)),
+            || vehicle.documentNumber.toLocaleLowerCase().includes(query)),
       )
       .sort((first, second) => statusOrder[first.status] - statusOrder[second.status]);
   });
@@ -328,7 +328,8 @@ export class Isuzu {
       `isuzu-vehicules-${this.selectedMonth()}.csv`,
       this.vehicles(),
       [
-        { header: 'Série', value: (vehicle) => vehicle.reference },
+        { header: 'N° châssis', value: (vehicle) => vehicle.reference },
+        { header: 'N° document', value: (vehicle) => vehicle.documentNumber },
         { header: 'Description', value: (vehicle) => vehicle.description },
         { header: 'Type', value: (vehicle) => vehicle.vehicleType },
         { header: 'Tonnage', value: (vehicle) => vehicle.tonnage },
@@ -623,9 +624,10 @@ export class Isuzu {
           vehicleId,
           bill: {
             companyName: 'STE FRERES DIMASSI DE CONSTRUCTION METALLIQUE',
-            billNumber: `ISUZU-${vehicle.reference}`,
+            billNumber: vehicle.documentNumber,
             vehicleReference: vehicle.reference,
             documentCode: vehicle.documentCode,
+            documentNumber: vehicle.documentNumber,
             description: vehicle.description,
             tonnage: vehicle.tonnage,
             vehicleType: vehicle.vehicleType,
@@ -638,9 +640,8 @@ export class Isuzu {
           },
         };
       });
-      const reserved = await this.api.reserveDocumentNumber(kind);
       this.documentKind.set(kind);
-      this.invoiceDraft.set(this.createInvoiceDraft(bills, kind, reserved.documentNumber));
+      this.invoiceDraft.set(this.createInvoiceDraft(bills, kind, bills[0].bill.documentNumber));
       this.invoice.set(true);
       const dialog = this.invoiceDialog?.nativeElement;
       if (!dialog) throw new Error('The invoice dialog is not available.');
@@ -671,6 +672,7 @@ export class Isuzu {
   }
 
   protected updateInvoiceField(field: Exclude<keyof InvoiceDraft, 'items'>, event: Event): void {
+    if (field === 'invoiceNumber') return;
     const target = event.target;
     if (!(target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement)) return;
     this.invoiceDraft.update((draft) => ({ ...draft, [field]: target.value }));
@@ -826,7 +828,7 @@ export class Isuzu {
       fiscalStamp: '0',
       items: invoices.map(({ vehicleId, bill }) => ({
         vehicleId,
-        documentCode: bill.documentCode,
+        documentNumber: bill.documentNumber,
         itemCode: bill.vehicleReference,
         itemDescription: [
           bill.vehicleType,

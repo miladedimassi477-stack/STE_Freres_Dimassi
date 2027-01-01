@@ -77,11 +77,15 @@ Amounts are stored with three decimal places and displayed in TND.
 
 The Accueil dashboard loads the ISUZU vehicle lifecycle, check history, and monthly analytics from `/api/isuzu`. Flyway creates and upgrades the ISUZU tables automatically. Recorded checks create pending income movements that require approval before being included in finance totals.
 
-Add a vehicle with its unique series, tonnage in tonnes, price, type, and entry date. Each vehicle also receives a permanent `ISZ-` document code used across its facture, devis, and bon de livraison; search by that code to find the vehicle and its documents. Record its delivery with the driver and date, then record a check against one or more delivered vehicles. The check total must exactly match the selected vehicles’ prices; each vehicle can be paid only once. A successful check is recorded as one ISUZU income movement in the company finance ledger. Each paid vehicle has an individual invoice endpoint at `GET /api/isuzu/vehicles/{vehicleId}/invoice`, which the Accueil screen can preview and print.
+Add a vehicle with its unique chassis number, tonnage in tonnes, price, type, and entry date. Each vehicle receives one permanent `YYYYMMNN` document number when it is registered. The number is shared by its facture, devis, and bon de livraison; printing does not reserve or change it, and deleted numbers are never reused. Search by document number or chassis number to find the vehicle and its documents. Record its delivery with the driver and date, then record a check against one or more delivered vehicles. The check total must exactly match the selected vehicles’ prices; each vehicle can be paid only once. A successful check is recorded as one ISUZU income movement in the company finance ledger. Each paid vehicle has an individual invoice endpoint at `GET /api/isuzu/vehicles/{vehicleId}/invoice`, which the Accueil screen can preview and print.
 
 ## Factures reçues
 
 Record supplier invoices with a JPG or PNG photo, amount, supplier, date, and note. Payments are stored individually; the API derives the paid, remaining, and status values using exact three-decimal TND arithmetic and rejects overpayments. In Docker, uploaded images are stored in the persistent `facture_uploads` volume, separate from the database volume. For local runs, set `APP_UPLOAD_DIRECTORY` to a persistent writable directory; the default is `backend/uploads/`, which is ignored by Git.
+
+## Prêts reçus
+
+Each borrowing is tracked as a separate loan record, including additional loans from the same lender after a previous record is paid off. Loans and repayments can be corrected or deleted. Repayment photos are optional JPG/PNG attachments stored in the same persistent image volume as received-invoice photos; they can be viewed and printed from the repayment history. Migration V25 adds nullable image keys to existing repayment records without changing their amounts or history.
 
 ## Monitoring and email alerts
 

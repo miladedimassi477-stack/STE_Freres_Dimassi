@@ -1,8 +1,9 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, HostListener, OnInit, inject, signal } from '@angular/core';
 import {
   CreateLoanRequest,
   Loan,
+  LoanPayment,
   LoanPaymentRequest,
   LoanSummary,
   LoansApi,
@@ -36,7 +37,9 @@ export class Loans implements OnInit {
   protected readonly actionError = signal('');
   protected readonly feedback = signal('');
   protected readonly submitting = signal(false);
-  protected readonly modal = signal<'create' | 'edit' | 'payment' | 'delete' | null>(null);
+  protected readonly modal = signal<
+    'create' | 'edit' | 'payment' | 'payment-edit' | 'delete' | 'payment-delete' | 'photo' | null
+  >(null);
   protected readonly loans = signal<Loan[]>([]);
   protected readonly summary = signal<LoanSummary>({
     totalBorrowed: 0,
@@ -46,8 +49,11 @@ export class Loans implements OnInit {
     activeLoanCount: 0,
   });
   protected readonly selectedLoan = signal<Loan | null>(null);
+  protected readonly selectedPayment = signal<LoanPayment | null>(null);
   protected readonly loanDraft = signal<LoanDraft>(this.newLoanDraft());
   protected readonly paymentDraft = signal<PaymentDraft>(this.newPaymentDraft());
+  protected readonly paymentImage = signal<File | null>(null);
+  protected readonly removePaymentImage = signal(false);
 
   ngOnInit(): void {
     void this.load();
@@ -70,15 +76,23 @@ export class Loans implements OnInit {
   }
 
   protected openCreateDialog(): void {
+    this.openNewLoanDialog();
+  }
+
+  protected openAdditionalLoanDialog(loan: Loan): void {
+    this.openNewLoanDialog(loan.lenderName);
+  }
+
+  private openNewLoanDialog(lenderName = ''): void {
     this.selectedLoan.set(null);
-    this.loanDraft.set(this.newLoanDraft());
+    this.selectedPayment.set(null);
+    this.loanDraft.set({ ...this.newLoanDraft(), lenderName });
     this.actionError.set('');
     this.feedback.set('');
     this.modal.set('create');
   }
 
   protected openEditDialog(loan: Loan): void {
-    if (loan.paidOff) return;
     this.selectedLoan.set(loan);
     this.loanDraft.set({
       lenderName: loan.lenderName,
@@ -92,7 +106,6 @@ export class Loans implements OnInit {
   }
 
   protected openDeleteDialog(loan: Loan): void {
-    if (!loan.paidOff) return;
     this.selectedLoan.set(loan);
     this.actionError.set('');
     this.feedback.set('');
@@ -101,16 +114,49 @@ export class Loans implements OnInit {
 
   protected openPaymentDialog(loan: Loan): void {
     this.selectedLoan.set(loan);
+    this.selectedPayment.set(null);
     this.paymentDraft.set(this.newPaymentDraft());
+    this.paymentImage.set(null);
+    this.removePaymentImage.set(false);
     this.actionError.set('');
     this.feedback.set('');
     this.modal.set('payment');
+  }
+
+  protected openEditPayment(loan: Loan, payment: LoanPayment): void {
+    this.selectedLoan.set(loan);
+    this.selectedPayment.set(payment);
+    this.paymentDraft.set({
+      amount: String(payment.amount),
+      paidOn: payment.paidOn,
+      note: payment.note ?? '',
+    });
+    this.paymentImage.set(null);
+    this.removePaymentImage.set(false);
+    this.actionError.set('');
+    this.feedback.set('');
+    this.modal.set('payment-edit');
+  }
+
+  protected openDeletePayment(loan: Loan, payment: LoanPayment): void {
+    this.selectedLoan.set(loan);
+    this.selectedPayment.set(payment);
+    this.actionError.set('');
+    this.modal.set('payment-delete');
+  }
+
+  protected openPaymentPhoto(payment: LoanPayment): void {
+    this.selectedPayment.set(payment);
+    this.modal.set('photo');
   }
 
   protected closeDialog(): void {
     if (this.submitting()) return;
     this.modal.set(null);
     this.selectedLoan.set(null);
+    this.selectedPayment.set(null);
+    this.paymentImage.set(null);
+    this.removePaymentImage.set(false);
     this.actionError.set('');
   }
 
@@ -124,17 +170,41 @@ export class Loans implements OnInit {
     this.paymentDraft.update((draft) => ({ ...draft, [field]: value }));
   }
 
+  protected choosePaymentImage(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const image = input.files?.[0] ?? null;
+    if (!image) return;
+    if (!image.type.startsWith('image/')) {
+      this.actionError.set('Choisissez une image valide.');
+      this.paymentImage.set(null);
+      input.value = '';
+      return;
+    }
+    if (image.size > 10 * 1024 * 1024) {
+      this.actionError.set('L’image ne doit pas dépasser 10 Mo.');
+      this.paymentImage.set(null);
+      input.value = '';
+      return;
+    }
+    this.actionError.set('');
+    this.paymentImage.set(image);
+    this.removePaymentImage.set(false);
+    input.value = '';
+  }
+
+  protected toggleRemovePaymentImage(event: Event): void {
+    const remove = (event.target as HTMLInputElement).checked;
+    this.removePaymentImage.set(remove);
+    if (remove) this.paymentImage.set(null);
+  }
+
   protected async saveLoan(event: Event): Promise<void> {
     event.preventDefault();
     if (this.submitting()) return;
     const draft = this.loanDraft();
     const principalAmount = Number(draft.principalAmount);
     const editingLoan = this.modal() === 'edit' ? this.selectedLoan() : null;
-    if (this.modal() === 'edit' && (!editingLoan || editingLoan.paidOff)) {
-      this.actionError.set('Seuls les prêts en cours peuvent être modifiés.');
-      return;
-    }
-    const maximumBorrowedOn = editingLoan ? this.latestBorrowedOn(editingLoan) : this.maxDate;
+    const maximumBorrowedOn = this.maxDate;
     if (
       !draft.lenderName.trim() ||
       !draft.borrowedOn ||
@@ -168,6 +238,7 @@ export class Loans implements OnInit {
       }
       this.modal.set(null);
       this.selectedLoan.set(null);
+      this.selectedPayment.set(null);
       this.feedback.set(editingLoan ? 'Le prêt a été modifié.' : 'Le prêt a été enregistré.');
       await this.load();
     } catch (error: unknown) {
@@ -180,10 +251,7 @@ export class Loans implements OnInit {
   protected async deleteSelectedLoan(): Promise<void> {
     if (this.submitting()) return;
     const loan = this.selectedLoan();
-    if (!loan || !loan.paidOff) {
-      this.actionError.set('Seuls les prêts entièrement remboursés peuvent être supprimés.');
-      return;
-    }
+    if (!loan) return;
     this.submitting.set(true);
     this.actionError.set('');
     try {
@@ -196,7 +264,7 @@ export class Loans implements OnInit {
       this.actionError.set(this.getActionError(
         error,
         'Le prêt n’a pas pu être supprimé.',
-        'Seuls les prêts entièrement remboursés peuvent être supprimés. Actualisez la page.',
+        'Le prêt a changé. Actualisez la page.',
       ));
     } finally {
       this.submitting.set(false);
@@ -207,11 +275,13 @@ export class Loans implements OnInit {
     event.preventDefault();
     if (this.submitting()) return;
     const loan = this.selectedLoan();
+    const payment = this.selectedPayment();
     const draft = this.paymentDraft();
     const amount = Number(draft.amount);
     if (
       !loan ||
       !draft.paidOn ||
+      draft.paidOn < loan.borrowedOn ||
       draft.paidOn > this.maxDate ||
       !Number.isFinite(amount) ||
       amount <= 0
@@ -219,9 +289,10 @@ export class Loans implements OnInit {
       this.actionError.set('Saisissez une date valide et un montant supérieur à zéro.');
       return;
     }
-    if (amount > loan.outstandingAmount) {
+    const paidByOtherPayments = loan.totalPaid - (payment?.amount ?? 0);
+    if (amount > loan.principalAmount - paidByOtherPayments) {
       this.actionError.set(
-        `Le paiement ne peut pas dépasser le solde restant de ${this.formatAmount(loan.outstandingAmount)} TND.`,
+        `Le paiement ne peut pas dépasser le solde restant de ${this.formatAmount(loan.principalAmount - paidByOtherPayments)} TND.`,
       );
       return;
     }
@@ -233,16 +304,64 @@ export class Loans implements OnInit {
     };
     this.submitting.set(true);
     this.actionError.set('');
+    const editingPayment = this.modal() === 'payment-edit' && payment !== null;
     try {
-      await this.api.recordPayment(loan.id, request);
+      if (editingPayment && payment) {
+        await this.api.updatePayment(
+          payment.id,
+          request,
+          this.paymentImage(),
+          this.removePaymentImage(),
+        );
+      } else {
+        await this.api.recordPayment(loan.id, request, this.paymentImage());
+      }
       this.modal.set(null);
-      this.feedback.set(`Remboursement enregistré pour ${loan.lenderName}.`);
+      this.selectedPayment.set(null);
+      this.feedback.set(editingPayment
+        ? `Remboursement modifié pour ${loan.lenderName}.`
+        : `Remboursement enregistré pour ${loan.lenderName}.`);
       await this.load();
     } catch (error: unknown) {
       this.actionError.set(this.getActionError(error, 'Le remboursement n’a pas pu être enregistré.'));
     } finally {
       this.submitting.set(false);
     }
+  }
+
+  protected async deleteSelectedPayment(): Promise<void> {
+    if (this.submitting()) return;
+    const payment = this.selectedPayment();
+    const loan = this.selectedLoan();
+    if (!payment || !loan) return;
+    this.submitting.set(true);
+    this.actionError.set('');
+    try {
+      await this.api.deletePayment(payment.id);
+      this.modal.set(null);
+      this.selectedPayment.set(null);
+      this.selectedLoan.set(null);
+      this.feedback.set(`Remboursement supprimé pour ${loan.lenderName}.`);
+      await this.load();
+    } catch (error: unknown) {
+      this.actionError.set(this.getActionError(error, 'Le remboursement n’a pas pu être supprimé.'));
+    } finally {
+      this.submitting.set(false);
+    }
+  }
+
+  protected paymentDateMin(): string {
+    return this.selectedLoan()?.borrowedOn ?? this.maxDate;
+  }
+
+  protected printPaymentPhoto(): void {
+    document.body.classList.add('loan-payment-print-mode');
+    window.setTimeout(() => window.print(), 0);
+  }
+
+  @HostListener('window:afterprint')
+  protected finishPrintingPaymentPhoto(): void {
+    document.body.classList.remove('loan-payment-print-mode');
   }
 
   protected formatAmount(amount: number): string {
@@ -260,16 +379,8 @@ export class Loans implements OnInit {
     }).format(new Date(`${date}T12:00:00`));
   }
 
-  protected latestBorrowedOn(loan: Loan): string {
-    return loan.payments.reduce(
-      (earliest, payment) => payment.paidOn < earliest ? payment.paidOn : earliest,
-      this.maxDate,
-    );
-  }
-
   protected loanDateMax(): string {
-    const loan = this.selectedLoan();
-    return this.modal() === 'edit' && loan ? this.latestBorrowedOn(loan) : this.maxDate;
+    return this.maxDate;
   }
 
   private newLoanDraft(): LoanDraft {

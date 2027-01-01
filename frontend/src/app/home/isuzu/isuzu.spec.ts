@@ -45,7 +45,7 @@ describe('Isuzu', () => {
     expect(element.textContent).toContain('2');
     expect(element.textContent).toContain('CH-001');
     expect(element.querySelector('.isuzu-vehicle-panel')).not.toBeNull();
-    expect(element.querySelector('.isuzu-vehicle-panel')?.textContent).toContain('Série');
+    expect(element.querySelector('.isuzu-vehicle-panel')?.textContent).toContain('N° châssis');
     expect(element.querySelector('.isuzu-vehicle-panel')?.textContent).toContain('Camion');
     expect(element.querySelector('.isuzu-vehicle-panel')?.textContent).toContain('12 t');
     expect(element.querySelector('.isuzu-check-panel')).not.toBeNull();
@@ -61,6 +61,7 @@ describe('Isuzu', () => {
       id: 5,
       reference: 'ISZ-005',
       documentCode: 'ISZ-000005',
+      documentNumber: '20261101',
       description: 'Plateforme compacte',
       tonnage: 5,
       vehicleType: 'Camion',
@@ -125,8 +126,17 @@ describe('Isuzu', () => {
     const rows = element.querySelectorAll('.isuzu-vehicle-panel .isuzu-table tbody tr');
     expect(rows).toHaveLength(1);
     expect(rows[0].textContent).toContain('ISZ-002');
+    expect(rows[0].textContent).toContain('N° document : 20261202');
+    expect(element.querySelector('.isuzu-vehicle-panel thead')?.textContent).toContain('N° châssis');
     expect(rows[0].textContent).not.toContain('ISZ-001');
     expect(element.querySelector('.isuzu-vehicle-search-count')?.textContent).toContain('1 produit');
+
+    search.value = '20261202';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+
+    expect(element.querySelectorAll('.isuzu-vehicle-panel .isuzu-table tbody tr')).toHaveLength(1);
+    expect(element.querySelector('.isuzu-vehicle-panel tbody')?.textContent).toContain('ISZ-002');
   });
 
   it('orders products by state and filters the list by state', async () => {
@@ -262,6 +272,9 @@ describe('Isuzu', () => {
     fixture.detectChanges();
 
     const checkbox = element.querySelector('.isuzu-allocation-row input') as HTMLInputElement;
+    expect(element.querySelector('.isuzu-allocation-list')?.textContent).toContain(
+      'N° châssis : ISZ-002',
+    );
     checkbox.checked = true;
     checkbox.dispatchEvent(new Event('change'));
     fixture.detectChanges();
@@ -381,7 +394,7 @@ describe('Isuzu', () => {
     expect(element.querySelector<HTMLDialogElement>('dialog.isuzu-invoice-dialog')?.open).toBe(true);
     expect(
       element.querySelector('.invoice-meta-row strong')?.textContent,
-    ).toBe('20261201-DELIVERY');
+    ).toBe('20261202');
   });
 
   it('prints individual invoice and quote documents for delivered vehicles', async () => {
@@ -412,7 +425,9 @@ describe('Isuzu', () => {
     expect(element.querySelector('.invoice-meta-row')?.textContent).toContain('FACTURE N°');
     expect(
       element.querySelector('.invoice-meta-row strong')?.textContent,
-    ).toBe('20261201-INVOICE');
+    ).toBe('20261202');
+    expect(element.querySelector<HTMLInputElement>('.isuzu-invoice-editor input[readonly]')?.value)
+      .toBe('20261202');
     expect(element.querySelector('.isuzu-printable-bill')?.textContent).not.toContain(
       'BON DE LIVRAISON',
     );
@@ -420,7 +435,7 @@ describe('Isuzu', () => {
     (element.querySelector('.isuzu-invoice-editor .isuzu-button-secondary') as HTMLButtonElement).click();
     fixture.detectChanges();
 
-    vehicleDocumentButton(element, 'ISZ-003', 'Devis').click();
+    vehicleDocumentButton(element, 'ISZ-002', 'Devis').click();
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
@@ -429,7 +444,7 @@ describe('Isuzu', () => {
     expect(element.querySelector('.invoice-meta-row')?.textContent).toContain('DEVIS N°');
     expect(
       element.querySelector('.invoice-meta-row strong')?.textContent,
-    ).toBe('20261201-QUOTE');
+    ).toBe('20261202');
   });
 
   it('opens the local browser print dialog from the delivery-note preview', async () => {
@@ -587,6 +602,7 @@ function createApi() {
       id: 1,
       reference: 'ISZ-001',
       documentCode: 'ISZ-000001',
+      documentNumber: '20261201',
       description: 'Plateforme en fabrication',
       tonnage: 12,
       vehicleType: 'Camion',
@@ -603,6 +619,7 @@ function createApi() {
       id: 2,
       reference: 'ISZ-002',
       documentCode: 'ISZ-000002',
+      documentNumber: '20261202',
       description: 'Plateforme',
       tonnage: 8,
       vehicleType: 'Remorque',
@@ -619,6 +636,7 @@ function createApi() {
       id: 3,
       reference: 'ISZ-003',
       documentCode: 'ISZ-000003',
+      documentNumber: '20261203',
       description: 'Plateforme',
       tonnage: 6,
       vehicleType: 'Camion',
@@ -635,6 +653,7 @@ function createApi() {
       id: 4,
       reference: 'ISZ-004',
       documentCode: 'ISZ-000004',
+      documentNumber: '20261204',
       description: 'Plateforme lourde',
       tonnage: 9,
       vehicleType: 'Remorque',
@@ -673,6 +692,7 @@ function createApi() {
     companyName: 'STE FRERES DIMASSI DE CONSTRUCTION METALLIQUE',
     billNumber: 'ISUZU-ISZ-003',
     documentCode: 'ISZ-000003',
+    documentNumber: '20261203',
     vehicleReference: 'ISZ-003',
     description: 'Plateforme',
     tonnage: 6,
@@ -687,6 +707,7 @@ function createApi() {
   const secondInvoice: IsuzuInvoice = {
     ...invoice,
     billNumber: 'ISUZU-ISZ-004',
+    documentNumber: '20261204',
     vehicleReference: 'ISZ-004',
     description: 'Plateforme lourde',
     tonnage: 9,
@@ -701,6 +722,7 @@ function createApi() {
   const unpaidInvoice: IsuzuInvoice = {
     ...invoice,
     billNumber: 'ISUZU-ISZ-002',
+    documentNumber: '20261202',
     vehicleReference: 'ISZ-002',
     amount: 425.5,
     paidOn: null,
@@ -726,9 +748,6 @@ function createApi() {
     })),
     getInvoice: vi.fn(async (vehicleId: number) =>
       vehicleId === 2 ? unpaidInvoice : vehicleId === 3 ? invoice : secondInvoice,
-    ),
-    reserveDocumentNumber: vi.fn(async (kind: 'DELIVERY' | 'INVOICE' | 'QUOTE') =>
-      ({ documentNumber: `20261201-${kind}` }),
     ),
   };
 }

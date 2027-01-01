@@ -177,7 +177,7 @@ public class PurchaseService {
         PurchaseInvoice facture = factures.findById(factureId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Facture introuvable."));
         var path = images.resolve(facture.getImageKey());
-        String contentType = facture.getImageKey().endsWith(".png") ? "image/png" : "image/jpeg";
+        String contentType = images.contentType(facture.getImageKey());
         return new StoredPurchaseImage(path, contentType);
     }
 

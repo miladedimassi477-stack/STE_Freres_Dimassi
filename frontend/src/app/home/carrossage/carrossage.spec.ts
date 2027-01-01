@@ -65,6 +65,25 @@ describe('Carrossage print template', () => {
       '210mm',
       '210mm',
     ]);
+    expect(Array.from(pages).map((page) => page.getAttribute('height'))).toEqual([
+      '297mm',
+      '297mm',
+      '297mm',
+    ]);
+    expect(Array.from(pages).map((page) => {
+      const image = page.querySelector('image');
+      return [
+        image?.getAttribute('x'),
+        image?.getAttribute('y'),
+        image?.getAttribute('width'),
+        image?.getAttribute('height'),
+      ];
+    })).toEqual(Array.from({ length: 3 }, () => [
+      '0',
+      '0',
+      '595.275591',
+      '841.889764',
+    ]));
     expect(Array.from(pages).map((page) => page.querySelector('image')?.getAttribute('href'))).toEqual([
       '/assets/carrossage/annexe_b_page-1.svg',
       '/assets/carrossage/annexe_b_page-2.svg',

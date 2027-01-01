@@ -93,7 +93,7 @@ describe('HomeDashboard', () => {
     expect(financeText).toContain('400,00');
     expect(financeText).toContain('Vente client');
     expect(financeText).toContain(formatAmount(1000));
-    expect(financeText).toContain('600,00');
+    expect(financeText).toContain('700,00');
     expect(hrmsText).toContain('Effectif actif actuel');
     expect(hrmsText).toContain('Amina Ben Ali');
     expect(hrmsText).toContain('1,5 j');
@@ -154,7 +154,7 @@ describe('HomeDashboard', () => {
     );
     expect(weeklyWages.some((row) => row.textContent?.includes('300,00'))).toBe(true);
     expect(element.querySelector('.hrms-worker-table')?.textContent).toContain('Archive');
-    expect(financeText.replace(/\s/g, '')).toContain('1040,00');
+    expect(financeText.replace(/\s/g, '')).toContain('Netdesmouvements700,00');
 
     const workerRow = [...element.querySelectorAll('.hrms-worker-table tbody tr')].find((row) =>
       row.textContent?.includes('Amina Ben Ali'),
@@ -474,6 +474,7 @@ function createIsuzuApi() {
       id: 1,
       reference: 'ISZ-001',
       documentCode: 'ISZ-000001',
+      documentNumber: '20261201',
       description: 'Plateforme',
       tonnage: 12,
       vehicleType: 'Camion',
@@ -490,6 +491,7 @@ function createIsuzuApi() {
       id: 2,
       reference: 'ISZ-002',
       documentCode: 'ISZ-000002',
+      documentNumber: '20261202',
       description: 'Plateforme',
       tonnage: 8,
       vehicleType: 'Remorque',
@@ -506,6 +508,7 @@ function createIsuzuApi() {
       id: 3,
       reference: 'ISZ-003',
       documentCode: 'ISZ-000003',
+      documentNumber: '20261203',
       description: 'Plateforme',
       tonnage: 6,
       vehicleType: 'Camion',
@@ -545,6 +548,7 @@ function createIsuzuApi() {
     companyName: 'STE FRERES DIMASSI DE CONSTRUCTION METALLIQUE',
     billNumber: 'ISUZU-ISZ-003',
     documentCode: 'ISZ-000003',
+    documentNumber: '20261203',
     vehicleReference: 'ISZ-003',
     description: 'Plateforme',
     tonnage: 6,

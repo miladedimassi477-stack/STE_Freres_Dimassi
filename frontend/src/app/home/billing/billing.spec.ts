@@ -22,6 +22,7 @@ describe('Billing', () => {
           id: 11,
           reference: 'ISZ-9001',
           documentCode: 'ISZ-000011',
+          documentNumber: '20261211',
           description: 'Plateforme',
           tonnage: 8,
           vehicleType: 'Camion',
@@ -122,10 +123,16 @@ describe('Billing', () => {
     fixture.detectChanges();
     expect(numberInput.value).toBe(`${month}02`);
 
-    dateInput.value = '2027-01-15';
+    const year = Number(month.slice(0, 4));
+    const monthNumber = Number(month.slice(4, 6));
+    const previousMonthDate = new Date(year, monthNumber - 2, 15, 12);
+    const previousMonth = `${previousMonthDate.getFullYear()}-${String(
+      previousMonthDate.getMonth() + 1,
+    ).padStart(2, '0')}`;
+    dateInput.value = `${previousMonth}-15`;
     dateInput.dispatchEvent(new Event('input'));
     fixture.detectChanges();
-    expect(numberInput.value).toBe('20270101');
+    expect(numberInput.value).toBe(`${previousMonth.replace('-', '')}01`);
   });
 
   it('uses the same bill preview for a facture with only its title changed', () => {

@@ -2,6 +2,7 @@ package com.stedimassi.workspace.loans;
 
 import static com.stedimassi.workspace.loans.LoanDtos.*;
 
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -9,11 +10,14 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.stedimassi.workspace.files.WorkspaceImageStorage;
 import com.stedimassi.workspace.user.AppUser;
 import com.stedimassi.workspace.user.AppUserRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
@@ -23,15 +27,21 @@ public class LoanService {
     private final LoanRecordRepository loans;
     private final LoanPaymentRepository payments;
     private final AppUserRepository users;
+    private final WorkspaceImageStorage images;
+    private final ApplicationEventPublisher events;
 
     public LoanService(
             LoanRecordRepository loans,
             LoanPaymentRepository payments,
-            AppUserRepository users
+            AppUserRepository users,
+            WorkspaceImageStorage images,
+            ApplicationEventPublisher events
     ) {
         this.loans = loans;
         this.payments = payments;
         this.users = users;
+        this.images = images;
+        this.events = events;
     }
 
     @Transactional(readOnly = true)
@@ -102,9 +112,6 @@ public class LoanService {
         LoanRecord loan = loans.findByIdForUpdate(loanId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Loan not found."));
         BigDecimal totalPaid = payments.sumAmountsByLoanId(loanId);
-        if (totalPaid.compareTo(loan.getPrincipalAmount()) >= 0) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Fully repaid loans cannot be edited.");
-        }
         if (request.principalAmount().compareTo(totalPaid) < 0) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
@@ -133,24 +140,23 @@ public class LoanService {
     public void deleteLoan(Long loanId) {
         LoanRecord loan = loans.findByIdForUpdate(loanId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Loan not found."));
-        BigDecimal totalPaid = payments.sumAmountsByLoanId(loanId);
-        if (totalPaid.compareTo(loan.getPrincipalAmount()) < 0) {
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT,
-                    "Only fully repaid loans can be deleted."
-            );
+        for (LoanPayment payment : payments.findAllByLoan_IdOrderByPaidOnDescIdDesc(loanId)) {
+            publishImageDeletion(payment.getImageKey());
         }
         payments.deleteAllByLoanId(loanId);
         loans.delete(loan);
     }
 
     @Transactional
-    public LoanResponse recordPayment(Long loanId, RecordLoanPaymentRequest request, Long userId) {
-        if (request.paidOn().isAfter(LocalDate.now())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The payment date cannot be in the future.");
-        }
+    public LoanResponse recordPayment(
+            Long loanId,
+            RecordLoanPaymentRequest request,
+            MultipartFile image,
+            Long userId
+    ) throws IOException {
         LoanRecord loan = loans.findByIdForUpdate(loanId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Loan not found."));
+        validatePayment(request, loan);
         BigDecimal paidBefore = payments.sumAmountsByLoanId(loanId);
         BigDecimal outstanding = loan.getPrincipalAmount().subtract(paidBefore);
         if (outstanding.compareTo(ZERO) <= 0) {
@@ -162,15 +168,93 @@ public class LoanService {
                     "The payment cannot exceed the remaining loan balance."
             );
         }
-        payments.save(new LoanPayment(
-                loan,
-                request.amount(),
-                request.paidOn(),
-                normalize(request.note()),
-                findUser(userId)
-        ));
+        String imageKey = storeOptional(image);
+        try {
+            payments.save(new LoanPayment(
+                    loan,
+                    request.amount(),
+                    request.paidOn(),
+                    normalize(request.note()),
+                    imageKey,
+                    findUser(userId)
+            ));
+            payments.flush();
+        } catch (RuntimeException error) {
+            deleteImmediately(imageKey, error);
+            throw error;
+        }
         List<LoanPayment> loanPayments = payments.findAllByLoan_IdOrderByPaidOnDescIdDesc(loanId);
         return toResponse(loan, loanPayments);
+    }
+
+    @Transactional
+    public LoanResponse updatePayment(
+            Long paymentId,
+            RecordLoanPaymentRequest request,
+            MultipartFile image,
+            boolean removeImage
+    ) throws IOException {
+        LoanPayment initial = payments.findById(paymentId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Payment not found."));
+        LoanRecord loan = loans.findByIdForUpdate(initial.getLoan().getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Loan not found."));
+        validatePayment(request, loan);
+        LoanPayment payment = payments.findByIdForUpdate(paymentId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Payment not found."));
+        BigDecimal otherPayments = payments.sumAmountsByLoanId(loan.getId()).subtract(payment.getAmount());
+        if (request.amount().compareTo(loan.getPrincipalAmount().subtract(otherPayments)) > 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "The payment cannot exceed the remaining loan balance."
+            );
+        }
+
+        String oldImageKey = payment.getImageKey();
+        String newImageKey = image != null && !image.isEmpty()
+                ? storeOptional(image)
+                : removeImage ? null : oldImageKey;
+        try {
+            payment.update(request.amount(), request.paidOn(), normalize(request.note()), newImageKey);
+            payments.save(payment);
+            payments.flush();
+            if (oldImageKey != null && !oldImageKey.equals(newImageKey)) {
+                publishImageDeletion(oldImageKey);
+            }
+        } catch (RuntimeException error) {
+            if (newImageKey != null && !newImageKey.equals(oldImageKey)) {
+                deleteImmediately(newImageKey, error);
+            }
+            throw error;
+        }
+        return toResponse(loan, payments.findAllByLoan_IdOrderByPaidOnDescIdDesc(loan.getId()));
+    }
+
+    @Transactional
+    public LoanResponse deletePayment(Long paymentId) {
+        LoanPayment initial = payments.findById(paymentId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Payment not found."));
+        LoanRecord loan = loans.findByIdForUpdate(initial.getLoan().getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Loan not found."));
+        LoanPayment payment = payments.findByIdForUpdate(paymentId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Payment not found."));
+        payments.delete(payment);
+        publishImageDeletion(payment.getImageKey());
+        return toResponse(loan, payments.findAllByLoan_IdOrderByPaidOnDescIdDesc(loan.getId()).stream()
+                .filter(item -> !item.getId().equals(paymentId))
+                .toList());
+    }
+
+    @Transactional(readOnly = true)
+    public StoredLoanPaymentImage getPaymentImage(Long paymentId) {
+        LoanPayment payment = payments.findById(paymentId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Payment not found."));
+        if (payment.getImageKey() == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Payment image not found.");
+        }
+        return new StoredLoanPaymentImage(
+                images.resolve(payment.getImageKey()),
+                images.contentType(payment.getImageKey())
+        );
     }
 
     private LoanResponse toResponse(LoanRecord loan, List<LoanPayment> loanPayments) {
@@ -198,8 +282,45 @@ public class LoanService {
                 payment.getAmount(),
                 payment.getPaidOn(),
                 payment.getNote(),
-                payment.getRecordedBy().getDisplayName()
+                payment.getRecordedBy().getDisplayName(),
+                payment.getImageKey() == null ? null : "/api/loans/payments/" + payment.getId() + "/image"
         );
+    }
+
+    private void validatePayment(RecordLoanPaymentRequest request, LoanRecord loan) {
+        BigDecimal amount = request.amount();
+        if (amount == null
+                || amount.signum() <= 0
+                || amount.scale() > 3
+                || amount.precision() - amount.scale() > 10) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "The payment must be positive and have at most three decimal places."
+            );
+        }
+        if (request.paidOn().isAfter(LocalDate.now())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The payment date cannot be in the future.");
+        }
+        if (request.paidOn().isBefore(loan.getBorrowedOn())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The payment date cannot precede the loan date.");
+        }
+    }
+
+    private String storeOptional(MultipartFile image) throws IOException {
+        return image == null || image.isEmpty() ? null : images.store(image);
+    }
+
+    private void publishImageDeletion(String imageKey) {
+        if (imageKey != null) events.publishEvent(new DeleteLoanPaymentImage(imageKey));
+    }
+
+    private void deleteImmediately(String imageKey, RuntimeException error) {
+        if (imageKey == null) return;
+        try {
+            images.delete(imageKey);
+        } catch (IOException cleanupError) {
+            error.addSuppressed(cleanupError);
+        }
     }
 
     private AppUser findUser(Long userId) {
@@ -211,5 +332,11 @@ public class LoanService {
         if (value == null || value.isBlank()) return null;
         String normalized = value.trim();
         return normalized.isEmpty() ? null : normalized;
+    }
+
+    public record StoredLoanPaymentImage(java.nio.file.Path path, String contentType) {
+    }
+
+    public record DeleteLoanPaymentImage(String key) {
     }
 }

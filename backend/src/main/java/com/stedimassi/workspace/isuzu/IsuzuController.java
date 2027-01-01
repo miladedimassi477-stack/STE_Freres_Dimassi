@@ -6,8 +6,6 @@ import com.stedimassi.workspace.isuzu.IsuzuDtos.CheckRequest;
 import com.stedimassi.workspace.isuzu.IsuzuDtos.CheckResponse;
 import com.stedimassi.workspace.isuzu.IsuzuDtos.DashboardResponse;
 import com.stedimassi.workspace.isuzu.IsuzuDtos.DeliveryRequest;
-import com.stedimassi.workspace.isuzu.IsuzuDtos.DocumentNumberRequest;
-import com.stedimassi.workspace.isuzu.IsuzuDtos.DocumentNumberResponse;
 import com.stedimassi.workspace.isuzu.IsuzuDtos.InvoiceResponse;
 import com.stedimassi.workspace.isuzu.IsuzuDtos.VehicleRequest;
 import com.stedimassi.workspace.isuzu.IsuzuDtos.VehicleResponse;
@@ -91,13 +89,4 @@ public class IsuzuController {
         return isuzu.getInvoice(vehicleId);
     }
 
-    @PostMapping("/documents/number")
-    @ResponseStatus(HttpStatus.CREATED)
-    public DocumentNumberResponse reserveDocumentNumber(
-            @Valid @RequestBody DocumentNumberRequest request,
-            HttpSession session
-    ) {
-        SessionAuthentication.requireUserId(session);
-        return isuzu.reserveDocumentNumber(request.documentType());
-    }
 }

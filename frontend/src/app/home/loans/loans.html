@@ -13,7 +13,7 @@
       </svg>
     </div>
     <button class="loans-add-button" type="button" (click)="openCreateDialog()">
-      <span aria-hidden="true">＋</span> Enregistrer un prêt
+      <span aria-hidden="true">＋</span> Ajouter un nouveau prêt
     </button>
   </header>
 
@@ -67,7 +67,7 @@
         <span aria-hidden="true">◈</span>
         <h3>Aucun prêt enregistré</h3>
         <p>Ajoutez un prêt reçu pour suivre son remboursement et son solde.</p>
-        <button type="button" (click)="openCreateDialog()">Enregistrer un prêt</button>
+        <button type="button" (click)="openCreateDialog()">Ajouter un nouveau prêt</button>
       </div>
     } @else {
       <div class="loans-list">
@@ -114,6 +114,13 @@
                         <small>{{ payment.note || ('Enregistré par ' + payment.recordedBy) }}</small>
                       </span>
                       <strong>{{ formatAmount(payment.amount) }} TND</strong>
+                      <span class="loan-payment-actions">
+                        @if (payment.imageUrl) {
+                          <button type="button" (click)="openPaymentPhoto(payment)">Voir / imprimer la photo</button>
+                        }
+                        <button type="button" (click)="openEditPayment(loan, payment)">Corriger</button>
+                        <button type="button" class="loan-payment-delete" (click)="openDeletePayment(loan, payment)">Supprimer</button>
+                      </span>
                     </li>
                   }
                 </ul>
@@ -125,14 +132,30 @@
               <footer class="loan-card-footer">
                 <span>Solde à rembourser : <strong>{{ formatAmount(loan.outstandingAmount) }} TND</strong></span>
                 <div class="loan-card-actions">
-                  <button type="button" class="loan-edit-button" (click)="openEditDialog(loan)">Modifier le prêt</button>
+                  <button type="button" class="loan-add-another-button" (click)="openAdditionalLoanDialog(loan)">Ajouter un nouveau prêt</button>
                   <button type="button" class="loan-payment-button" (click)="openPaymentDialog(loan)">Enregistrer un paiement</button>
+                  <details class="loan-manage-actions">
+                    <summary>Gérer</summary>
+                    <div>
+                      <button type="button" (click)="openEditDialog(loan)">Modifier</button>
+                      <button type="button" class="loan-delete-button" (click)="openDeleteDialog(loan)">Supprimer</button>
+                    </div>
+                  </details>
                 </div>
               </footer>
             } @else {
               <footer class="loan-card-footer loan-card-footer-paid">
-                <span>Ce prêt est entièrement remboursé.</span>
-                <button type="button" class="loan-delete-button" (click)="openDeleteDialog(loan)">Supprimer le prêt</button>
+                <span>Ce prêt est entièrement remboursé. Vous pouvez ajouter un nouveau prêt à ce prêteur.</span>
+                <div class="loan-card-actions">
+                  <button type="button" class="loan-add-another-button" (click)="openAdditionalLoanDialog(loan)">Ajouter un nouveau prêt</button>
+                  <details class="loan-manage-actions">
+                    <summary>Gérer</summary>
+                    <div>
+                      <button type="button" (click)="openEditDialog(loan)">Modifier</button>
+                      <button type="button" class="loan-delete-button" (click)="openDeleteDialog(loan)">Supprimer</button>
+                    </div>
+                  </details>
+                </div>
               </footer>
             }
           </article>
@@ -146,25 +169,25 @@
       <section class="loans-dialog" role="dialog" aria-modal="true" aria-labelledby="loan-form-title" (click)="$event.stopPropagation()">
         <header class="loans-dialog-header">
           <div>
-            <p class="loans-section-kicker">{{ modal() === 'edit' ? 'MODIFICATION DU DOSSIER' : 'NOUVEAU DOSSIER' }}</p>
-            <h2 id="loan-form-title">{{ modal() === 'edit' ? 'Modifier le prêt' : 'Enregistrer un prêt reçu' }}</h2>
+            <p class="loans-section-kicker">{{ modal() === 'edit' ? 'MODIFICATION DU DOSSIER' : 'NOUVEAU PRÊT' }}</p>
+            <h2 id="loan-form-title">{{ modal() === 'edit' ? 'Modifier le montant du prêt' : 'Ajouter un nouveau prêt' }}</h2>
           </div>
           <button type="button" aria-label="Fermer la fenêtre" (click)="closeDialog()">×</button>
         </header>
         <form (submit)="saveLoan($event)">
-          <label><span>Nom du prêteur</span><input type="text" maxlength="120" required autofocus [value]="loanDraft().lenderName" (input)="updateLoanDraft('lenderName', $event)" placeholder="Ex. Mohamed Ben Ali" /></label>
+          <label><span>Entreprise / prêteur</span><input type="text" maxlength="120" required autofocus [value]="loanDraft().lenderName" (input)="updateLoanDraft('lenderName', $event)" placeholder="Ex. Mohamed Ben Ali" /></label>
           <div class="loans-form-row">
-            <label><span>Montant reçu (TND)</span><input type="number" min="0.001" step="0.001" required [value]="loanDraft().principalAmount" (input)="updateLoanDraft('principalAmount', $event)" /></label>
+            <label><span>{{ modal() === 'edit' ? 'Montant total du prêt (TND)' : 'Nouveau montant reçu (TND)' }}</span><input type="number" min="0.001" step="0.001" required [value]="loanDraft().principalAmount" (input)="updateLoanDraft('principalAmount', $event)" /></label>
             <label><span>Date de réception</span><input type="date" required [max]="loanDateMax()" [value]="loanDraft().borrowedOn" (input)="updateLoanDraft('borrowedOn', $event)" /></label>
           </div>
           <label><span>Note (facultatif)</span><textarea rows="3" maxlength="300" [value]="loanDraft().note" (input)="updateLoanDraft('note', $event)" placeholder="Échéance convenue, référence ou détail utile"></textarea></label>
           @if (modal() === 'edit') {
-            <p class="loans-dialog-hint">Les remboursements déjà enregistrés sont conservés. Le montant initial ne peut pas être inférieur au total remboursé.</p>
+            <p class="loans-dialog-hint">Les remboursements déjà enregistrés sont conservés. Le montant ne peut pas être inférieur au total remboursé.</p>
           } @else {
-            <p class="loans-dialog-hint">Ce dossier suit le montant dû et les paiements. Il ne modifie pas les soldes Bureau/Bank.</p>
+            <p class="loans-dialog-hint">Ce prêt est ajouté comme une nouvelle opération et ne modifie pas les prêts déjà enregistrés.</p>
           }
           @if (actionError()) { <p class="loans-form-error" role="alert">{{ actionError() }}</p> }
-          <footer><button type="button" class="loans-cancel" [disabled]="submitting()" (click)="closeDialog()">Annuler</button><button type="submit" class="loans-submit" [disabled]="submitting()">{{ submitting() ? (modal() === 'edit' ? 'Modification…' : 'Enregistrement…') : (modal() === 'edit' ? 'Enregistrer les modifications' : 'Enregistrer le prêt') }}</button></footer>
+          <footer><button type="button" class="loans-cancel" [disabled]="submitting()" (click)="closeDialog()">Annuler</button>          <button type="submit" class="loans-submit" [disabled]="submitting()">{{ submitting() ? (modal() === 'edit' ? 'Modification…' : 'Enregistrement…') : (modal() === 'edit' ? 'Enregistrer les modifications' : 'Ajouter le prêt') }}</button></footer>
         </form>
       </section>
     </div>
@@ -179,10 +202,10 @@
         </header>
         <div class="loans-delete-warning">
           <strong>Cette action est irréversible.</strong>
-          <p>Le dossier et tous ses remboursements seront supprimés. Les montants ne figureront plus dans les totaux des prêts.</p>
+          <p>Le prêt et tous ses remboursements seront supprimés. Les montants ne figureront plus dans les totaux des prêts.</p>
         </div>
         <div class="loans-delete-summary">
-          <span>Montant remboursé</span><strong>{{ formatAmount(loan.totalPaid) }} TND</strong>
+          <span>Montant restant</span><strong>{{ formatAmount(loan.outstandingAmount) }} TND</strong>
         </div>
         @if (actionError()) { <p class="loans-form-error" role="alert">{{ actionError() }}</p> }
         <footer class="loans-delete-actions">
@@ -193,24 +216,75 @@
     </div>
   }
 
-  @if (modal() === 'payment' && selectedLoan(); as loan) {
+  @if ((modal() === 'payment' || modal() === 'payment-edit') && selectedLoan(); as loan) {
     <div class="loans-backdrop" (click)="closeDialog()">
       <section class="loans-dialog loans-payment-dialog" role="dialog" aria-modal="true" aria-labelledby="record-payment-title" (click)="$event.stopPropagation()">
         <header class="loans-dialog-header">
-          <div><p class="loans-section-kicker">REMBOURSEMENT</p><h2 id="record-payment-title">Paiement à {{ loan.lenderName }}</h2></div>
+          <div><p class="loans-section-kicker">{{ modal() === 'payment-edit' ? 'CORRECTION' : 'REMBOURSEMENT' }}</p><h2 id="record-payment-title">{{ modal() === 'payment-edit' ? 'Corriger le paiement' : 'Paiement à ' + loan.lenderName }}</h2></div>
           <button type="button" aria-label="Fermer la fenêtre" (click)="closeDialog()">×</button>
         </header>
         <p class="loans-remaining-callout">Solde restant <strong>{{ formatAmount(loan.outstandingAmount) }} TND</strong></p>
         <form (submit)="savePayment($event)">
           <div class="loans-form-row">
-            <label><span>Montant payé (TND)</span><input type="number" min="0.001" step="0.001" [max]="loan.outstandingAmount" required [value]="paymentDraft().amount" (input)="updatePaymentDraft('amount', $event)" /></label>
-            <label><span>Date du paiement</span><input type="date" required [max]="maxDate" [value]="paymentDraft().paidOn" (input)="updatePaymentDraft('paidOn', $event)" /></label>
+            <label><span>Montant payé (TND)</span><input type="number" min="0.001" step="0.001" [max]="modal() === 'payment-edit' ? loan.outstandingAmount + (selectedPayment()?.amount ?? 0) : loan.outstandingAmount" required [value]="paymentDraft().amount" (input)="updatePaymentDraft('amount', $event)" /></label>
+            <label><span>Date du paiement</span><input type="date" required [min]="loan.borrowedOn" [max]="maxDate" [value]="paymentDraft().paidOn" (input)="updatePaymentDraft('paidOn', $event)" /></label>
           </div>
           <label><span>Note (facultatif)</span><textarea rows="3" maxlength="300" [value]="paymentDraft().note" (input)="updatePaymentDraft('note', $event)" placeholder="Mode de paiement, référence ou détail utile"></textarea></label>
+          <label class="loan-payment-image-picker">
+            <span>Photo du paiement (facultative)</span>
+            <input type="file" accept="image/jpeg,image/png" (change)="choosePaymentImage($event)" />
+            @if (paymentImage(); as image) {
+              <small>Nouvelle photo sélectionnée : {{ image.name }}</small>
+            } @else if (modal() === 'payment-edit' && selectedPayment()?.imageUrl) {
+              <small>Une photo est déjà jointe à ce paiement.</small>
+            } @else {
+              <small>JPG ou PNG · 10 Mo maximum</small>
+            }
+          </label>
+          @if (modal() === 'payment-edit' && selectedPayment()?.imageUrl) {
+            <label class="loan-remove-image"><input type="checkbox" [checked]="removePaymentImage()" (change)="toggleRemovePaymentImage($event)" /> Supprimer la photo actuelle</label>
+          }
           @if (actionError()) { <p class="loans-form-error" role="alert">{{ actionError() }}</p> }
-          <footer><button type="button" class="loans-cancel" [disabled]="submitting()" (click)="closeDialog()">Annuler</button><button type="submit" class="loans-submit" [disabled]="submitting()">{{ submitting() ? 'Enregistrement…' : 'Confirmer le paiement' }}</button></footer>
+          <footer><button type="button" class="loans-cancel" [disabled]="submitting()" (click)="closeDialog()">Annuler</button><button type="submit" class="loans-submit" [disabled]="submitting()">{{ submitting() ? 'Enregistrement…' : modal() === 'payment-edit' ? 'Enregistrer les corrections' : 'Confirmer le paiement' }}</button></footer>
         </form>
       </section>
     </div>
+  }
+
+  @if (modal() === 'payment-delete' && selectedPayment(); as payment) {
+    <div class="loans-backdrop" (click)="closeDialog()">
+      <section class="loans-dialog loans-delete-dialog" role="dialog" aria-modal="true" aria-labelledby="delete-payment-title" (click)="$event.stopPropagation()">
+        <header class="loans-dialog-header">
+          <div><p class="loans-section-kicker">SUPPRESSION DU PAIEMENT</p><h2 id="delete-payment-title">Supprimer ce remboursement ?</h2></div>
+          <button type="button" aria-label="Fermer la fenêtre" (click)="closeDialog()">×</button>
+        </header>
+        <div class="loans-delete-warning">
+          <strong>{{ formatAmount(payment.amount) }} TND · {{ formatDate(payment.paidOn) }}</strong>
+          <p>Le montant sera retiré du total remboursé et ajouté au solde restant.</p>
+        </div>
+        @if (actionError()) { <p class="loans-form-error" role="alert">{{ actionError() }}</p> }
+        <footer class="loans-delete-actions">
+          <button type="button" class="loans-cancel" [disabled]="submitting()" (click)="closeDialog()">Annuler</button>
+          <button type="button" class="loans-delete-confirm" [disabled]="submitting()" (click)="deleteSelectedPayment()">{{ submitting() ? 'Suppression…' : 'Supprimer le remboursement' }}</button>
+        </footer>
+      </section>
+    </div>
+  }
+
+  @if (modal() === 'photo' && selectedPayment(); as payment) {
+    @if (payment.imageUrl) {
+      <div class="loans-backdrop loans-photo-backdrop" (click)="closeDialog()">
+        <section class="loans-photo-dialog" role="dialog" aria-modal="true" aria-label="Photo du remboursement" (click)="$event.stopPropagation()">
+          <header>
+            <span>Photo du paiement · {{ formatAmount(payment.amount) }} TND · {{ formatDate(payment.paidOn) }}</span>
+            <div>
+              <button type="button" (click)="printPaymentPhoto()">Imprimer la photo</button>
+              <button type="button" aria-label="Fermer" (click)="closeDialog()">×</button>
+            </div>
+          </header>
+          <img class="loan-payment-photo-print" [src]="payment.imageUrl" alt="Justificatif photo du remboursement" />
+        </section>
+      </div>
+    }
   }
 </main>

@@ -298,8 +298,8 @@
               <span aria-hidden="true">⌕</span>
               <input
                 type="search"
-                aria-label="Rechercher un véhicule par code permanent ou numéro de série"
-                placeholder="Code permanent ou numéro de série"
+                aria-label="Rechercher par numéro de document ou numéro de châssis"
+                placeholder="N° document ou numéro de châssis"
                 [value]="vehicleSearch()"
                 (input)="updateVehicleSearch($event)"
               />
@@ -326,7 +326,7 @@
               <thead>
                 <tr>
                   <th scope="col">Document groupé</th>
-                  <th scope="col">Série</th>
+                  <th scope="col">N° châssis</th>
                   <th scope="col">Type / tonnage</th>
                   <th scope="col">État</th>
                   <th scope="col">Chauffeur / livraison</th>
@@ -353,7 +353,7 @@
                     </td>
                     <td>
                       <strong>{{ vehicle.reference }}</strong>
-                      <small class="isuzu-cell-detail">Code : {{ vehicle.documentCode }}</small>
+                      <small class="isuzu-cell-detail">N° document : {{ vehicle.documentNumber }}</small>
                     </td>
                     <td>
                       <strong>{{ vehicle.vehicleType || vehicle.description || '—' }}</strong>
@@ -602,7 +602,7 @@
                       (change)="toggleVehicle(vehicle.id, $event)"
                     />
                     <span
-                      ><strong>{{ vehicle.reference }}</strong
+                      ><strong>N° châssis : {{ vehicle.reference }}</strong
                       ><small
                         >{{ vehicle.deliveryDriver }} · livré le
                         {{ formatDate(vehicle.deliveredOn) }}</small
@@ -797,8 +797,9 @@
                 <fieldset>
                   <legend>Bon de livraison et client</legend>
                   <label
-                    >N° bon de livraison<input
+                    >N° document<input
                       [value]="invoiceDraft().invoiceNumber"
+                      readonly
                       (input)="updateInvoiceField('invoiceNumber', $event)"
                   /></label>
                   <label
@@ -870,7 +871,7 @@
 
                 @for (item of invoiceDraft().items; track item.vehicleId; let index = $index) {
                   <fieldset class="isuzu-invoice-editor-wide isuzu-invoice-line-editor">
-                    <legend>Véhicule {{ index + 1 }} · {{ item.documentCode }} · {{ item.itemCode }}</legend>
+                    <legend>Véhicule {{ index + 1 }} · {{ item.documentNumber }} · {{ item.itemCode }}</legend>
                     <label
                       >Code article / série<input
                         [value]="item.itemCode"
@@ -1110,7 +1111,7 @@
                 <tbody>
                   @for (item of invoiceDraft().items; track item.vehicleId; let index = $index) {
                     <tr>
-                      <td>{{ item.itemCode || '—' }}<small class="invoice-vehicle-code">Code : {{ item.documentCode }}</small></td>
+                      <td>{{ item.itemCode || '—' }}<small class="invoice-vehicle-code">N° document : {{ item.documentNumber }}</small></td>
                       <td>{{ item.itemDescription || '—' }}</td>
                       <td>{{ item.quantity || '0' }}</td>
                       <td>{{ item.unit || '—' }}</td>
@@ -1139,7 +1140,7 @@
                 <tbody>
                   @for (item of invoiceDraft().items; track item.vehicleId) {
                     <tr>
-                      <td>{{ item.itemCode || '—' }}<small class="invoice-vehicle-code">Code : {{ item.documentCode }}</small></td>
+                      <td>{{ item.itemCode || '—' }}<small class="invoice-vehicle-code">N° document : {{ item.documentNumber }}</small></td>
                       <td>{{ item.deliveryDriver || '—' }}</td>
                       <td>{{ formatDate(item.deliveredOn) }}</td>
                       <td>{{ formatDate(item.paidOn) }}</td>

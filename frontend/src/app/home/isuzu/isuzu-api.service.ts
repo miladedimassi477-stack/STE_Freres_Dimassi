@@ -9,6 +9,7 @@ export interface IsuzuVehicle {
   id: number;
   reference: string;
   documentCode: string;
+  documentNumber: string;
   description: string | null;
   tonnage: number | null;
   vehicleType: string | null;
@@ -43,6 +44,7 @@ export interface IsuzuInvoice {
   billNumber: string;
   vehicleReference: string;
   documentCode: string;
+  documentNumber: string;
   description: string | null;
   tonnage: number | null;
   vehicleType: string | null;
@@ -61,12 +63,6 @@ export interface IsuzuAnalytics {
   checksReceivedInPeriod: number;
   amountCollectedInPeriod: number;
   outstandingAmount: number;
-}
-
-export type IsuzuDocumentType = 'DELIVERY' | 'INVOICE' | 'QUOTE';
-
-export interface IsuzuDocumentNumber {
-  documentNumber: string;
 }
 
 export interface IsuzuDashboard {
@@ -132,11 +128,4 @@ export class IsuzuApi {
     );
   }
 
-  reserveDocumentNumber(documentType: IsuzuDocumentType): Promise<IsuzuDocumentNumber> {
-    return firstValueFrom(
-      this.http.post<IsuzuDocumentNumber>(`${API_BASE_URL}/isuzu/documents/number`, {
-        documentType,
-      }),
-    );
-  }
 }

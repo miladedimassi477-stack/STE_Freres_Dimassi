@@ -36,6 +36,9 @@ public class LoanPayment {
     @Column(length = 300)
     private String note;
 
+    @Column(name = "image_key", length = 64)
+    private String imageKey;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "recorded_by_user_id", nullable = false)
     private AppUser recordedBy;
@@ -51,12 +54,14 @@ public class LoanPayment {
             BigDecimal amount,
             LocalDate paidOn,
             String note,
+            String imageKey,
             AppUser recordedBy
     ) {
         this.loan = loan;
         this.amount = amount;
         this.paidOn = paidOn;
         this.note = note;
+        this.imageKey = imageKey;
         this.recordedBy = recordedBy;
     }
 
@@ -85,7 +90,18 @@ public class LoanPayment {
         return note;
     }
 
+    public String getImageKey() {
+        return imageKey;
+    }
+
     public AppUser getRecordedBy() {
         return recordedBy;
+    }
+
+    public void update(BigDecimal amount, LocalDate paidOn, String note, String imageKey) {
+        this.amount = amount;
+        this.paidOn = paidOn;
+        this.note = note;
+        this.imageKey = imageKey;
     }
 }

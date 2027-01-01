@@ -6,6 +6,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -33,7 +34,6 @@ public class IsuzuService {
     private final AppUserRepository users;
     private final BusinessAuditService audit;
     private final IsuzuDocumentSequenceRepository documentSequences;
-    private final IsuzuDocumentAssignmentRepository documentAssignments;
 
     @Autowired
     public IsuzuService(
@@ -42,8 +42,7 @@ public class IsuzuService {
             CompanyMoneyMovementRepository movements,
             AppUserRepository users,
             BusinessAuditService audit,
-            IsuzuDocumentSequenceRepository documentSequences,
-            IsuzuDocumentAssignmentRepository documentAssignments
+            IsuzuDocumentSequenceRepository documentSequences
     ) {
         this.vehicles = vehicles;
         this.checks = checks;
@@ -51,17 +50,6 @@ public class IsuzuService {
         this.users = users;
         this.audit = audit;
         this.documentSequences = documentSequences;
-        this.documentAssignments = documentAssignments;
-    }
-
-    public IsuzuService(
-            IsuzuVehicleRepository vehicles,
-            IsuzuCheckRepository checks,
-            CompanyMoneyMovementRepository movements,
-            AppUserRepository users,
-            BusinessAuditService audit
-    ) {
-        this(vehicles, checks, movements, users, audit, null, null);
     }
 
     @Transactional(readOnly = true)
@@ -118,6 +106,7 @@ public class IsuzuService {
         }
         IsuzuVehicle vehicle = vehicles.save(new IsuzuVehicle(
                 reference,
+                nextVehicleDocumentCode(),
                 normalize(request.description()),
                 request.tonnage(),
                 normalize(request.vehicleType()),
@@ -246,9 +235,10 @@ public class IsuzuService {
         }
         return new InvoiceResponse(
                 "STE FRERES DIMASSI DE CONSTRUCTION METALLIQUE",
-                "ISUZU-" + vehicle.getReference(),
+                vehicle.getDocumentNumber(),
                 vehicle.getReference(),
                 vehicle.getDocumentCode(),
+                vehicle.getDocumentNumber(),
                 vehicle.getDescription(),
                 vehicle.getTonnage(),
                 vehicle.getVehicleType(),
@@ -261,21 +251,18 @@ public class IsuzuService {
         );
     }
 
-    @Transactional
-    public DocumentNumberResponse reserveDocumentNumber(IsuzuDocumentType documentType) {
+    private String nextVehicleDocumentCode() {
         LocalDate month = LocalDate.now().withDayOfMonth(1);
         documentSequences.incrementSequence(month);
-        IsuzuDocumentSequence sequence = documentSequences.findById(month)
+        IsuzuDocumentSequence sequence = documentSequences.findBySequenceMonth(month)
                 .orElseThrow(() -> new IllegalStateException("The ISUZU document sequence is unavailable."));
-
-        String number = String.format(
+        return String.format(
+                Locale.ROOT,
                 "%04d%02d%02d",
                 month.getYear(),
                 month.getMonthValue(),
                 sequence.getLastNumber()
         );
-        documentAssignments.saveAndFlush(new IsuzuDocumentAssignment(number, documentType, month));
-        return new DocumentNumberResponse(number);
     }
 
     private List<CheckResponse> toCheckResponses(List<IsuzuCheck> checkList) {
@@ -316,6 +303,7 @@ public class IsuzuService {
                 vehicle.getId(),
                 vehicle.getReference(),
                 vehicle.getDocumentCode(),
+                vehicle.getDocumentNumber(),
                 vehicle.getDescription(),
                 vehicle.getTonnage(),
                 vehicle.getVehicleType(),

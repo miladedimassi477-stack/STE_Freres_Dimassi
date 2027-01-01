@@ -3,6 +3,8 @@ import { vi } from 'vitest';
 import { HrmsApi, MoneyMovement } from '../hrms/hrms-api.service';
 import { Bank } from './bank';
 
+const currentYearDate = `${new Date().getFullYear()}-01-01`;
+
 describe('Bank', () => {
   let fixture: ComponentFixture<Bank>;
   let api: ReturnType<typeof createApi>;
@@ -59,7 +61,7 @@ describe('Bank', () => {
       direction: 'INFLOW',
       category: 'BANK_CHEQUE',
       amount: 175,
-      occurredOn: '2026-12-01',
+      occurredOn: currentYearDate,
       description: 'Chèque reçu',
     });
   });
@@ -127,7 +129,7 @@ describe('Bank', () => {
       direction: 'OUTFLOW',
       category: 'BANK_WITHDRAWAL',
       amount: 18,
-      occurredOn: '2026-12-01',
+      occurredOn: currentYearDate,
       description: 'Retrait Banque',
       paymentMethod: 'CHEQUE',
     });
@@ -196,7 +198,7 @@ function movement(
     workerId: null,
     workerName: null,
     amount: 25,
-    occurredOn: '2026-12-01',
+    occurredOn: currentYearDate,
     description,
     createdBy: 'Sami',
     advanceId: null,

@@ -35,6 +35,9 @@ public class IsuzuVehicle {
     @Column(name = "document_code", nullable = false, unique = true, length = 32)
     private String documentCode;
 
+    @Column(name = "document_number", nullable = false, unique = true, length = 32)
+    private String documentNumber;
+
     @Column(length = 160)
     private String description;
 
@@ -76,6 +79,7 @@ public class IsuzuVehicle {
 
     public IsuzuVehicle(
             String reference,
+            String documentNumber,
             String description,
             BigDecimal tonnage,
             String vehicleType,
@@ -85,6 +89,7 @@ public class IsuzuVehicle {
     ) {
         this.reference = reference;
         this.documentCode = newDocumentCode();
+        this.documentNumber = documentNumber;
         this.description = description;
         this.tonnage = tonnage;
         this.vehicleType = vehicleType;
@@ -96,12 +101,13 @@ public class IsuzuVehicle {
 
     public IsuzuVehicle(
             String reference,
+            String documentNumber,
             String description,
             BigDecimal amountDue,
             LocalDate createdOn,
             AppUser createdBy
     ) {
-        this(reference, description, null, null, amountDue, createdOn, createdBy);
+        this(reference, documentNumber, description, null, null, amountDue, createdOn, createdBy);
     }
 
     public void deliver(String driver, LocalDate date) {
@@ -134,8 +140,13 @@ public class IsuzuVehicle {
         return documentCode;
     }
 
+    public String getDocumentNumber() {
+        return documentNumber;
+    }
+
     private String newDocumentCode() {
-        return "ISZ-" + java.util.UUID.randomUUID().toString().replace("-", "").toUpperCase(java.util.Locale.ROOT);
+        return "ISZ-" + java.util.UUID.randomUUID().toString().replace("-", "")
+                .toUpperCase(java.util.Locale.ROOT);
     }
 
     public String getDescription() {

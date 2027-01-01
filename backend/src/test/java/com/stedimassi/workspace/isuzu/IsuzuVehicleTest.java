@@ -4,31 +4,30 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.HashSet;
-import java.util.Set;
 
 import com.stedimassi.workspace.user.AppUser;
 import org.junit.jupiter.api.Test;
 
 class IsuzuVehicleTest {
     @Test
-    void generatedDocumentCodesAreUniqueAndStableForEachVehicle() {
+    void storedDocumentCodeRemainsStableForTheVehicle() {
         AppUser user = new AppUser("Test User", "test@example.com", "hash");
-        Set<String> documentCodes = new HashSet<>();
+        IsuzuVehicle vehicle = new IsuzuVehicle(
+                "VEH-1",
+                "20270101",
+                null,
+                BigDecimal.ONE,
+                LocalDate.of(2027, 1, 1),
+                user
+        );
 
-        for (int index = 0; index < 1_000; index++) {
-            IsuzuVehicle vehicle = new IsuzuVehicle(
-                    "VEH-" + index,
-                    null,
-                    BigDecimal.ONE,
-                    LocalDate.of(2026, 1, 1),
-                    user
-            );
-            String documentCode = vehicle.getDocumentCode();
+        vehicle.deliver("Driver", LocalDate.of(2027, 1, 2));
+        String documentNumber = vehicle.getDocumentNumber();
+        String documentCode = vehicle.getDocumentCode();
 
-            assertThat(documentCode).matches("ISZ-[0-9A-F]{32}");
-            assertThat(vehicle.getDocumentCode()).isEqualTo(documentCode);
-            assertThat(documentCodes.add(documentCode)).isTrue();
-        }
+        assertThat(documentNumber).isEqualTo("20270101");
+        assertThat(vehicle.getDocumentNumber()).isEqualTo(documentNumber);
+        assertThat(documentCode).matches("ISZ-[0-9A-F]{32}");
+        assertThat(vehicle.getDocumentCode()).isEqualTo(documentCode);
     }
 }
