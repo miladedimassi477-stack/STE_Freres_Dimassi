@@ -28,6 +28,25 @@ describe('Purchases', () => {
     Reflect.deleteProperty(URL, 'revokeObjectURL');
   });
 
+  it('marks a fully paid invoice card with the paid state', async () => {
+    const paidInvoice: PurchaseInvoice = {
+      ...invoice(),
+      paidAmount: 100,
+      remainingAmount: 0,
+      status: 'PAID',
+    };
+    fixture.destroy();
+    api.getFactures.mockResolvedValue([paidInvoice]);
+    fixture = TestBed.createComponent(Purchases);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const card = fixture.nativeElement.querySelector('.purchase-card') as HTMLElement;
+    expect(card.classList.contains('purchase-card-paid')).toBe(true);
+    expect(card.classList.contains('purchase-card-partial')).toBe(false);
+  });
+
   it('does not let the cleared file picker block invoice validation', () => {
     const element = fixture.nativeElement as HTMLElement;
     (element.querySelector('.purchases-add-button') as HTMLButtonElement).click();
@@ -99,7 +118,7 @@ describe('Purchases', () => {
 
 function createApi() {
   return {
-    getFactures: vi.fn(async () => []),
+    getFactures: vi.fn(async (): Promise<PurchaseInvoice[]> => []),
     createFacture: vi.fn(async (_data: Parameters<PurchasesApi['createFacture']>[0]) => invoice()),
   };
 }

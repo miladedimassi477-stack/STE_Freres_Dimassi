@@ -85,159 +85,34 @@ describe('TrackingSystem / Bureau', () => {
     fixture.detectChanges();
   });
 
-  it('shows Bureau movements without a balance card and two detail tabs', () => {
+  it('shows the expenses directly on entry and no longer renders a movement section', () => {
     const element = fixture.nativeElement as HTMLElement;
-    expect(element.textContent).toContain('Mouvements du Bureau');
-    expect(element.textContent).not.toContain('Solde du Bureau');
-    expect(element.querySelectorAll('.bureau-tab')).toHaveLength(2);
-    expect(element.textContent).not.toContain('Soldes personnels');
-    expect(element.querySelector('.bureau-balance-card')).toBeNull();
-    expect(element.querySelector('.bureau-history')).not.toBeNull();
-  });
-
-  it('shows the reimbursement action only for the highest spender', () => {
-    const element = fixture.nativeElement as HTMLElement;
-    element.querySelectorAll<HTMLButtonElement>('.bureau-tab')[1].click();
-    fixture.detectChanges();
-    expect(element.querySelector('.bureau-reimbursement-action button')?.textContent).toContain('Ajouter un remboursement');
-    expect(element.querySelector('.bureau-reimbursement-action')?.previousElementSibling?.classList.contains('bureau-spending-difference')).toBe(true);
-  });
-
-  it('switches to the detail selected by each tab', () => {
-    const element = fixture.nativeElement as HTMLElement;
-    const tabs = element.querySelectorAll<HTMLButtonElement>('.bureau-tab');
-
-    tabs[1].click();
-    fixture.detectChanges();
-    expect(element.querySelector('.bureau-overview')).toBeNull();
-    expect(element.querySelectorAll('.bureau-users .bureau-user-card')).toHaveLength(2);
+    const api = TestBed.inject(HrmsApi);
+    expect(element.textContent).toContain('Dépenses du Bureau');
+    expect(element.querySelector('.bureau-tabs')).toBeNull();
+    expect(element.querySelector('.bureau-history')).toBeNull();
+    expect(element.querySelectorAll('.bureau-user-card')).toHaveLength(2);
     expect(element.textContent).toContain('110,00');
-
-    tabs[0].click();
-    fixture.detectChanges();
-    expect(element.querySelector('.bureau-history')).not.toBeNull();
+    expect(api.getMoneyMovements).not.toHaveBeenCalled();
   });
 
-  it('shows each user log count and a detailed comparison', () => {
+  it('shows the reimbursement action and detailed spending comparison immediately', () => {
     const element = fixture.nativeElement as HTMLElement;
-    const tabs = element.querySelectorAll<HTMLButtonElement>('.bureau-tab');
-
-    tabs[1].click();
-    fixture.detectChanges();
-    expect(element.querySelectorAll('.bureau-user-log-count')).toHaveLength(2);
-    expect(element.querySelector('.bureau-users')?.textContent).toContain('Total des dépenses');
-    expect(element.querySelectorAll('.bureau-user-card.highest-spender')).toHaveLength(1);
+    expect(element.querySelector('.bureau-reimbursement-action button')?.textContent)
+      .toContain('Ajouter un remboursement');
     expect(element.querySelector('.bureau-user-card.zied.highest-spender')).not.toBeNull();
-    expect(element.querySelector('.bureau-high-spender-badge')?.textContent).toContain('A dépensé le plus');
-
-    expect(element.querySelectorAll('.bureau-users .bureau-comparison-person')).toHaveLength(0);
+    expect(element.querySelector('.bureau-user-log-count')?.textContent).toContain('1 dépenses');
     expect(element.querySelector('.bureau-reimbursement-note')?.textContent).toContain('40,00 TND');
-    expect(element.querySelector('.bureau-debt-message')?.textContent).toContain(
-      'L’entreprise doit rembourser 40,00 TND à Zied.',
-    );
-    expect(element.querySelector('.bureau-debt-recipient')?.textContent).toBe('Zied');
-    expect(element.querySelector('.bureau-users')?.textContent).not.toContain('COMPARAISON PERSONNELLE');
-    expect(element.querySelector('.bureau-users')?.textContent).not.toContain('Écart entre les dépenses');
+    expect(element.querySelector('.bureau-debt-message')?.textContent)
+      .toContain('L’entreprise doit rembourser 40,00 TND à Zied.');
     const differenceCard = element.querySelector('.bureau-spending-difference');
     const lastUserCard = element.querySelector('.bureau-user-card.zied');
-    expect(differenceCard).not.toBeNull();
-    expect(lastUserCard).not.toBeNull();
     expect(lastUserCard!.compareDocumentPosition(differenceCard!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-  });
-
-  it('explains the effect of a Bureau operation in its dialog', () => {
-    const element = fixture.nativeElement as HTMLElement;
-    expect(element.querySelector('.bureau-actions button:first-child')?.textContent).toContain(
-      'Ajouter de l’argent',
-    );
-    element.querySelector<HTMLButtonElement>('.bureau-actions button:first-child')?.click();
-    fixture.detectChanges();
-    const dialog = element.querySelector('[role="dialog"]');
-    expect(dialog?.textContent).toContain('Ajouter de l’argent');
-    expect(dialog?.textContent).toContain('Le montant sera ajouté au solde du Bureau.');
-  });
-
-  it('saves the optional description for Bureau deposits', () => {
-    const element = fixture.nativeElement as HTMLElement;
-    const api = TestBed.inject(HrmsApi);
-    element.querySelector<HTMLButtonElement>('.bureau-actions button:first-child')?.click();
-    fixture.detectChanges();
-
-    const amount = element.querySelector<HTMLInputElement>('.bureau-modal input[type="number"]')!;
-    amount.value = '85';
-    amount.dispatchEvent(new Event('input', { bubbles: true }));
-    const description = element.querySelector<HTMLInputElement>('.bureau-modal input[type="text"]')!;
-    description.value = 'Vente comptoir';
-    description.dispatchEvent(new Event('input', { bubbles: true }));
-    fixture.detectChanges();
-    element.querySelector<HTMLButtonElement>('.bureau-modal-actions button:last-child')?.click();
-
-    expect(api.addPoolEntry).toHaveBeenCalledWith(
-      'BUREAU',
-      expect.objectContaining({ amount: 85, description: 'Vente comptoir' }),
-    );
-  });
-
-  it('saves a custom description for Bureau withdrawals', async () => {
-    const element = fixture.nativeElement as HTMLElement;
-    const api = TestBed.inject(HrmsApi);
-    element.querySelector<HTMLButtonElement>('.bureau-actions button:last-child')?.click();
-    fixture.detectChanges();
-
-    const amount = element.querySelector<HTMLInputElement>('.bureau-modal input[type="number"]')!;
-    amount.value = '45';
-    amount.dispatchEvent(new Event('input', { bubbles: true }));
-    const description = element.querySelector<HTMLInputElement>('.bureau-modal input[type="text"]')!;
-    description.value = 'Achat fournitures';
-    description.dispatchEvent(new Event('input', { bubbles: true }));
-    fixture.detectChanges();
-    element.querySelector<HTMLButtonElement>('.bureau-modal-actions button:last-child')?.click();
-    await fixture.whenStable();
-
-    expect(api.withdrawPool).toHaveBeenCalledWith(
-      'BUREAU',
-      expect.objectContaining({ amount: 45, description: 'Achat fournitures' }),
-    );
-  });
-
-  it('shows only Bureau deposits, withdrawals and reimbursements in its history', () => {
-    const element = fixture.nativeElement as HTMLElement;
-    const history = element.querySelector('.bureau-history')?.textContent ?? '';
-    expect(history).toContain('Ajout d’argent');
-    expect(history).toContain('Retrait Bureau');
-    expect(history).toContain('Remboursement');
-    expect(history).toContain('Avance Plateau');
-    expect(history).toContain('Paiement Plateau');
-    expect(history).toContain('Salaire');
-    expect(history).not.toContain('Avance salarié');
-    expect(history).not.toContain('Chèque Banque');
-    expect(element.querySelectorAll('.bureau-history li')).toHaveLength(6);
-    for (const description of ['Avance Plateau', 'Paiement Plateau', 'Salaire']) {
-      const row = [...element.querySelectorAll('.bureau-history li')].find((item) =>
-        item.textContent?.includes(description),
-      );
-      expect(row?.querySelectorAll('button')).toHaveLength(0);
-    }
-  });
-
-  it('uses a French label for operations without a description', () => {
-    const element = fixture.nativeElement as HTMLElement;
-    const row = [...element.querySelectorAll('.bureau-history li')].find((item) =>
-      item.textContent?.includes('Ajout d’argent'),
-    );
-    row?.querySelector<HTMLButtonElement>('button:last-child')?.click();
-    fixture.detectChanges();
-
-    const dialog = element.querySelector('[role="dialog"]')?.textContent ?? '';
-    expect(dialog).toContain('Ajout d’argent');
-    expect(dialog).not.toContain('BUREAU_MONEY_IN');
   });
 
   it('confirms deletion of the current user’s spending before calling the API', async () => {
     const element = fixture.nativeElement as HTMLElement;
     const api = TestBed.inject(HrmsApi);
-    element.querySelectorAll<HTMLButtonElement>('.bureau-tab')[1].click();
-    fixture.detectChanges();
 
     const ownSpending = element.querySelector<HTMLButtonElement>(
       '.bureau-user-card.zied button[aria-label="Supprimer cette dépense"]',
@@ -257,8 +132,6 @@ describe('TrackingSystem / Bureau', () => {
 
   it('only shows deletion controls for own spending unless the user is Miled administrator', () => {
     const element = fixture.nativeElement as HTMLElement;
-    element.querySelectorAll<HTMLButtonElement>('.bureau-tab')[1].click();
-    fixture.detectChanges();
     const ziedCard = element.querySelector('.bureau-user-card.zied')!;
     const samiCard = element.querySelector('.bureau-user-card.sami')!;
 
@@ -279,35 +152,6 @@ describe('TrackingSystem / Bureau', () => {
     expect(samiCard.querySelector('[aria-label="Modifier cette dépense"]')).not.toBeNull();
   });
 
-  it('edits a Bureau withdrawal from its history row', async () => {
-    const element = fixture.nativeElement as HTMLElement;
-    const api = TestBed.inject(HrmsApi);
-    element.querySelectorAll<HTMLButtonElement>('.bureau-tab')[0].click();
-    fixture.detectChanges();
-
-    element.querySelector<HTMLButtonElement>(
-      '.bureau-history li:nth-child(2) button[aria-label="Modifier cette opération"]',
-    )?.click();
-    fixture.detectChanges();
-    expect(element.querySelector('[role="dialog"]')?.textContent).toContain('Modifier l’opération');
-
-    const amount = element.querySelector<HTMLInputElement>('.bureau-modal input[type="number"]')!;
-    amount.value = '45';
-    amount.dispatchEvent(new Event('input', { bubbles: true }));
-    const description = element.querySelector<HTMLInputElement>('.bureau-modal input[type="text"]')!;
-    description.value = 'Retrait corrigé';
-    description.dispatchEvent(new Event('input', { bubbles: true }));
-    element.querySelector<HTMLButtonElement>('.bureau-modal-actions button:last-child')?.click();
-    await fixture.whenStable();
-
-    expect(api.updateMoneyMovement).toHaveBeenCalledWith(4, expect.objectContaining({
-      direction: 'OUTFLOW',
-      category: 'BUREAU_WITHDRAWAL',
-      amount: 45,
-      description: 'Retrait corrigé',
-    }));
-  });
-
   it('records an ancient expense with a historical date from its separate action', async () => {
     const element = fixture.nativeElement as HTMLElement;
     const api = TestBed.inject(HrmsApi);
@@ -317,9 +161,7 @@ describe('TrackingSystem / Bureau', () => {
       email: 'miled@stedimassi.local',
       role: 'ADMIN',
     });
-    element.querySelectorAll<HTMLButtonElement>('.bureau-tab')[1].click();
     fixture.detectChanges();
-
     element.querySelector<HTMLButtonElement>(
       '.bureau-user-card.zied .bureau-actions button:last-child',
     )?.click();
@@ -359,7 +201,6 @@ describe('TrackingSystem / Bureau', () => {
       email: 'miled@stedimassi.local',
       role: 'ADMIN',
     });
-    element.querySelectorAll<HTMLButtonElement>('.bureau-tab')[1].click();
     fixture.detectChanges();
     element.querySelector<HTMLButtonElement>(
       '.bureau-user-card.sami .bureau-actions button:first-child',
@@ -407,9 +248,6 @@ describe('TrackingSystem / Bureau', () => {
     await fixture.whenStable();
     await new Promise((resolve) => setTimeout(resolve, 0));
     fixture.detectChanges();
-    element.querySelectorAll<HTMLButtonElement>('.bureau-tab')[1].click();
-    fixture.detectChanges();
-
     const oldExpense = [...element.querySelectorAll('.bureau-user-card.sami li')].find((row) =>
       row.textContent?.includes('Dépense passée'),
     );
@@ -430,8 +268,6 @@ describe('TrackingSystem / Bureau', () => {
     const element = fixture.nativeElement as HTMLElement;
     const api = TestBed.inject(HrmsApi);
     const auth = TestBed.inject(AuthService);
-    element.querySelectorAll<HTMLButtonElement>('.bureau-tab')[1].click();
-    fixture.detectChanges();
     expect(element.textContent).not.toContain('Ajouter une dépense passée');
     expect(element.textContent).not.toContain('Régler l’écart des anciennes dépenses');
 

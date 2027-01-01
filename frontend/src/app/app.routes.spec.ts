@@ -26,7 +26,9 @@ describe('service routes', () => {
     );
 
     await harness.navigateByUrl('/home/tracking-system');
-    expect(harness.routeNativeElement?.textContent).toContain('Mouvements du Bureau');
+    expect(harness.routeNativeElement?.textContent).toContain('Dépenses du Bureau');
+    expect(harness.routeNativeElement?.querySelector('.bureau-users')).not.toBeNull();
+    expect(harness.routeNativeElement?.querySelector('.bureau-history')).toBeNull();
     expect(harness.routeNativeElement?.querySelector('.bureau-balance-card')).toBeNull();
 
     await harness.navigateByUrl('/home/bank');

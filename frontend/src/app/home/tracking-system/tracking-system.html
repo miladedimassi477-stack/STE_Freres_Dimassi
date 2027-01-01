@@ -2,33 +2,10 @@
   <header class="bureau-heading subsystem-hero">
     <div class="subsystem-hero-copy">
       <p class="bureau-eyebrow">GESTION FINANCIÈRE</p>
-      <h1 id="bureau-title">Mouvements du Bureau</h1>
-      <p class="bureau-intro">Consultez les entrées, sorties et dépenses du Bureau.</p>
+      <h1 id="bureau-title">Dépenses du Bureau</h1>
+      <p class="bureau-intro">Suivez les dépenses personnelles de Sami et Zied ainsi que les remboursements.</p>
     </div>
   </header>
-
-  <nav class="bureau-tabs" aria-label="Pages du Bureau">
-    <button
-      class="bureau-tab"
-      type="button"
-      [class.bureau-tab-active]="activeSection() === 'movements'"
-      [attr.aria-current]="activeSection() === 'movements' ? 'page' : null"
-      (click)="selectSection('movements')"
-    >
-      <span class="bureau-tab-number">01</span>
-      <span class="bureau-tab-copy"><strong>Mouvements</strong><small>Entrées et sorties</small></span>
-    </button>
-    <button
-      class="bureau-tab"
-      type="button"
-      [class.bureau-tab-active]="activeSection() === 'spending'"
-      [attr.aria-current]="activeSection() === 'spending' ? 'page' : null"
-      (click)="selectSection('spending')"
-    >
-      <span class="bureau-tab-number">02</span>
-      <span class="bureau-tab-copy"><strong>Dépenses</strong><small>Sami et Zied</small></span>
-    </button>
-  </nav>
 
   @if (error()) {
     <p class="bureau-message bureau-error" role="alert">{{ error() }} <button type="button" (click)="load()">Réessayer</button></p>
@@ -37,53 +14,6 @@
     <p class="bureau-message bureau-success" role="status">{{ feedback() }}</p>
   }
 
-  @if (activeSection() === 'movements') {
-  <div class="bureau-overview">
-    <section class="bureau-history" aria-labelledby="bureau-history-title">
-      <header class="bureau-panel-heading">
-        <div>
-          <p>HISTORIQUE FINANCIER</p>
-          <h2 id="bureau-history-title">Entrées et retraits</h2>
-        </div>
-        <span class="bureau-count">{{ movements().length }} opérations</span>
-      </header>
-      <div class="bureau-actions bureau-history-actions">
-        <button type="button" (click)="openModal('income')">Ajouter de l’argent</button>
-        <button type="button" (click)="openModal('withdraw')">Retirer de l’argent</button>
-      </div>
-      @if (loading()) {
-        <p class="bureau-empty">Chargement…</p>
-      } @else if (movements().length) {
-        <ul>
-          @for (item of movements(); track item.id) {
-            <li>
-              <span class="bureau-log-icon" [class.out]="item.direction === 'OUTFLOW'" aria-hidden="true">
-                {{ item.direction === 'INFLOW' ? '+' : '−' }}
-              </span>
-              <div>
-                <strong>{{ movementLabel(item) }}</strong>
-                <small>{{ item.createdBy }} · {{ formatDate(item.occurredOn) }}</small>
-              </div>
-              <span class="bureau-log-actions">
-                <strong class="bureau-log-amount">{{ formatAmount(item.amount) }} TND</strong>
-                @if (canEditMovement(item)) {
-                  <button class="bureau-count" type="button" aria-label="Modifier cette opération" (click)="requestEdit(item)">Modifier</button>
-                }
-                @if (canDeleteMovement(item)) {
-                  <button class="bureau-count" type="button" aria-label="Supprimer cette opération" (click)="requestDelete(item)">Supprimer</button>
-                }
-              </span>
-            </li>
-          }
-        </ul>
-      } @else {
-        <p class="bureau-empty">Aucune opération enregistrée.</p>
-      }
-    </section>
-  </div>
-  }
-
-  @if (activeSection() === 'spending') {
   <section class="bureau-users" aria-label="Dépenses de Sami et Zied">
     <header class="bureau-section-heading">
       <div>
@@ -190,7 +120,6 @@
       </div>
     }
   </section>
-  }
   @if (modal()) {
     <div class="bureau-backdrop" (click)="closeModal()">
       <section
@@ -203,11 +132,9 @@
         <header class="bureau-modal-heading">
           <span class="bureau-modal-icon" aria-hidden="true">TND</span>
           <div>
-            <p>OPÉRATION DU BUREAU</p>
+            <p>GESTION DES DÉPENSES</p>
             <h2 id="bureau-modal-title">
               @switch (modal()) {
-                @case ('withdraw') { Retirer de l’argent }
-                @case ('income') { Ajouter de l’argent }
                 @case ('spending') { Dépense de {{ spendingUser() }} }
                 @case ('ancient-spending') { Dépense passée de {{ spendingUser() }} }
                 @case ('reimburse') { Remboursement reçu }
@@ -221,8 +148,6 @@
         </header>
         <p class="bureau-modal-description">
           @switch (modal()) {
-            @case ('withdraw') { Le montant sera retiré du solde du Bureau. }
-            @case ('income') { Le montant sera ajouté au solde du Bureau. }
             @case ('spending') { Cette dépense ne change pas le solde du Bureau. }
             @case ('ancient-spending') { Cette dépense passée ne change pas les soldes personnels. }
             @case ('reimburse') { Le remboursement réduit la somme due. Seule la somme payée par le Bureau augmente le solde personnel. }
@@ -242,14 +167,6 @@
             <span>Montant <small>TND</small></span>
             <input type="number" min="0.001" step="0.001" [value]="amount()" (input)="updateAmount($event)" />
           </label>
-          @if (modal() === 'income' || modal() === 'withdraw') {
-            <label>
-              <span>
-                {{ modal() === 'withdraw' ? 'Description du retrait (facultative)' : 'Description (facultative)' }}
-              </span>
-              <input type="text" maxlength="160" [value]="description()" (input)="updateDescription($event)" />
-            </label>
-          }
           @if (modal() !== 'reimburse') {
             <label>
               <span>{{ modal() === 'ancient-spending' ? 'Date (avant le début du suivi)' : 'Date' }}</span>
@@ -265,7 +182,7 @@
           @if (modal() === 'spending' || modal() === 'ancient-spending'
             || (modal() === 'edit' && editTarget()?.category !== 'USER_REIMBURSEMENT')) {
             <label>
-              <span>{{ modal() === 'income' ? 'Description (facultative)' : 'Description' }}</span>
+              <span>Description</span>
               <input type="text" maxlength="160" [value]="description()" (input)="updateDescription($event)" />
             </label>
           }

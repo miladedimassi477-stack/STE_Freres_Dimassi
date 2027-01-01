@@ -43,50 +43,6 @@
 }
 .bureau-intro { max-width: 600px; margin: 11px 0 0; color: rgb(242 246 241 / 76%); font-size: 13px; line-height: 1.65; }
 
-.bureau-tabs {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 7px;
-  padding: 7px;
-  border: 1px solid #dae2dc;
-  border-radius: 17px;
-  background: rgb(255 255 255 / 82%);
-  box-shadow: 0 8px 24px rgb(36 57 49 / 5%);
-}
-.bureau-tab {
-  display: flex;
-  min-width: 0;
-  min-height: 67px;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 14px;
-  border: 1px solid transparent;
-  border-radius: 12px;
-  color: var(--muted);
-  background: transparent;
-  cursor: pointer;
-  text-align: left;
-}
-.bureau-tab-active { border-color: rgb(255 255 255 / 9%); color: #fff; background: linear-gradient(130deg, #31584e, #24453e); box-shadow: 0 7px 16px rgb(36 69 60 / 19%); }
-.bureau-tab-number {
-  display: grid;
-  width: 35px;
-  height: 35px;
-  flex: 0 0 35px;
-  place-items: center;
-  border: 1px solid #e5e9e5;
-  border-radius: 11px;
-  color: #7d765f;
-  background: #fff;
-  font-size: 10px;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-}
-.bureau-tab-active .bureau-tab-number { border-color: rgb(235 221 178 / 35%); color: #f0d99c; background: rgb(255 255 255 / 8%); }
-.bureau-tab-copy { display: grid; min-width: 0; gap: 4px; }
-.bureau-tab-copy strong { overflow: hidden; color: inherit; font-size: 13px; text-overflow: ellipsis; }
-.bureau-tab-copy small { overflow: hidden; color: currentColor; font-size: 10px; opacity: .73; text-overflow: ellipsis; white-space: nowrap; }
-.bureau-tab:focus-visible,
 .bureau-page button:focus-visible { outline: 3px solid #c5a85f; outline-offset: 3px; }
 
 .bureau-message { margin: 0; padding: 13px 16px; border: 1px solid transparent; border-radius: 13px; font-size: 13px; }
@@ -94,13 +50,6 @@
 .bureau-error { border-color: #f0d5cd; color: #8e4438; background: #fff2ee; }
 .bureau-success { border-color: #d8e8dc; color: #315d4c; background: #edf7f0; }
 
-.bureau-overview {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-items: stretch;
-  gap: 16px;
-  animation: bureau-rise 380ms ease-out both;
-}
 .bureau-actions { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 9px; }
 .bureau-actions button,
 .bureau-reimbursement-action button {
@@ -118,40 +67,14 @@
 }
 .bureau-actions button:hover,
 .bureau-reimbursement-action button:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgb(24 43 37 / 13%); }
-.bureau-history-actions { margin: 0 0 14px; }
-
-.bureau-history {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  padding: clamp(18px, 2.4vw, 27px);
-  border: 1px solid #e7ece8;
-  border-radius: 22px;
-  background: rgb(255 255 255 / 91%);
-  box-shadow: 0 12px 30px rgb(35 54 47 / 6%);
-}
-.bureau-panel-heading,
 .bureau-section-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
-.bureau-panel-heading { margin-bottom: 12px; }
-.bureau-panel-heading p,
 .bureau-section-heading p { margin: 0; color: #8a7959; font-size: 9px; font-weight: 850; letter-spacing: .17em; }
-.bureau-history h2,
 .bureau-section-heading h2 { margin: 7px 0 5px; color: var(--ink); font-family: Georgia, 'Times New Roman', serif; font-size: clamp(21px, 2.2vw, 27px); font-weight: 500; letter-spacing: -.035em; }
 .bureau-count { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; padding: 6px 9px; border: 1px solid #e3ebe5; border-radius: 999px; color: #4c6a5a; background: #f0f6f1; font-size: 10px; font-weight: 750; }
 button.bureau-count { padding: 5px 8px; cursor: pointer; }
-.bureau-history ul,
 .bureau-user-card ul { display: grid; gap: 7px; max-height: 340px; overflow: auto; margin: 8px 0 0; padding: 0 4px 0 0; list-style: none; scrollbar-color: #c4d0c7 transparent; scrollbar-width: thin; }
-.bureau-history ul { margin-top: 6px; }
-.bureau-history li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 11px; padding: 10px 9px; border-bottom: 1px solid #edf0ed; border-radius: 12px; }
-.bureau-history li > div { display: grid; min-width: 0; gap: 3px; }
-.bureau-history li > div strong,
 .bureau-expense-detail strong { overflow-wrap: anywhere; color: #354a48; font-size: 12px; font-weight: 700; }
-.bureau-history small,
 .bureau-user-card small { color: #83908a; font-size: 10px; }
-.bureau-log-icon { display: grid; width: 34px; height: 34px; place-items: center; border: 1px solid #dcebe1; border-radius: 11px; color: #387054; background: #edf6ef; font-size: 18px; font-weight: 700; }
-.bureau-log-icon.out { border-color: #f0e2d9; color: #a45b48; background: #fbf1ed; }
-.bureau-log-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; }
-.bureau-log-amount { color: #315f4d; font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 .bureau-users { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; overflow: visible; animation: bureau-rise 380ms ease-out both; }
 .bureau-section-heading { grid-column: 1 / -1; padding: 4px 2px 3px; }
@@ -224,8 +147,8 @@ button.bureau-count { padding: 5px 8px; cursor: pointer; }
 
 .bureau-empty { margin: 0; color: #87928c; font-size: 12px; }
 
-.bureau-backdrop { position: fixed; z-index: 100; inset: 0; display: grid; overflow: auto; place-items: center; padding: 18px; background: rgb(19 34 31 / 62%); backdrop-filter: blur(7px); }
-.bureau-modal { width: min(100%, 480px); max-height: calc(100vh - 36px); overflow: auto; padding: clamp(20px, 3vw, 28px); border: 1px solid #fff; border-radius: 20px; background: #fffefa; box-shadow: 0 26px 80px rgb(10 23 19 / 34%); animation: bureau-rise 220ms ease both; }
+.bureau-backdrop { position: fixed; z-index: 100; inset: 0; display: grid; overflow: auto; place-items: center; padding: 18px; background: rgb(19 34 31 / 62%); backdrop-filter: blur(7px); animation: bureau-backdrop-in 240ms ease both; }
+.bureau-modal { width: min(100%, 480px); max-height: calc(100vh - 36px); overflow: auto; padding: clamp(20px, 3vw, 28px); border: 1px solid #fff; border-radius: 20px; background: #fffefa; box-shadow: 0 26px 80px rgb(10 23 19 / 34%); animation: bureau-modal-pop 360ms cubic-bezier(.16, 1, .3, 1) both; }
 .bureau-modal-heading { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 13px; margin-bottom: 15px; }
 .bureau-modal-icon { display: grid; width: 43px; height: 43px; place-items: center; border-radius: 14px; color: #3d7058; background: #eff6ef; font-size: 10px; font-weight: 850; }
 .bureau-modal-heading p { margin: 0 0 4px; color: #8a7959; font-size: 9px; font-weight: 850; letter-spacing: .16em; }
@@ -244,24 +167,19 @@ button.bureau-count { padding: 5px 8px; cursor: pointer; }
 .bureau-modal-actions button:disabled { cursor: not-allowed; opacity: .55; }
 
 @keyframes bureau-rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes bureau-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes bureau-modal-pop {
+  from { opacity: 0; transform: translateY(16px) scale(.94); }
+  72% { opacity: 1; transform: translateY(-2px) scale(1.01); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
 
 @media (max-width: 1100px) {
-  .bureau-overview,
   .bureau-users { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 680px) {
   .bureau-page { width: min(100% - 16px, 1540px); gap: 15px; margin-top: 8px; padding: 10px; border-radius: 19px; }
   .bureau-heading.subsystem-hero { min-height: 145px; padding: 23px 20px; border-radius: 17px; }
-  .bureau-tabs { gap: 4px; padding: 5px; border-radius: 14px; }
-  .bureau-tab { min-height: 58px; justify-content: center; gap: 7px; padding: 7px 5px; text-align: center; }
-  .bureau-tab-number { width: 29px; height: 29px; flex-basis: 29px; border-radius: 9px; font-size: 9px; }
-  .bureau-tab-copy strong { font-size: 10px; }
-  .bureau-tab-copy small { font-size: 9px; }
-  .bureau-history-actions { display: grid; grid-template-columns: 1fr 1fr; }
-  .bureau-history { border-radius: 17px; }
-  .bureau-history { padding: 18px 14px; }
-  .bureau-history li { grid-template-columns: auto minmax(0, 1fr); }
-  .bureau-log-actions { grid-column: 2; justify-content: flex-start; }
   .bureau-users { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .bureau-section-heading { padding: 3px 2px 4px; }
   .bureau-user-card { padding: 19px; border-radius: 16px; }
@@ -271,10 +189,6 @@ button.bureau-count { padding: 5px 8px; cursor: pointer; }
   .bureau-modal { padding: 20px; border-radius: 17px; }
 }
 @media (max-width: 420px) {
-  .bureau-tab { flex-direction: column; gap: 4px; }
-  .bureau-tab-copy small { display: none; }
-  .bureau-panel-heading { flex-direction: column; gap: 8px; }
-  .bureau-history-actions,
   .bureau-modal-actions { grid-template-columns: minmax(0, 1fr); }
   .bureau-modal-actions { display: grid; }
   .bureau-modal-actions button { padding: 8px 9px; }

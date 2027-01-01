@@ -12,8 +12,7 @@ import {
   UserSpending,
 } from '../hrms/hrms-api.service';
 
-type ModalType = 'withdraw' | 'income' | 'spending' | 'ancient-spending' | 'ancient-settle' | 'reimburse' | 'edit' | 'delete' | null;
-type BureauSection = 'movements' | 'spending';
+type ModalType = 'spending' | 'ancient-spending' | 'ancient-settle' | 'reimburse' | 'edit' | 'delete' | null;
 
 @Component({
   imports: [],
@@ -37,8 +36,6 @@ export class TrackingSystem implements OnInit {
   protected readonly occurredOn = signal(this.maxDate);
   protected readonly description = signal('');
   protected readonly spendingUser = signal('Sami');
-  protected readonly activeSection = signal<BureauSection>('movements');
-  protected readonly movements = signal<MoneyMovement[]>([]);
   protected readonly spendingLogs = signal<MoneyMovement[]>([]);
   protected readonly pool = signal<PoolSummary>({ bureauTotal: 0, bankTotal: 0, companyTotal: 0 });
   protected readonly spending = signal<UserSpending[]>([]);
@@ -79,11 +76,10 @@ export class TrackingSystem implements OnInit {
     this.loading.set(true);
     this.error.set('');
     try {
-      const [pool, spending, difference, movements, logs, pockets, historicalSpending] = await Promise.all([
+      const [pool, spending, difference, logs, pockets, historicalSpending] = await Promise.all([
         this.api.getPoolSummary(),
         this.api.getUserSpendingTotals(),
         this.api.getSpendingDifference(),
-        this.api.getMoneyMovements('2000-01-01', this.maxDate),
         this.api.getTrackableMoneyMovements(),
         this.api.getPersonalPocketSummary(),
         this.api.getHistoricalSpendingSummary(),
@@ -93,19 +89,6 @@ export class TrackingSystem implements OnInit {
       this.difference.set(difference);
       this.pocketSummary.set(pockets);
       this.historicalSpending.set(historicalSpending);
-      this.movements.set(
-        movements
-          .filter((item) =>
-            item.moneyPool === 'BUREAU'
-            && (((item.category === 'BUREAU_MONEY_IN'
-              || item.category === 'PLATEAU_CARRIER_ADVANCE'
-              || item.category === 'PLATEAU_CARRIER_PAYMENT') && item.direction === 'INFLOW')
-              || (item.category === 'BUREAU_WITHDRAWAL' && item.direction === 'OUTFLOW')
-              || (item.category === 'WORKER_PAYROLL' && item.direction === 'OUTFLOW')
-              || (item.category === 'USER_REIMBURSEMENT' && item.direction === 'OUTFLOW')),
-          )
-          .sort((a, b) => b.occurredOn.localeCompare(a.occurredOn)),
-      );
       this.spendingLogs.set(logs);
     } catch (error: unknown) {
       this.error.set(error instanceof HttpErrorResponse
@@ -146,30 +129,16 @@ export class TrackingSystem implements OnInit {
     this.description.set(item.description ?? '');
   }
 
-  protected canManageMovement(item: MoneyMovement): boolean {
-    const isBureauIncome = item.moneyPool === 'BUREAU'
-      && item.direction === 'INFLOW'
-      && item.category === 'BUREAU_MONEY_IN';
-    const isBureauWithdrawal = item.moneyPool === 'BUREAU'
-      && item.direction === 'OUTFLOW'
-      && item.category === 'BUREAU_WITHDRAWAL';
-    const isReimbursement = item.moneyPool === 'BUREAU'
-      && item.direction === 'OUTFLOW'
-      && item.category === 'USER_REIMBURSEMENT';
-    const isPersonalSpending = this.spendingLogs().some((log) => log.id === item.id);
-    return isBureauIncome || isBureauWithdrawal || isReimbursement || isPersonalSpending;
-  }
-
   protected canEditMovement(item: MoneyMovement): boolean {
     const isPersonalSpending = this.spendingLogs().some((log) => log.id === item.id);
-    return this.canManageMovement(item)
+    return isPersonalSpending
       && (!this.isAncientExpense(item) || (this.isAdmin() && !this.historicalSpending().closed))
       && (!isPersonalSpending || this.isAdmin() || this.isCurrentUser(item.createdBy));
   }
 
   protected canDeleteMovement(item: MoneyMovement): boolean {
     const isPersonalSpending = this.spendingLogs().some((log) => log.id === item.id);
-    return this.canManageMovement(item)
+    return isPersonalSpending
       && (!this.isAncientExpense(item) || this.isAdmin())
       && (!isPersonalSpending || this.isAdmin() || this.isCurrentUser(item.createdBy));
   }
@@ -204,16 +173,12 @@ export class TrackingSystem implements OnInit {
 
   protected requiresPocketStartDate(): boolean {
     const type = this.modal();
-    if (type === 'withdraw' || type === 'spending') return true;
+    if (type === 'spending') return true;
     const target = this.editTarget();
     return type === 'edit'
       && target !== null
       && this.spendingLogs().some((log) => log.id === target.id)
       && target.category !== 'ANCIENNE_DEPENSE';
-  }
-
-  protected selectSection(section: BureauSection): void {
-    this.activeSection.set(section);
   }
 
   protected get pocketTrackingStartDate(): string {
@@ -266,12 +231,7 @@ export class TrackingSystem implements OnInit {
       this.modalError.set('Entrez un montant supérieur à zéro.');
       return;
     }
-    if (type === 'withdraw' && amount > this.pool().bureauTotal) {
-      this.modalError.set('Le retrait dépasse le solde du Bureau.');
-      return;
-    }
-    if ((type === 'withdraw' || type === 'spending')
-      && this.occurredOn() < this.pocketTrackingStartDate) {
+    if (type === 'spending' && this.occurredOn() < this.pocketTrackingStartDate) {
       this.modalError.set('Choisissez une date à partir du début du suivi des soldes personnels.');
       return;
     }
@@ -289,19 +249,7 @@ export class TrackingSystem implements OnInit {
     this.submitting.set(true);
     this.modalError.set('');
     try {
-      if (type === 'withdraw') {
-        await this.api.withdrawPool('BUREAU', {
-          amount,
-          occurredOn: this.occurredOn(),
-          description: this.description().trim() || 'Retrait d’argent du Bureau',
-        });
-      } else if (type === 'income') {
-        await this.api.addPoolEntry('BUREAU', {
-          amount,
-          occurredOn: this.occurredOn(),
-          description: this.description().trim() || null,
-        });
-      } else if (type === 'ancient-spending') {
+      if (type === 'ancient-spending') {
         await this.api.createAncientExpense({
           memberName: this.spendingUser(),
           amount,
@@ -324,7 +272,7 @@ export class TrackingSystem implements OnInit {
       this.feedback.set(
         type === 'ancient-spending'
           ? 'Dépense passée ajoutée.'
-          : type === 'spending' ? 'Dépense ajoutée.' : 'Mouvement enregistré.',
+          : type === 'spending' ? 'Dépense ajoutée.' : 'Remboursement enregistré.',
       );
       await this.load();
     } catch (error: unknown) {
