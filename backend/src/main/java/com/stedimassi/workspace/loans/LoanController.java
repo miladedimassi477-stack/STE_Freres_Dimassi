@@ -69,8 +69,8 @@ public class LoanController {
             @Valid @RequestBody UpdateLoanRequest request,
             HttpSession session
     ) {
-        SessionAuthentication.requireUserId(session);
-        return loans.updateLoan(loanId, request);
+        Long userId = SessionAuthentication.requireUserId(session);
+        return loans.updateLoan(loanId, request, userId);
     }
 
     @PostMapping(value = "/{loanId}/payments", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -84,11 +84,12 @@ public class LoanController {
             @RequestParam(value = "image", required = false) MultipartFile image,
             HttpSession session
     ) throws IOException {
+        Long userId = SessionAuthentication.requireUserId(session);
         return loans.recordPayment(
                 loanId,
                 new RecordLoanPaymentRequest(amount, paidOn, note),
                 image,
-                SessionAuthentication.requireUserId(session)
+                userId
         );
     }
 
@@ -103,19 +104,20 @@ public class LoanController {
             @RequestParam(value = "removeImage", defaultValue = "false") boolean removeImage,
             HttpSession session
     ) throws IOException {
-        SessionAuthentication.requireUserId(session);
+        Long userId = SessionAuthentication.requireUserId(session);
         return loans.updatePayment(
                 paymentId,
                 new RecordLoanPaymentRequest(amount, paidOn, note),
                 image,
-                removeImage
+                removeImage,
+                userId
         );
     }
 
     @DeleteMapping("/payments/{paymentId}")
     public LoanResponse deletePayment(@PathVariable Long paymentId, HttpSession session) {
-        SessionAuthentication.requireUserId(session);
-        return loans.deletePayment(paymentId);
+        Long userId = SessionAuthentication.requireUserId(session);
+        return loans.deletePayment(paymentId, userId);
     }
 
     @GetMapping("/payments/{paymentId}/image")
@@ -136,7 +138,7 @@ public class LoanController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Delete a loan and its repayment history")
     public void deleteLoan(@PathVariable Long loanId, HttpSession session) {
-        SessionAuthentication.requireUserId(session);
-        loans.deleteLoan(loanId);
+        Long userId = SessionAuthentication.requireUserId(session);
+        loans.deleteLoan(loanId, userId);
     }
 }

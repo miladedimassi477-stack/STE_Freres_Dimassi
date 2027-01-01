@@ -165,14 +165,13 @@ describe('Loans', () => {
     expect(api.deletePayment).toHaveBeenCalledWith(2);
   });
 
-  it('opens loan editing from the manage menu and saves edits while retaining payment history', async () => {
+  it('opens loan editing from its visible history entry and retains payment history', async () => {
     const element = fixture.nativeElement as HTMLElement;
-    (element.querySelector('.loan-manage-actions summary') as HTMLElement).click();
-    fixture.detectChanges();
-    (element.querySelector('.loan-manage-actions button') as HTMLButtonElement).click();
+    const loanEntry = element.querySelector('.loan-history-entry:not(.loan-history-entry-payment)')!;
+    (loanEntry.querySelector('button') as HTMLButtonElement).click();
     fixture.detectChanges();
 
-    expect(element.querySelector('#loan-form-title')?.textContent).toContain('Modifier le montant du prêt');
+    expect(element.querySelector('#loan-form-title')?.textContent).toContain('Modifier le prêt');
     expect(element.querySelector<HTMLTextAreaElement>('.loans-dialog textarea')?.value).toBe('Prêt court terme');
 
     const lender = element.querySelector<HTMLInputElement>('.loans-dialog input[type="text"]')!;
@@ -189,7 +188,55 @@ describe('Loans', () => {
     expect(element.querySelector('.loans-form-error')).toBeNull();
   });
 
-  it('adds a new amount to the existing paid loan instead of creating another card', async () => {
+  it('groups multiple loans for one lender and sorts every loan and payment newest first', async () => {
+    const laterLoan: Loan = {
+      ...createLoan(),
+      id: 6,
+      principalAmount: 300,
+      totalPaid: 100,
+      outstandingAmount: 200,
+      borrowedOn: '2026-12-01',
+      note: 'Prêt complémentaire',
+      payments: [{
+        id: 3,
+        amount: 100,
+        paidOn: '2026-12-20',
+        note: 'Espèces',
+        recordedBy: 'Sami',
+        imageUrl: null,
+      }],
+    };
+    fixture.destroy();
+    api.getLoans.mockResolvedValue([laterLoan, createLoan()]);
+    api.getSummary.mockResolvedValue({
+      totalBorrowed: 1300,
+      totalPaid: 350,
+      outstandingAmount: 950,
+      loanCount: 2,
+      activeLoanCount: 2,
+    });
+    fixture = TestBed.createComponent(Loans);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelectorAll('.loan-card')).toHaveLength(1);
+    expect(element.querySelector('.loan-balance-grid')?.textContent).toContain('1 300,00');
+    expect(element.querySelector('.loan-balance-grid')?.textContent).toContain('350,00');
+    expect(element.querySelector('.loan-balance-grid')?.textContent).toContain('950,00');
+    const historyRows = Array.from(element.querySelectorAll('.loan-history-entry'));
+    expect(historyRows).toHaveLength(4);
+    expect(historyRows.map((row) => row.textContent)).toEqual([
+      expect.stringContaining('Espèces'),
+      expect.stringContaining('Prêt complémentaire'),
+      expect.stringContaining('Virement'),
+      expect.stringContaining('Prêt court terme'),
+    ]);
+  });
+
+  it('adds a separate loan record to the same person card even after the prior loan is paid', async () => {
     const paidLoan: Loan = {
       ...createLoan(),
       totalPaid: 1000,
@@ -204,6 +251,20 @@ describe('Loans', () => {
         imageUrl: null,
       }],
     };
+    api.createLoan.mockImplementation(async (request) => {
+      api.getLoans.mockResolvedValue([paidLoan, {
+        ...createLoan(),
+        id: 6,
+        principalAmount: request.principalAmount,
+        totalPaid: 0,
+        outstandingAmount: request.principalAmount,
+        borrowedOn: request.borrowedOn,
+        note: request.note,
+        paidOff: false,
+        payments: [],
+      }]);
+      return request;
+    });
     fixture.destroy();
     api.getLoans.mockResolvedValue([paidLoan]);
     fixture = TestBed.createComponent(Loans);
@@ -220,30 +281,29 @@ describe('Loans', () => {
     fixture.detectChanges();
 
     const form = element.querySelector<HTMLFormElement>('.loans-dialog form')!;
-    expect(element.querySelector('#loan-form-title')?.textContent).toContain('Ajouter au prêt existant');
+    expect(element.querySelector('#loan-form-title')?.textContent).toContain('Ajouter un nouveau prêt');
     expect(form.querySelector('input[type="text"]')).toBeNull();
+    expect(form.querySelector('input[type="date"]')).not.toBeNull();
     const amount = form.querySelector<HTMLInputElement>('input[type="number"]')!;
     amount.value = '250';
     amount.dispatchEvent(new Event('input', { bubbles: true }));
     form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     await fixture.whenStable();
 
-    expect(api.updateLoan).toHaveBeenCalledWith(
-      paidLoan.id,
+    expect(api.createLoan).toHaveBeenCalledWith(
       expect.objectContaining({
         lenderName: paidLoan.lenderName,
-        principalAmount: 1250,
-        borrowedOn: paidLoan.borrowedOn,
-        note: paidLoan.note,
+        principalAmount: 250,
+        borrowedOn: expect.any(String),
       }),
     );
-    expect(api.createLoan).not.toHaveBeenCalled();
-    expect(element.querySelector('.loan-card-paid')).toBeTruthy();
+    expect(api.updateLoan).not.toHaveBeenCalled();
     expect(element.querySelectorAll('.loan-card')).toHaveLength(1);
-    expect(element.querySelector('.loan-card-paid .loan-delete-card-button')).not.toBeNull();
+    expect(element.querySelector('.loan-card-paid')).toBeNull();
+    expect(element.querySelectorAll('.loan-history-entry')).toHaveLength(3);
   });
 
-  it('adds a matching lender amount to its existing card from the main add button', async () => {
+  it('records another loan separately when the lender already has a card', async () => {
     const element = fixture.nativeElement as HTMLElement;
     (element.querySelector('.loans-add-button') as HTMLButtonElement).click();
     fixture.detectChanges();
@@ -254,20 +314,20 @@ describe('Loans', () => {
     lender.dispatchEvent(new Event('input', { bubbles: true }));
     fixture.detectChanges();
 
-    expect(form.querySelector('input[type="date"]')).toBeNull();
+    expect(form.querySelector('input[type="date"]')).not.toBeNull();
     expect(element.querySelector('.loans-dialog-hint')?.textContent)
-      .toContain('le montant sera ajouté à son dossier existant');
+      .toContain('Chaque prêt est conservé comme une entrée séparée');
     const amount = form.querySelector<HTMLInputElement>('input[type="number"]')!;
     amount.value = '100';
     amount.dispatchEvent(new Event('input', { bubbles: true }));
     form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     await fixture.whenStable();
 
-    expect(api.updateLoan).toHaveBeenCalledWith(
-      5,
-      expect.objectContaining({ principalAmount: 1100 }),
+    expect(api.createLoan).toHaveBeenCalledWith(
+      expect.objectContaining({ lenderName: 'amina', principalAmount: 100 }),
     );
-    expect(api.createLoan).not.toHaveBeenCalled();
+    expect(api.updateLoan).not.toHaveBeenCalled();
+    expect(element.querySelectorAll('.loan-card')).toHaveLength(1);
   });
 
   it('offers modification and deletion for every payment and permits its optional photo preview', async () => {
@@ -304,9 +364,13 @@ describe('Loans', () => {
 
     (element.querySelector('.loans-photo-dialog button[aria-label="Fermer"]') as HTMLButtonElement).click();
     fixture.detectChanges();
-    (element.querySelector('.loan-manage-actions summary') as HTMLElement).click();
-    fixture.detectChanges();
-    expect(element.querySelector('.loan-manage-actions button')?.textContent).toContain('Modifier');
+    const historyEntries = element.querySelectorAll('.loan-history-entry');
+    expect(historyEntries).toHaveLength(2);
+    for (const entry of historyEntries) {
+      const labels = Array.from(entry.querySelectorAll('button')).map((button) => button.textContent?.trim());
+      expect(labels).toContain('Modifier');
+      expect(labels).toContain('Supprimer');
+    }
   });
 });
 

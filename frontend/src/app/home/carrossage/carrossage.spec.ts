@@ -4,8 +4,30 @@ import { Carrossage } from './carrossage';
 import { CarrossageApi } from './carrossage-api.service';
 import { DEFAULT_CARROSSAGE_DRAFT } from './carrossage-calculations';
 
-describe('Carrossage print template', () => {
-  it('renders the three reference SVG pages and preserves a long Arabic owner name', async () => {
+describe('Carrossage PDF printing', () => {
+  it('sends field values to the server PDF generator without rendering an HTML/SVG form', async () => {
+    const fields = {
+      ...DEFAULT_CARROSSAGE_DRAFT,
+      ownerName: 'شركة النور للنقل',
+      vin: 'MP1FRN8N9RT000001',
+      registration: '12345-A-6',
+      F: '4.20',
+      insideLength: '6.10',
+      X: '1.50',
+      PTC: '12',
+      pvFront: '3',
+      pvRear: '4',
+      seats: '3',
+    };
+    const record = {
+      id: 1,
+      documentNumber: 'CB-00000001',
+      status: 'DRAFT' as const,
+      fields,
+      createdAt: '2026-01-01T00:00:00Z',
+      updatedAt: '2026-01-01T00:00:00Z',
+      printedAt: null,
+    };
     const api = {
       list: vi.fn().mockResolvedValue([]),
       getSettings: vi.fn().mockResolvedValue({
@@ -13,19 +35,13 @@ describe('Carrossage print template', () => {
         builderAddress: '',
         builderPhone: '',
       }),
-      create: vi.fn().mockImplementation(async (fields) => ({
-        id: 1,
-        documentNumber: 'CB-00000001',
-        status: 'DRAFT',
-        fields,
-        createdAt: '2026-01-01T00:00:00Z',
-        updatedAt: '2026-01-01T00:00:00Z',
-        printedAt: null,
-      })),
-      update: vi.fn(),
-      get: vi.fn(),
+      create: vi.fn().mockResolvedValue(record),
+      update: vi.fn().mockResolvedValue(record),
+      get: vi.fn().mockResolvedValue(record),
       duplicate: vi.fn(),
-      markPrinted: vi.fn(),
+      generatePdf: vi.fn().mockResolvedValue(new Blob(['pdf'], { type: 'application/pdf' })),
+      generateCalibrationPdf: vi.fn().mockResolvedValue(new Blob(['calibration'], { type: 'application/pdf' })),
+      markPrinted: vi.fn().mockResolvedValue({ ...record, status: 'FINAL' }),
       delete: vi.fn(),
     };
     await TestBed.configureTestingModule({
@@ -33,21 +49,24 @@ describe('Carrossage print template', () => {
       providers: [{ provide: CarrossageApi, useValue: api }],
     }).compileComponents();
 
+    const popup = {
+      opener: window,
+      location: { replace: vi.fn() },
+      close: vi.fn(),
+    } as unknown as Window;
+    vi.spyOn(window, 'open').mockReturnValue(popup);
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:carrossage-pdf');
+    vi.spyOn(window, 'setTimeout').mockImplementation(() => 0);
+
     const fixture = TestBed.createComponent(Carrossage);
     fixture.detectChanges();
     await fixture.whenStable();
-    const printSpy = vi.spyOn(window, 'print').mockImplementation(() => undefined);
-    const printFrame: { callback: FrameRequestCallback | null } = { callback: null };
-    const frameSpy = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
-      printFrame.callback = callback;
-      return 0;
-    });
     const element = fixture.nativeElement as HTMLElement;
 
     (element.querySelector('.page-heading .primary-button') as HTMLButtonElement).click();
     fixture.detectChanges();
     const owner = element.querySelector<HTMLInputElement>('[dir="auto"]')!;
-    owner.value = 'شركة عائلية ذات اسم تجاري طويل جداً للاختبار وضمان بقاء الشهادة ثلاث صفحات';
+    owner.value = fields.ownerName;
     owner.dispatchEvent(new Event('input'));
     fixture.detectChanges();
     (element.querySelectorAll('.step-navigation button')[4] as HTMLButtonElement).click();
@@ -58,45 +77,30 @@ describe('Carrossage print template', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
-    const pages = element.querySelectorAll<SVGSVGElement>('.print-svg-page');
-    expect(pages).toHaveLength(3);
-    expect(Array.from(pages).map((page) => page.getAttribute('width'))).toEqual([
-      '210mm',
-      '210mm',
-      '210mm',
-    ]);
-    expect(Array.from(pages).map((page) => page.getAttribute('height'))).toEqual([
-      '297mm',
-      '297mm',
-      '297mm',
-    ]);
-    expect(Array.from(pages).map((page) => {
-      const image = page.querySelector('image');
-      return [
-        image?.getAttribute('x'),
-        image?.getAttribute('y'),
-        image?.getAttribute('width'),
-        image?.getAttribute('height'),
-      ];
-    })).toEqual(Array.from({ length: 3 }, () => [
-      '0',
-      '0',
-      '595.275591',
-      '841.889764',
-    ]));
-    expect(Array.from(pages).map((page) => page.querySelector('image')?.getAttribute('href'))).toEqual([
-      '/assets/carrossage/annexe_b_page-1.svg',
-      '/assets/carrossage/annexe_b_page-2.svg',
-      '/assets/carrossage/annexe_b_page-3.svg',
-    ]);
-    expect(pages[0].textContent).toContain('شركة عائلية ذات اسم تجاري طويل جداً');
-    printFrame.callback?.(0);
-    await new Promise<void>((resolve) => setTimeout(resolve, 0));
-    expect(printSpy).toHaveBeenCalledOnce();
+    expect(api.generatePdf).toHaveBeenCalledOnce();
+    const [, values] = api.generatePdf.mock.calls[0];
+    expect(values).toMatchObject({
+      ownerName: fields.ownerName,
+      vehicleIdentity: 'MP1FRN8N9RT000001 / Immat. : 12345-A-6',
+      frontNumerator: '1,55',
+      frontDenominator: '4,20',
+      rearNumerator: '2,65',
+      rearDenominator: '4,20',
+    });
+    expect(popup.location.replace).toHaveBeenCalledWith('blob:carrossage-pdf');
+    expect(element.querySelector('.print-document, .print-svg-page, app-carrossage-print-page-1'))
+      .toBeNull();
+    expect(api.markPrinted).not.toHaveBeenCalled();
 
-    window.dispatchEvent(new Event('afterprint'));
+    (Array.from(element.querySelectorAll('button')).find((button) =>
+      button.textContent?.includes('Mode de calibration'),
+    ) as HTMLButtonElement).click();
     await fixture.whenStable();
-    printSpy.mockRestore();
-    frameSpy.mockRestore();
+    fixture.detectChanges();
+    expect(api.generateCalibrationPdf).toHaveBeenCalledWith(record.id);
+    expect(api.markPrinted).not.toHaveBeenCalled();
+
+    fixture.destroy();
+    vi.restoreAllMocks();
   });
 });

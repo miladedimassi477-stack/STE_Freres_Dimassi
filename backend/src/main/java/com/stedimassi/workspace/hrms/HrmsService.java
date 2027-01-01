@@ -703,7 +703,9 @@ public class HrmsService {
                 "ADVANCE",
                 "MONEY_MOVEMENT",
                 "PAYROLL",
-                "HISTORICAL_SPENDING"
+                "HISTORICAL_SPENDING",
+                "LOAN",
+                "LOAN_PAYMENT"
         ).contains(entityType)
                 || entityId == null || entityId <= 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The audit record reference is invalid.");

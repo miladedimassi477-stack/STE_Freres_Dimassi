@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 
 import com.stedimassi.workspace.files.WorkspaceImageStorage;
+import com.stedimassi.workspace.hrms.BusinessAuditService;
 import com.stedimassi.workspace.user.AppUser;
 import com.stedimassi.workspace.user.AppUserRepository;
 import org.springframework.context.ApplicationEventPublisher;
@@ -29,19 +30,22 @@ public class LoanService {
     private final AppUserRepository users;
     private final WorkspaceImageStorage images;
     private final ApplicationEventPublisher events;
+    private final BusinessAuditService audit;
 
     public LoanService(
             LoanRecordRepository loans,
             LoanPaymentRepository payments,
             AppUserRepository users,
             WorkspaceImageStorage images,
-            ApplicationEventPublisher events
+            ApplicationEventPublisher events,
+            BusinessAuditService audit
     ) {
         this.loans = loans;
         this.payments = payments;
         this.users = users;
         this.images = images;
         this.events = events;
+        this.audit = audit;
     }
 
     @Transactional(readOnly = true)
@@ -101,11 +105,12 @@ public class LoanService {
                 normalize(request.note()),
                 actor
         ));
+        audit.record("LOAN", loan.getId(), "CREATED", actor, null, loanSnapshot(loan));
         return toResponse(loan, List.of());
     }
 
     @Transactional
-    public LoanResponse updateLoan(Long loanId, UpdateLoanRequest request) {
+    public LoanResponse updateLoan(Long loanId, UpdateLoanRequest request, Long userId) {
         if (request.borrowedOn().isAfter(LocalDate.now())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The loan date cannot be in the future.");
         }
@@ -127,24 +132,32 @@ public class LoanService {
                     "The loan date cannot be after an existing repayment date."
             );
         }
+        AppUser actor = findUser(userId);
+        LoanAuditSnapshot before = loanSnapshot(loan);
         loan.updateDetails(
                 request.lenderName().trim(),
                 request.principalAmount(),
                 request.borrowedOn(),
                 normalize(request.note())
         );
+        audit.record("LOAN", loanId, "UPDATED", actor, before, loanSnapshot(loan));
         return toResponse(loan, loanPayments);
     }
 
     @Transactional
-    public void deleteLoan(Long loanId) {
+    public void deleteLoan(Long loanId, Long userId) {
         LoanRecord loan = loans.findByIdForUpdate(loanId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Loan not found."));
-        for (LoanPayment payment : payments.findAllByLoan_IdOrderByPaidOnDescIdDesc(loanId)) {
+        AppUser actor = findUser(userId);
+        LoanAuditSnapshot before = loanSnapshot(loan);
+        List<LoanPayment> loanPayments = payments.findAllByLoan_IdOrderByPaidOnDescIdDesc(loanId);
+        for (LoanPayment payment : loanPayments) {
+            audit.record("LOAN_PAYMENT", payment.getId(), "DELETED", actor, paymentSnapshot(payment), null);
             publishImageDeletion(payment.getImageKey());
         }
         payments.deleteAllByLoanId(loanId);
         loans.delete(loan);
+        audit.record("LOAN", loanId, "DELETED", actor, before, null);
     }
 
     @Transactional
@@ -168,17 +181,19 @@ public class LoanService {
                     "The payment cannot exceed the remaining loan balance."
             );
         }
+        AppUser actor = findUser(userId);
         String imageKey = storeOptional(image);
         try {
-            payments.save(new LoanPayment(
+            LoanPayment payment = payments.save(new LoanPayment(
                     loan,
                     request.amount(),
                     request.paidOn(),
                     normalize(request.note()),
                     imageKey,
-                    findUser(userId)
+                    actor
             ));
             payments.flush();
+            audit.record("LOAN_PAYMENT", payment.getId(), "CREATED", actor, null, paymentSnapshot(payment));
         } catch (RuntimeException error) {
             deleteImmediately(imageKey, error);
             throw error;
@@ -192,7 +207,8 @@ public class LoanService {
             Long paymentId,
             RecordLoanPaymentRequest request,
             MultipartFile image,
-            boolean removeImage
+            boolean removeImage,
+            Long userId
     ) throws IOException {
         LoanPayment initial = payments.findById(paymentId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Payment not found."));
@@ -210,6 +226,8 @@ public class LoanService {
         }
 
         String oldImageKey = payment.getImageKey();
+        LoanPaymentAuditSnapshot before = paymentSnapshot(payment);
+        AppUser actor = findUser(userId);
         String newImageKey = image != null && !image.isEmpty()
                 ? storeOptional(image)
                 : removeImage ? null : oldImageKey;
@@ -220,6 +238,7 @@ public class LoanService {
             if (oldImageKey != null && !oldImageKey.equals(newImageKey)) {
                 publishImageDeletion(oldImageKey);
             }
+            audit.record("LOAN_PAYMENT", paymentId, "UPDATED", actor, before, paymentSnapshot(payment));
         } catch (RuntimeException error) {
             if (newImageKey != null && !newImageKey.equals(oldImageKey)) {
                 deleteImmediately(newImageKey, error);
@@ -230,15 +249,18 @@ public class LoanService {
     }
 
     @Transactional
-    public LoanResponse deletePayment(Long paymentId) {
+    public LoanResponse deletePayment(Long paymentId, Long userId) {
         LoanPayment initial = payments.findById(paymentId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Payment not found."));
         LoanRecord loan = loans.findByIdForUpdate(initial.getLoan().getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Loan not found."));
         LoanPayment payment = payments.findByIdForUpdate(paymentId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Payment not found."));
+        AppUser actor = findUser(userId);
+        LoanPaymentAuditSnapshot before = paymentSnapshot(payment);
         payments.delete(payment);
         publishImageDeletion(payment.getImageKey());
+        audit.record("LOAN_PAYMENT", paymentId, "DELETED", actor, before, null);
         return toResponse(loan, payments.findAllByLoan_IdOrderByPaidOnDescIdDesc(loan.getId()).stream()
                 .filter(item -> !item.getId().equals(paymentId))
                 .toList());
@@ -284,6 +306,27 @@ public class LoanService {
                 payment.getNote(),
                 payment.getRecordedBy().getDisplayName(),
                 payment.getImageKey() == null ? null : "/api/loans/payments/" + payment.getId() + "/image"
+        );
+    }
+
+    private LoanAuditSnapshot loanSnapshot(LoanRecord loan) {
+        return new LoanAuditSnapshot(
+                loan.getId(),
+                loan.getLenderName(),
+                loan.getPrincipalAmount(),
+                loan.getBorrowedOn(),
+                loan.getNote()
+        );
+    }
+
+    private LoanPaymentAuditSnapshot paymentSnapshot(LoanPayment payment) {
+        return new LoanPaymentAuditSnapshot(
+                payment.getId(),
+                payment.getLoan().getId(),
+                payment.getAmount(),
+                payment.getPaidOn(),
+                payment.getNote(),
+                payment.getImageKey() != null
         );
     }
 
@@ -335,6 +378,25 @@ public class LoanService {
     }
 
     public record StoredLoanPaymentImage(java.nio.file.Path path, String contentType) {
+    }
+
+    public record LoanAuditSnapshot(
+            Long id,
+            String lenderName,
+            BigDecimal principalAmount,
+            LocalDate borrowedOn,
+            String note
+    ) {
+    }
+
+    public record LoanPaymentAuditSnapshot(
+            Long id,
+            Long loanId,
+            BigDecimal amount,
+            LocalDate paidOn,
+            String note,
+            boolean imageAttached
+    ) {
     }
 
     public record DeleteLoanPaymentImage(String key) {

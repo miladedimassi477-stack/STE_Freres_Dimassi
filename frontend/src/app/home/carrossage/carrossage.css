@@ -1,7 +1,6 @@
 :host {
   display: block;
 }
-
 .carrossage-workspace {
   max-width: 1440px;
   margin: 0 auto;
@@ -445,24 +444,6 @@ p {
   font-size: 0.88rem;
 }
 
-.print-document {
-  display: none;
-}
-
-.carrossage-workspace.calibration-preview .print-document {
-  display: grid;
-  justify-items: center;
-  gap: 18px;
-  margin: 24px auto;
-  overflow-x: auto;
-}
-
-.calibration-toggle[aria-pressed="true"] {
-  border-color: #8d5a28;
-  color: #704317;
-  background: #fff5e8;
-}
-
 @media (max-width: 1000px) {
   .editor-layout {
     grid-template-columns: 1fr;
@@ -501,28 +482,5 @@ p {
   .results-panel,
   .record-panel {
     padding: 15px;
-  }
-}
-
-@media print {
-  :host {
-    color: #000;
-  }
-
-  .carrossage-workspace {
-    max-width: none;
-    margin: 0;
-    padding: 0;
-  }
-
-  .carrossage-workspace > :not(.print-document) {
-    display: none !important;
-  }
-
-  .print-document {
-    display: block !important;
-    color: #000;
-    margin: 0;
-    padding: 0;
   }
 }

@@ -1,4 +1,4 @@
-<main class="carrossage-workspace" [class.calibration-preview]="calibrationMode()">
+<main class="carrossage-workspace">
   @if (!editing()) {
     <header class="page-heading">
       <div>
@@ -164,11 +164,8 @@
         } @else {
           <div class="preview-callout">
             <strong>{{ documentNumber() || 'Nouveau certificat' }}</strong>
-            <span>Les calculs sont mis à jour en direct. Enregistrez le brouillon ou choisissez le mode d’impression.</span>
+            <span>Les calculs sont mis à jour en direct. Générez un PDF ou ouvrez le mode de calibration.</span>
           </div>
-          <button class="secondary-button calibration-toggle" type="button" [attr.aria-pressed]="calibrationMode()" (click)="toggleCalibrationMode()">
-            {{ calibrationMode() ? 'Quitter le mode étalonnage' : 'Afficher le mode étalonnage' }}
-          </button>
           <div class="form-grid preview-fields">
             @for (item of stepFields[4]; track item.name) {
               <label class="field" [class.field-wide]="item.wide">
@@ -182,11 +179,14 @@
               </label>
             }
           </div>
-          @if (recordStatus() === 'DRAFT') {
-            <div class="print-actions">
+          <div class="print-actions">
+            <button class="secondary-button" type="button" [disabled]="saving()" (click)="printCalibration()">Mode de calibration · PDF</button>
+            @if (recordStatus() === 'DRAFT') {
               <button class="secondary-button" type="button" [disabled]="saving()" (click)="print(false)">Imprimer comme brouillon</button>
               <button class="primary-button" type="button" [disabled]="saving() || calculated().errors.length > 0" (click)="print(true)">Finaliser et imprimer</button>
-            </div>
+            }
+          </div>
+          @if (recordStatus() === 'DRAFT') {
             @if (calculated().errors.length) {
               <p class="print-blocked">La finalisation est bloquée tant que les erreurs signalées ne sont pas corrigées.</p>
             }
@@ -231,11 +231,4 @@
     </div>
   }
 
-  @if (printMode()) {
-    <section class="print-document" aria-label="Certificat imprimable">
-      <app-carrossage-print-page-1 [values]="printValues()" [isDraft]="isDraft()" [calibrationMode]="calibrationMode()" />
-      <app-carrossage-print-page-2 [values]="printValues()" [calibrationMode]="calibrationMode()" />
-      <app-carrossage-print-page-3 [values]="printValues()" [calibrationMode]="calibrationMode()" />
-    </section>
-  }
 </main>

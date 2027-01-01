@@ -3,6 +3,8 @@ package com.stedimassi.workspace.loans;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.inOrder;
@@ -16,6 +18,7 @@ import java.util.List;
 import java.util.Optional;
 
 import com.stedimassi.workspace.files.WorkspaceImageStorage;
+import com.stedimassi.workspace.hrms.BusinessAuditService;
 import com.stedimassi.workspace.loans.LoanDtos.UpdateLoanRequest;
 import com.stedimassi.workspace.loans.LoanDtos.RecordLoanPaymentRequest;
 import com.stedimassi.workspace.user.AppUser;
@@ -35,7 +38,8 @@ class LoanServiceTest {
     private final AppUserRepository users = mock(AppUserRepository.class);
     private final WorkspaceImageStorage images = mock(WorkspaceImageStorage.class);
     private final ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
-    private final LoanService service = new LoanService(loans, payments, users, images, events);
+    private final BusinessAuditService audit = mock(BusinessAuditService.class);
+    private final LoanService service = new LoanService(loans, payments, users, images, events, audit);
 
     @Test
     void recordsPartialPaymentAndReturnsUpdatedOutstandingBalance() throws Exception {
@@ -102,6 +106,7 @@ class LoanServiceTest {
         when(payments.sumAmountsByLoanId(LOAN_ID)).thenReturn(new BigDecimal("200.000"));
         when(payments.findAllByLoan_IdOrderByPaidOnDescIdDesc(LOAN_ID))
                 .thenReturn(List.of(previousPayment));
+        user();
 
         service.updateLoan(
                 LOAN_ID,
@@ -110,7 +115,8 @@ class LoanServiceTest {
                         new BigDecimal("1200.000"),
                         LocalDate.of(2026, 10, 5),
                         "Nouvelle note"
-                )
+                ),
+                USER_ID
         );
 
         verify(loan).updateDetails(
@@ -128,6 +134,7 @@ class LoanServiceTest {
         when(loans.findByIdForUpdate(LOAN_ID)).thenReturn(Optional.of(loan));
         when(payments.sumAmountsByLoanId(LOAN_ID)).thenReturn(new BigDecimal("1000.000"));
         when(payments.findAllByLoan_IdOrderByPaidOnDescIdDesc(LOAN_ID)).thenReturn(List.of());
+        user();
 
         service.updateLoan(
                 LOAN_ID,
@@ -136,7 +143,8 @@ class LoanServiceTest {
                         new BigDecimal("1200.000"),
                         LocalDate.of(2026, 10, 1),
                         null
-                )
+                ),
+                USER_ID
         );
 
         verify(loan).updateDetails(any(), any(), any(), any());
@@ -157,7 +165,8 @@ class LoanServiceTest {
                                 new BigDecimal("150.000"),
                                 LocalDate.of(2026, 10, 1),
                                 null
-                        )
+                        ),
+                        USER_ID
                 )
         );
 
@@ -180,11 +189,13 @@ class LoanServiceTest {
                 "2026-11-02",
                 "123e4567-e89b-12d3-a456-426614174001.png"
         );
+        when(secondPayment.getId()).thenReturn(3L);
         when(loans.findByIdForUpdate(LOAN_ID)).thenReturn(Optional.of(loan));
         when(payments.findAllByLoan_IdOrderByPaidOnDescIdDesc(LOAN_ID))
                 .thenReturn(List.of(firstPayment, secondPayment));
+        AppUser actor = user();
 
-        service.deleteLoan(LOAN_ID);
+        service.deleteLoan(LOAN_ID, USER_ID);
 
         var deletionOrder = inOrder(payments, loans);
         deletionOrder.verify(payments).deleteAllByLoanId(LOAN_ID);
@@ -195,6 +206,30 @@ class LoanServiceTest {
         verify(events).publishEvent(new LoanService.DeleteLoanPaymentImage(
                 "123e4567-e89b-12d3-a456-426614174001.png"
         ));
+        verify(audit).record(
+                eq("LOAN_PAYMENT"),
+                eq(2L),
+                eq("DELETED"),
+                eq(actor),
+                any(LoanService.LoanPaymentAuditSnapshot.class),
+                isNull()
+        );
+        verify(audit).record(
+                eq("LOAN_PAYMENT"),
+                eq(3L),
+                eq("DELETED"),
+                eq(actor),
+                any(LoanService.LoanPaymentAuditSnapshot.class),
+                isNull()
+        );
+        verify(audit).record(
+                eq("LOAN"),
+                eq(LOAN_ID),
+                eq("DELETED"),
+                eq(actor),
+                any(LoanService.LoanAuditSnapshot.class),
+                isNull()
+        );
     }
 
     @Test
@@ -202,8 +237,9 @@ class LoanServiceTest {
         LoanRecord loan = loan();
         when(loans.findByIdForUpdate(LOAN_ID)).thenReturn(Optional.of(loan));
         when(payments.findAllByLoan_IdOrderByPaidOnDescIdDesc(LOAN_ID)).thenReturn(List.of());
+        user();
 
-        service.deleteLoan(LOAN_ID);
+        service.deleteLoan(LOAN_ID, USER_ID);
 
         verify(payments).deleteAllByLoanId(LOAN_ID);
         verify(loans).delete(loan);
@@ -252,6 +288,7 @@ class LoanServiceTest {
         when(payments.findByIdForUpdate(2L)).thenReturn(Optional.of(payment));
         when(payments.sumAmountsByLoanId(LOAN_ID)).thenReturn(new BigDecimal("200.000"));
         when(payments.findAllByLoan_IdOrderByPaidOnDescIdDesc(LOAN_ID)).thenReturn(List.of(payment));
+        user();
 
         service.updatePayment(
                 2L,
@@ -261,7 +298,8 @@ class LoanServiceTest {
                         "Corrigé"
                 ),
                 null,
-                false
+                false,
+                USER_ID
         );
 
         verify(payment).update(
@@ -281,8 +319,9 @@ class LoanServiceTest {
         when(loans.findByIdForUpdate(LOAN_ID)).thenReturn(Optional.of(loan));
         when(payments.findByIdForUpdate(2L)).thenReturn(Optional.of(payment));
         when(payments.findAllByLoan_IdOrderByPaidOnDescIdDesc(LOAN_ID)).thenReturn(List.of());
+        user();
 
-        var result = service.deletePayment(2L);
+        var result = service.deletePayment(2L, USER_ID);
 
         assertEquals(0, result.payments().size());
         verify(payments).delete(payment);

@@ -394,6 +394,10 @@
                     type="button"
                     (click)="printPayroll(worker.id)"
                   >
+                    <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                      <path d="M5 7V2.8h10V7M5 14H3.5A1.5 1.5 0 0 1 2 12.5v-4A1.5 1.5 0 0 1 3.5 7h13A1.5 1.5 0 0 1 18 8.5v4a1.5 1.5 0 0 1-1.5 1.5H15M5 11h10v6H5z" />
+                      <path d="M14.5 9.5h.01" />
+                    </svg>
                     Imprimer le bulletin
                   </button>
                   <button
@@ -402,7 +406,10 @@
                     [disabled]="isWeekSettled(worker.id)"
                     (click)="openAdvanceForm(worker.id)"
                   >
-                    + Ajouter une avance
+                    <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                      <path d="M10 3.5v13M3.5 10h13" />
+                    </svg>
+                    Ajouter une avance
                   </button>
                   <button
                     class="hrms-button"
@@ -412,6 +419,10 @@
                     [disabled]="!canClosePayroll(worker)"
                     (click)="openPaymentConfirmation(worker)"
                   >
+                    <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                      <circle cx="10" cy="10" r="7.5" />
+                      <path d="m6.5 10 2.3 2.3 4.7-5" />
+                    </svg>
                     @if (isWeekSettled(worker.id)) {
                       Paiement enregistré ✓
                     } @else if (getPayAmount(worker) > 0) {

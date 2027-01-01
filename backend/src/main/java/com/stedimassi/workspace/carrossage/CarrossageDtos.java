@@ -16,6 +16,9 @@ public final class CarrossageDtos {
     public record SaveCarrossageRequest(@NotNull Map<String, Object> fields) {
     }
 
+    public record CarrossagePdfRequest(@NotNull Map<String, String> values) {
+    }
+
     public record BuilderSettingsRequest(
             @NotBlank @Size(max = 512) String builderName,
             @Size(max = 512) String builderAddress,

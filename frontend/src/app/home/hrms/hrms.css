@@ -651,6 +651,24 @@
   background: linear-gradient(130deg, #fffefa, #faf9f4);
 }
 
+.payroll-list {
+  gap: 16px;
+}
+
+.payroll-card {
+  padding: 20px;
+  border-color: #cfd9d2;
+  border-radius: 18px;
+  background: linear-gradient(145deg, #fff, #f8faf7);
+  box-shadow: 0 10px 26px rgb(35 57 48 / 9%);
+}
+
+.payroll-card-settled {
+  border-color: #a9cdb2;
+  background: linear-gradient(145deg, #fbfff9, #edf7ee);
+  box-shadow: 0 10px 26px rgb(50 111 67 / 12%);
+}
+
 .attendance-card-settled,
 .payroll-card-settled {
   border-color: #c9ddca;
@@ -754,6 +772,60 @@
 
 .payroll-worker-heading {
   margin-bottom: 12px;
+  padding-bottom: 13px;
+  border-bottom: 1px solid #e2e8e2;
+}
+
+.payroll-worker-heading .worker-identity h3 {
+  margin: 0;
+  color: #263d43;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.payroll-card-footer .hrms-button,
+.payroll-card-footer .advance-link {
+  min-height: 46px;
+  gap: 8px;
+  padding: 0 16px;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.payroll-card-footer .payroll-print-button {
+  border-color: #bdcbd0;
+  color: #294d5a;
+  background: #eaf1f3;
+}
+
+.payroll-card-footer .payroll-print-button:hover {
+  background: #dce9ec;
+}
+
+.payroll-card-footer .advance-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-color: #c7d9c9;
+  border-style: solid;
+  border-width: 1px;
+  color: #345d40;
+  background: #edf5eb;
+}
+
+.payroll-card-footer .advance-link:hover {
+  background: #dfeddd;
+}
+
+.payroll-card-footer .hrms-button svg,
+.payroll-card-footer .advance-link svg {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
 }
 
 .payroll-status {
@@ -1153,13 +1225,13 @@
 }
 
 .advance-delete-button {
-  border-color: #eccfc8;
-  color: #9b3f34;
-  background: #fff4f1;
+  border-color: #ad3544;
+  color: #fff;
+  background: #b63d4d;
 }
 
 .advance-delete-button:hover:not(:disabled) {
-  background: #fde7e2;
+  background: #962e3d;
 }
 
 .advance-action-button:focus-visible {
@@ -1474,7 +1546,8 @@
     flex-direction: column;
   }
 
-  .payroll-card-footer .hrms-button {
+  .payroll-card-footer .hrms-button,
+  .payroll-card-footer .advance-link {
     width: 100%;
   }
 

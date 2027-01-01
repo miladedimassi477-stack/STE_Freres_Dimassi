@@ -10,7 +10,7 @@ export type BankPaymentMethod = 'CHEQUE' | 'VIREMENT' | 'ESPECES';
 
 export interface AuditRecord {
   id: number;
-  entityType: 'ADVANCE' | 'MONEY_MOVEMENT' | 'PAYROLL' | 'HISTORICAL_SPENDING';
+  entityType: 'ADVANCE' | 'MONEY_MOVEMENT' | 'PAYROLL' | 'HISTORICAL_SPENDING' | 'LOAN' | 'LOAN_PAYMENT';
   entityId: number;
   action: string;
   actor: string;

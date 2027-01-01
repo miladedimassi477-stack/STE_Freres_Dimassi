@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, HostListener, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { Component, HostListener, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import {
   CreateLoanRequest,
   Loan,
@@ -22,6 +22,38 @@ type PaymentDraft = {
   note: string;
 };
 
+type LoanHistoryEntry =
+  | {
+      id: string;
+      sortId: number;
+      type: 'loan';
+      date: string;
+      amount: number;
+      note: string | null;
+      loan: Loan;
+    }
+  | {
+      id: string;
+      sortId: number;
+      type: 'payment';
+      date: string;
+      amount: number;
+      note: string | null;
+      loan: Loan;
+      payment: LoanPayment;
+    };
+
+interface LoanGroup {
+  key: string;
+  lenderName: string;
+  totalBorrowed: number;
+  totalPaid: number;
+  outstandingAmount: number;
+  paidOff: boolean;
+  loans: Loan[];
+  history: LoanHistoryEntry[];
+}
+
 @Component({
   imports: [],
   selector: 'app-loans',
@@ -41,6 +73,62 @@ export class Loans implements OnInit, OnDestroy {
     'create' | 'edit' | 'additional' | 'payment' | 'payment-edit' | 'delete' | 'payment-delete' | 'photo' | null
   >(null);
   protected readonly loans = signal<Loan[]>([]);
+  protected readonly loanGroups = computed<LoanGroup[]>(() => {
+    const groups = new Map<string, Loan[]>();
+    for (const loan of this.loans()) {
+      const key = loan.lenderName.trim().replace(/\s+/g, ' ').normalize('NFC').toLocaleLowerCase('fr');
+      groups.set(key, [...(groups.get(key) ?? []), loan]);
+    }
+
+    return [...groups.entries()].map(([key, loans]) => {
+      const history = loans.flatMap<LoanHistoryEntry>((loan) => [
+        {
+          id: `loan-${loan.id}`,
+          sortId: loan.id,
+          type: 'loan',
+          date: loan.borrowedOn,
+          amount: loan.principalAmount,
+          note: loan.note,
+          loan,
+        },
+        ...loan.payments.map((payment) => ({
+          id: `payment-${payment.id}`,
+          sortId: payment.id,
+          type: 'payment' as const,
+          date: payment.paidOn,
+          amount: payment.amount,
+          note: payment.note,
+          loan,
+          payment,
+        })),
+      ]).sort((left, right) =>
+        right.date.localeCompare(left.date) ||
+        (left.type === right.type ? right.sortId - left.sortId : left.type === 'payment' ? -1 : 1),
+      );
+      const totalBorrowed = loans.reduce(
+        (total, loan) => total + Math.round(loan.principalAmount * 1000),
+        0,
+      ) / 1000;
+      const totalPaid = loans.reduce(
+        (total, loan) => total + Math.round(loan.totalPaid * 1000),
+        0,
+      ) / 1000;
+      const outstandingAmount = loans.reduce(
+        (total, loan) => total + Math.round(loan.outstandingAmount * 1000),
+        0,
+      ) / 1000;
+      return {
+        key,
+        lenderName: loans[0].lenderName,
+        totalBorrowed,
+        totalPaid,
+        outstandingAmount,
+        paidOff: outstandingAmount === 0,
+        loans,
+        history,
+      };
+    });
+  });
   protected readonly summary = signal<LoanSummary>({
     totalBorrowed: 0,
     totalPaid: 0,
@@ -96,20 +184,10 @@ export class Loans implements OnInit, OnDestroy {
     this.loanDraft.set({
       ...this.newLoanDraft(),
       lenderName: loan.lenderName,
-      borrowedOn: loan.borrowedOn,
-      note: loan.note ?? '',
     });
     this.actionError.set('');
     this.feedback.set('');
     this.modal.set('additional');
-  }
-
-  protected matchingLoansForDraft(): Loan[] {
-    const lenderName = this.loanDraft().lenderName.trim().toLocaleLowerCase();
-    if (!lenderName) return [];
-    return this.loans().filter(
-      (loan) => loan.lenderName.trim().toLocaleLowerCase() === lenderName,
-    );
   }
 
   private openNewLoanDialog(lenderName = ''): void {
@@ -235,32 +313,16 @@ export class Loans implements OnInit, OnDestroy {
     const mode = this.modal();
     const editingLoan = mode === 'edit' ? this.selectedLoan() : null;
     const selectedAddition = mode === 'additional' ? this.selectedLoan() : null;
-    const matchingLoans = mode === 'create' ? this.matchingLoansForDraft() : [];
-    const existingLoan = selectedAddition ?? (matchingLoans.length === 1 ? matchingLoans[0] : null);
-    const maximumBorrowedOn = this.maxDate;
     if ((mode === 'edit' || mode === 'additional') && !this.selectedLoan()) {
       this.actionError.set('Le dossier sélectionné est introuvable. Actualisez la page.');
       return;
     }
-    if (mode === 'create' && matchingLoans.length > 1) {
-      this.actionError.set(
-        'Plusieurs dossiers existent pour ce prêteur. Ajoutez le montant depuis la carte concernée.',
-      );
-      return;
-    }
     if (!Number.isFinite(amount) || amount <= 0) {
-      this.actionError.set(
-        mode === 'additional' || (mode === 'create' && matchingLoans.length === 1)
-          ? 'Indiquez un montant supplémentaire supérieur à zéro.'
-          : 'Indiquez un montant supérieur à zéro.',
-      );
+      this.actionError.set('Indiquez un montant supérieur à zéro.');
       return;
     }
-    const invalidLenderOrDate = editingLoan
-      ? !draft.lenderName.trim() || !draft.borrowedOn || draft.borrowedOn > maximumBorrowedOn
-      : !existingLoan &&
-        (!draft.lenderName.trim() || !draft.borrowedOn || draft.borrowedOn > maximumBorrowedOn);
-    if (invalidLenderOrDate) {
+    const lenderName = editingLoan ? draft.lenderName.trim() : selectedAddition?.lenderName ?? draft.lenderName.trim();
+    if (!lenderName || !draft.borrowedOn || draft.borrowedOn > this.maxDate) {
       this.actionError.set('Indiquez le prêteur, une date valide et un montant supérieur à zéro.');
       return;
     }
@@ -271,27 +333,17 @@ export class Loans implements OnInit, OnDestroy {
       return;
     }
 
-    const loanToExtend = editingLoan ?? existingLoan;
-    const request: CreateLoanRequest = loanToExtend
-      ? {
-          lenderName: editingLoan ? draft.lenderName.trim() : loanToExtend.lenderName,
-          principalAmount: editingLoan
-            ? amount
-            : (Math.round(loanToExtend.principalAmount * 1000) + Math.round(amount * 1000)) / 1000,
-          borrowedOn: editingLoan ? draft.borrowedOn : loanToExtend.borrowedOn,
-          note: editingLoan ? draft.note.trim() || null : loanToExtend.note,
-        }
-      : {
-          lenderName: draft.lenderName.trim(),
-          principalAmount: amount,
-          borrowedOn: draft.borrowedOn,
-          note: draft.note.trim() || null,
-        };
+    const request: CreateLoanRequest = {
+      lenderName,
+      principalAmount: amount,
+      borrowedOn: draft.borrowedOn,
+      note: draft.note.trim() || null,
+    };
     this.submitting.set(true);
     this.actionError.set('');
     try {
-      if (loanToExtend) {
-        await this.api.updateLoan(loanToExtend.id, request);
+      if (editingLoan) {
+        await this.api.updateLoan(editingLoan.id, request);
       } else {
         await this.api.createLoan(request);
       }
@@ -301,8 +353,8 @@ export class Loans implements OnInit, OnDestroy {
       this.feedback.set(
         editingLoan
           ? 'Le prêt a été modifié.'
-          : loanToExtend
-            ? `Le montant a été ajouté au prêt de ${loanToExtend.lenderName}.`
+          : selectedAddition
+            ? `Un nouveau prêt a été ajouté au dossier de ${selectedAddition.lenderName}.`
             : 'Le prêt a été enregistré.',
       );
       await this.load();

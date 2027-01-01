@@ -7,12 +7,7 @@ import {
   formatCarrossageWeight,
   type CarrossageDraft,
 } from './carrossage-calculations';
-import {
-  createCarrossagePrintValues,
-} from './carrossage-print-layout';
-import { CarrossagePrintPage1 } from './carrossage-print-page-1';
-import { CarrossagePrintPage2 } from './carrossage-print-page-2';
-import { CarrossagePrintPage3 } from './carrossage-print-page-3';
+import { createCarrossagePrintValues } from './carrossage-print-values';
 import { CLIENT_BILLING_DEFAULTS } from '../client-billing-defaults';
 import {
   CarrossageApi,
@@ -46,7 +41,7 @@ const field = (
 
 @Component({
   selector: 'app-carrossage',
-  imports: [CarrossagePrintPage1, CarrossagePrintPage2, CarrossagePrintPage3],
+  imports: [],
   styleUrl: './carrossage.css',
   templateUrl: './carrossage.html',
 })
@@ -137,13 +132,10 @@ export class Carrossage implements OnInit {
   protected readonly draft = signal<CarrossageDraft>({ ...DEFAULT_CARROSSAGE_DRAFT });
   protected readonly step = signal(0);
   protected readonly saving = signal(false);
-  protected readonly printMode = signal<'draft' | 'final' | null>(null);
-  protected readonly calibrationMode = signal(false);
   protected readonly calculated = computed(() => calculateCarrossage(this.draft()));
   protected readonly printValues = computed(() =>
     createCarrossagePrintValues(this.draft(), this.calculated()),
   );
-  protected readonly isDraft = computed(() => this.printMode() === 'draft');
 
   ngOnInit(): void {
     void this.loadRecords();
@@ -224,7 +216,6 @@ export class Carrossage implements OnInit {
       builderPhone: this.builderSettings().builderPhone,
     });
     this.step.set(0);
-    this.calibrationMode.set(false);
     this.actionError.set('');
     this.notice.set('');
     this.editing.set(true);
@@ -273,10 +264,6 @@ export class Carrossage implements OnInit {
     this.step.set(Math.max(0, Math.min(this.steps.length - 1, next)));
   }
 
-  protected toggleCalibrationMode(): void {
-    this.calibrationMode.update((enabled) => !enabled);
-  }
-
   protected async saveDraft(): Promise<CarrossageRecord | null> {
     if (this.saving()) return null;
     if (this.recordStatus() === 'FINAL') {
@@ -314,17 +301,30 @@ export class Carrossage implements OnInit {
     }
     const saved = await this.saveDraft();
     if (!saved) return;
-    this.printMode.set(finalize ? 'final' : 'draft');
     this.actionError.set('');
-    this.schedulePrint(() => void this.afterPrint(saved.id, finalize));
+    await this.openPdf(saved.id, finalize);
+  }
+
+  protected async printCalibration(): Promise<void> {
+    if (this.saving()) return;
+    let id = this.recordId();
+    if (id === null && this.recordStatus() === 'DRAFT') {
+      const saved = await this.saveDraft();
+      if (!saved) return;
+      id = saved.id;
+    }
+    if (id === null) {
+      this.actionError.set('Enregistrez le brouillon avant de générer le PDF de calibration.');
+      return;
+    }
+    await this.openPdf(id, false, true);
   }
 
   protected async reprint(item: CarrossageListItem): Promise<void> {
     try {
       const record = await this.api.get(item.id);
       this.loadRecordIntoEditor(record);
-      this.printMode.set(record.status === 'FINAL' ? 'final' : 'draft');
-      this.schedulePrint(() => void this.afterPrint(record.id, record.status === 'FINAL'));
+      await this.openPdf(record.id, false);
     } catch (error: unknown) {
       this.actionError.set(this.errorMessage(error, 'Le certificat n’a pas pu être réimprimé.'));
     }
@@ -333,9 +333,6 @@ export class Carrossage implements OnInit {
   protected backToList(): void {
     if (this.saving()) return;
     this.editing.set(false);
-    this.printMode.set(null);
-    this.calibrationMode.set(false);
-    document.body.classList.remove('carrossage-print-mode');
     this.actionError.set('');
     void this.loadRecords();
   }
@@ -364,84 +361,44 @@ export class Carrossage implements OnInit {
     this.recordStatus.set(record.status);
     this.draft.set({ ...DEFAULT_CARROSSAGE_DRAFT, ...record.fields });
     this.step.set(0);
-    this.calibrationMode.set(false);
     this.editing.set(true);
     this.notice.set('');
   }
 
-  private async afterPrint(id: number, finalize: boolean): Promise<void> {
-    this.printMode.set(null);
-    document.body.classList.remove('carrossage-print-mode');
-    if (finalize) {
-      try {
+  private async openPdf(id: number, finalize: boolean, calibration = false): Promise<void> {
+    const pdfWindow = window.open('about:blank', '_blank');
+    if (!pdfWindow) {
+      this.actionError.set('Autorisez l’ouverture du PDF dans un nouvel onglet, puis réessayez.');
+      return;
+    }
+
+    pdfWindow.opener = null;
+    this.saving.set(true);
+    this.actionError.set('');
+    try {
+      const pdf = calibration
+        ? await this.api.generateCalibrationPdf(id)
+        : await this.api.generatePdf(id, this.printValues());
+      const url = URL.createObjectURL(pdf);
+      pdfWindow.location.replace(url);
+      window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      if (finalize) {
         const saved = await this.api.markPrinted(id);
         this.documentNumber.set(saved.documentNumber);
         this.recordStatus.set(saved.status);
-        this.notice.set(`Certificat ${saved.documentNumber} enregistré après l’impression.`);
-      } catch (error: unknown) {
-        this.actionError.set(this.errorMessage(
-          error,
-          'L’impression est terminée, mais son statut n’a pas pu être enregistré.',
-        ));
+        this.notice.set(`Certificat ${saved.documentNumber} finalisé. Le PDF est ouvert dans un nouvel onglet.`);
+        await this.loadRecords();
+      } else {
+        this.notice.set(calibration
+          ? 'Le PDF de calibration est ouvert dans un nouvel onglet.'
+          : 'Le PDF du brouillon est ouvert dans un nouvel onglet.');
       }
-    } else {
-      this.notice.set('Impression du brouillon terminée ; le certificat reste en brouillon.');
+    } catch (error: unknown) {
+      pdfWindow.close();
+      this.actionError.set(this.errorMessage(error, 'Le PDF du certificat n’a pas pu être généré.'));
+    } finally {
+      this.saving.set(false);
     }
-    await this.loadRecords();
-  }
-
-  private schedulePrint(afterPrint: () => void): void {
-    document.body.classList.add('carrossage-print-mode');
-    requestAnimationFrame(() => {
-      void this.waitForPrintAssets()
-        .then(() => {
-          window.addEventListener('afterprint', afterPrint, { once: true });
-          window.print();
-        })
-        .catch((error: unknown) => {
-          this.printMode.set(null);
-          document.body.classList.remove('carrossage-print-mode');
-          const reason = error instanceof Error ? ` ${error.message}` : '';
-          this.actionError.set(`Le certificat n’a pas été imprimé : les pages ou les polices n’ont pas pu être chargées.${reason}`);
-        });
-    });
-  }
-
-  private async waitForPrintAssets(): Promise<void> {
-    if (!('fonts' in document)) return;
-
-    const [serifFaces, arabicFaces] = await Promise.all([
-      document.fonts.load('700 7px "Noto Serif"', 'ANNEXE'),
-      document.fonts.load('700 7px "Noto Naskh Arabic"', 'مرحبا'),
-    ]);
-    if (!serifFaces.length || !arabicFaces.length) {
-      throw new Error('Les polices intégrées Noto Serif / Noto Naskh Arabic sont indisponibles.');
-    }
-
-    const sources = Array.from(
-      document.querySelectorAll<SVGImageElement>('.print-document .print-svg-page image'),
-    )
-      .map((image) => image.getAttribute('href'))
-      .filter((source): source is string => source !== null);
-    if (sources.length !== 3) {
-      throw new Error('Les trois pages SVG du certificat sont introuvables.');
-    }
-
-    await Promise.all(sources.map((source) => this.loadPrintImage(source)));
-    await document.fonts.ready;
-  }
-
-  private loadPrintImage(source: string): Promise<void> {
-    return new Promise((resolve, reject) => {
-      const image = new Image();
-      image.onload = () => resolve();
-      image.onerror = () => reject(new Error(`Ressource SVG inaccessible : ${source}`));
-      image.src = source;
-      if (image.complete) {
-        if (image.naturalWidth > 0) resolve();
-        else reject(new Error(`Ressource SVG inaccessible : ${source}`));
-      }
-    });
   }
 
   private errorMessage(error: unknown, fallback: string): string {
