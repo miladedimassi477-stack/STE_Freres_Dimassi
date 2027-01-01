@@ -164,30 +164,47 @@
     }
   </section>
 
-  @if (modal() === 'create' || modal() === 'edit') {
+  @if (modal() === 'create' || modal() === 'edit' || modal() === 'additional') {
     <div class="loans-backdrop" (click)="closeDialog()">
       <section class="loans-dialog" role="dialog" aria-modal="true" aria-labelledby="loan-form-title" (click)="$event.stopPropagation()">
         <header class="loans-dialog-header">
           <div>
-            <p class="loans-section-kicker">{{ modal() === 'edit' ? 'MODIFICATION DU DOSSIER' : 'NOUVEAU PRÊT' }}</p>
-            <h2 id="loan-form-title">{{ modal() === 'edit' ? 'Modifier le montant du prêt' : 'Ajouter un nouveau prêt' }}</h2>
+            <p class="loans-section-kicker">{{ modal() === 'edit' ? 'MODIFICATION DU DOSSIER' : modal() === 'additional' ? 'NOUVEAU MONTANT' : 'NOUVEAU PRÊT' }}</p>
+            <h2 id="loan-form-title">{{ modal() === 'edit' ? 'Modifier le montant du prêt' : modal() === 'additional' ? 'Ajouter au prêt existant' : 'Ajouter un nouveau prêt' }}</h2>
           </div>
           <button type="button" aria-label="Fermer la fenêtre" (click)="closeDialog()">×</button>
         </header>
         <form (submit)="saveLoan($event)">
-          <label><span>Entreprise / prêteur</span><input type="text" maxlength="120" required autofocus [value]="loanDraft().lenderName" (input)="updateLoanDraft('lenderName', $event)" placeholder="Ex. Mohamed Ben Ali" /></label>
-          <div class="loans-form-row">
-            <label><span>{{ modal() === 'edit' ? 'Montant total du prêt (TND)' : 'Nouveau montant reçu (TND)' }}</span><input type="number" min="0.001" step="0.001" required [value]="loanDraft().principalAmount" (input)="updateLoanDraft('principalAmount', $event)" /></label>
+          @if (modal() !== 'additional') {
+            <label><span>Entreprise / prêteur</span><input type="text" maxlength="120" required autofocus [value]="loanDraft().lenderName" (input)="updateLoanDraft('lenderName', $event)" placeholder="Ex. Mohamed Ben Ali" /></label>
+          }
+          <label>
+            <span>
+              {{ modal() === 'edit'
+                ? 'Montant total du prêt (TND)'
+                : modal() === 'additional' || matchingLoansForDraft().length === 1
+                  ? 'Montant supplémentaire reçu (TND)'
+                  : 'Montant reçu (TND)' }}
+            </span>
+            <input type="number" min="0.001" step="0.001" required [value]="loanDraft().principalAmount" (input)="updateLoanDraft('principalAmount', $event)" />
+          </label>
+          @if (modal() !== 'additional' && !(modal() === 'create' && matchingLoansForDraft().length === 1)) {
             <label><span>Date de réception</span><input type="date" required [max]="loanDateMax()" [value]="loanDraft().borrowedOn" (input)="updateLoanDraft('borrowedOn', $event)" /></label>
-          </div>
-          <label><span>Note (facultatif)</span><textarea rows="3" maxlength="300" [value]="loanDraft().note" (input)="updateLoanDraft('note', $event)" placeholder="Échéance convenue, référence ou détail utile"></textarea></label>
+            <label><span>Note (facultatif)</span><textarea rows="3" maxlength="300" [value]="loanDraft().note" (input)="updateLoanDraft('note', $event)" placeholder="Échéance convenue, référence ou détail utile"></textarea></label>
+          }
           @if (modal() === 'edit') {
             <p class="loans-dialog-hint">Les remboursements déjà enregistrés sont conservés. Le montant ne peut pas être inférieur au total remboursé.</p>
+          } @else if (modal() === 'additional' && selectedLoan(); as loan) {
+            <p class="loans-dialog-hint">Ce montant sera ajouté au dossier de {{ loan.lenderName }}. Les remboursements déjà enregistrés et le montant déjà emprunté seront conservés.</p>
+          } @else if (modal() === 'create' && matchingLoansForDraft().length === 1) {
+            <p class="loans-dialog-hint">Ce prêteur existe déjà : le montant sera ajouté à son dossier existant, sans créer une nouvelle carte.</p>
+          } @else if (modal() === 'create' && matchingLoansForDraft().length > 1) {
+            <p class="loans-dialog-hint">Plusieurs dossiers existent pour ce prêteur. Pour éviter une modification ambiguë, ajoutez le montant depuis la carte concernée.</p>
           } @else {
-            <p class="loans-dialog-hint">Ce prêt est ajouté comme une nouvelle opération et ne modifie pas les prêts déjà enregistrés.</p>
+            <p class="loans-dialog-hint">Un dossier sera créé pour ce nouveau prêteur.</p>
           }
           @if (actionError()) { <p class="loans-form-error" role="alert">{{ actionError() }}</p> }
-          <footer><button type="button" class="loans-cancel" [disabled]="submitting()" (click)="closeDialog()">Annuler</button>          <button type="submit" class="loans-submit" [disabled]="submitting()">{{ submitting() ? (modal() === 'edit' ? 'Modification…' : 'Enregistrement…') : (modal() === 'edit' ? 'Enregistrer les modifications' : 'Ajouter le prêt') }}</button></footer>
+          <footer><button type="button" class="loans-cancel" [disabled]="submitting()" (click)="closeDialog()">Annuler</button>          <button type="submit" class="loans-submit" [disabled]="submitting()">{{ submitting() ? (modal() === 'edit' ? 'Modification…' : 'Enregistrement…') : modal() === 'edit' ? 'Enregistrer les modifications' : modal() === 'additional' || matchingLoansForDraft().length === 1 ? 'Ajouter le montant' : 'Ajouter le prêt' }}</button></footer>
         </form>
       </section>
     </div>

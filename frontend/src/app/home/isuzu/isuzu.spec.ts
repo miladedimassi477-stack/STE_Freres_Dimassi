@@ -275,6 +275,9 @@ describe('Isuzu', () => {
     expect(element.querySelector('.isuzu-allocation-list')?.textContent).toContain(
       'N° châssis : ISZ-002',
     );
+    expect(element.querySelector('.isuzu-allocation-list')?.textContent).toContain(
+      'Description : Plateforme',
+    );
     checkbox.checked = true;
     checkbox.dispatchEvent(new Event('change'));
     fixture.detectChanges();

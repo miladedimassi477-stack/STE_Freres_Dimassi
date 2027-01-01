@@ -38,7 +38,7 @@ export class Loans implements OnInit {
   protected readonly feedback = signal('');
   protected readonly submitting = signal(false);
   protected readonly modal = signal<
-    'create' | 'edit' | 'payment' | 'payment-edit' | 'delete' | 'payment-delete' | 'photo' | null
+    'create' | 'edit' | 'additional' | 'payment' | 'payment-edit' | 'delete' | 'payment-delete' | 'photo' | null
   >(null);
   protected readonly loans = signal<Loan[]>([]);
   protected readonly summary = signal<LoanSummary>({
@@ -80,7 +80,25 @@ export class Loans implements OnInit {
   }
 
   protected openAdditionalLoanDialog(loan: Loan): void {
-    this.openNewLoanDialog(loan.lenderName);
+    this.selectedLoan.set(loan);
+    this.selectedPayment.set(null);
+    this.loanDraft.set({
+      ...this.newLoanDraft(),
+      lenderName: loan.lenderName,
+      borrowedOn: loan.borrowedOn,
+      note: loan.note ?? '',
+    });
+    this.actionError.set('');
+    this.feedback.set('');
+    this.modal.set('additional');
+  }
+
+  protected matchingLoansForDraft(): Loan[] {
+    const lenderName = this.loanDraft().lenderName.trim().toLocaleLowerCase();
+    if (!lenderName) return [];
+    return this.loans().filter(
+      (loan) => loan.lenderName.trim().toLocaleLowerCase() === lenderName,
+    );
   }
 
   private openNewLoanDialog(lenderName = ''): void {
@@ -202,44 +220,80 @@ export class Loans implements OnInit {
     event.preventDefault();
     if (this.submitting()) return;
     const draft = this.loanDraft();
-    const principalAmount = Number(draft.principalAmount);
-    const editingLoan = this.modal() === 'edit' ? this.selectedLoan() : null;
+    const amount = Number(draft.principalAmount);
+    const mode = this.modal();
+    const editingLoan = mode === 'edit' ? this.selectedLoan() : null;
+    const selectedAddition = mode === 'additional' ? this.selectedLoan() : null;
+    const matchingLoans = mode === 'create' ? this.matchingLoansForDraft() : [];
+    const existingLoan = selectedAddition ?? (matchingLoans.length === 1 ? matchingLoans[0] : null);
     const maximumBorrowedOn = this.maxDate;
-    if (
-      !draft.lenderName.trim() ||
-      !draft.borrowedOn ||
-      draft.borrowedOn > maximumBorrowedOn ||
-      !Number.isFinite(principalAmount) ||
-      principalAmount <= 0
-    ) {
+    if ((mode === 'edit' || mode === 'additional') && !this.selectedLoan()) {
+      this.actionError.set('Le dossier sélectionné est introuvable. Actualisez la page.');
+      return;
+    }
+    if (mode === 'create' && matchingLoans.length > 1) {
+      this.actionError.set(
+        'Plusieurs dossiers existent pour ce prêteur. Ajoutez le montant depuis la carte concernée.',
+      );
+      return;
+    }
+    if (!Number.isFinite(amount) || amount <= 0) {
+      this.actionError.set(
+        mode === 'additional' || (mode === 'create' && matchingLoans.length === 1)
+          ? 'Indiquez un montant supplémentaire supérieur à zéro.'
+          : 'Indiquez un montant supérieur à zéro.',
+      );
+      return;
+    }
+    const invalidLenderOrDate = editingLoan
+      ? !draft.lenderName.trim() || !draft.borrowedOn || draft.borrowedOn > maximumBorrowedOn
+      : !existingLoan &&
+        (!draft.lenderName.trim() || !draft.borrowedOn || draft.borrowedOn > maximumBorrowedOn);
+    if (invalidLenderOrDate) {
       this.actionError.set('Indiquez le prêteur, une date valide et un montant supérieur à zéro.');
       return;
     }
-    if (editingLoan && principalAmount < editingLoan.totalPaid) {
+    if (editingLoan && amount < editingLoan.totalPaid) {
       this.actionError.set(
         `Le montant initial ne peut pas être inférieur aux remboursements déjà enregistrés (${this.formatAmount(editingLoan.totalPaid)} TND).`,
       );
       return;
     }
 
-    const request: CreateLoanRequest = {
-      lenderName: draft.lenderName.trim(),
-      principalAmount,
-      borrowedOn: draft.borrowedOn,
-      note: draft.note.trim() || null,
-    };
+    const loanToExtend = editingLoan ?? existingLoan;
+    const request: CreateLoanRequest = loanToExtend
+      ? {
+          lenderName: editingLoan ? draft.lenderName.trim() : loanToExtend.lenderName,
+          principalAmount: editingLoan
+            ? amount
+            : (Math.round(loanToExtend.principalAmount * 1000) + Math.round(amount * 1000)) / 1000,
+          borrowedOn: editingLoan ? draft.borrowedOn : loanToExtend.borrowedOn,
+          note: editingLoan ? draft.note.trim() || null : loanToExtend.note,
+        }
+      : {
+          lenderName: draft.lenderName.trim(),
+          principalAmount: amount,
+          borrowedOn: draft.borrowedOn,
+          note: draft.note.trim() || null,
+        };
     this.submitting.set(true);
     this.actionError.set('');
     try {
-      if (editingLoan) {
-        await this.api.updateLoan(editingLoan.id, request);
+      if (loanToExtend) {
+        await this.api.updateLoan(loanToExtend.id, request);
       } else {
         await this.api.createLoan(request);
       }
       this.modal.set(null);
       this.selectedLoan.set(null);
       this.selectedPayment.set(null);
-      this.feedback.set(editingLoan ? 'Le prêt a été modifié.' : 'Le prêt a été enregistré.');
+      this.feedback.set(
+        editingLoan
+          ? 'Le prêt a été modifié.'
+          : loanToExtend
+            ? `Le montant a été ajouté au prêt de ${loanToExtend.lenderName}.`
+            : 'Le prêt a été enregistré.',
+      );
       await this.load();
     } catch (error: unknown) {
       this.actionError.set(this.getActionError(error, 'Le prêt n’a pas pu être enregistré.'));

@@ -604,6 +604,8 @@
                     <span
                       ><strong>N° châssis : {{ vehicle.reference }}</strong
                       ><small
+                        >Description : {{ vehicle.description || vehicle.vehicleType || '—' }}</small
+                      ><small
                         >{{ vehicle.deliveryDriver }} · livré le
                         {{ formatDate(vehicle.deliveredOn) }}</small
                       ></span

@@ -139,7 +139,7 @@ describe('Loans', () => {
     expect(element.querySelector('.loans-form-error')).toBeNull();
   });
 
-  it('allows adding another loan to the same lender even after the existing loan is paid', async () => {
+  it('adds a new amount to the existing paid loan instead of creating another card', async () => {
     const paidLoan: Loan = {
       ...createLoan(),
       totalPaid: 1000,
@@ -169,9 +169,54 @@ describe('Loans', () => {
     addLoanButton.click();
     fixture.detectChanges();
 
-    expect((element.querySelector('.loans-dialog input[type="text"]') as HTMLInputElement).value)
-      .toBe('Amina');
+    const form = element.querySelector<HTMLFormElement>('.loans-dialog form')!;
+    expect(element.querySelector('#loan-form-title')?.textContent).toContain('Ajouter au prêt existant');
+    expect(form.querySelector('input[type="text"]')).toBeNull();
+    const amount = form.querySelector<HTMLInputElement>('input[type="number"]')!;
+    amount.value = '250';
+    amount.dispatchEvent(new Event('input', { bubbles: true }));
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    await fixture.whenStable();
+
+    expect(api.updateLoan).toHaveBeenCalledWith(
+      paidLoan.id,
+      expect.objectContaining({
+        lenderName: paidLoan.lenderName,
+        principalAmount: 1250,
+        borrowedOn: paidLoan.borrowedOn,
+        note: paidLoan.note,
+      }),
+    );
+    expect(api.createLoan).not.toHaveBeenCalled();
     expect(element.querySelector('.loan-card-paid')).toBeTruthy();
+    expect(element.querySelectorAll('.loan-card')).toHaveLength(1);
+  });
+
+  it('adds a matching lender amount to its existing card from the main add button', async () => {
+    const element = fixture.nativeElement as HTMLElement;
+    (element.querySelector('.loans-add-button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    const form = element.querySelector<HTMLFormElement>('.loans-dialog form')!;
+    const lender = form.querySelector<HTMLInputElement>('input[type="text"]')!;
+    lender.value = 'amina';
+    lender.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+
+    expect(form.querySelector('input[type="date"]')).toBeNull();
+    expect(element.querySelector('.loans-dialog-hint')?.textContent)
+      .toContain('le montant sera ajouté à son dossier existant');
+    const amount = form.querySelector<HTMLInputElement>('input[type="number"]')!;
+    amount.value = '100';
+    amount.dispatchEvent(new Event('input', { bubbles: true }));
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    await fixture.whenStable();
+
+    expect(api.updateLoan).toHaveBeenCalledWith(
+      5,
+      expect.objectContaining({ principalAmount: 1100 }),
+    );
+    expect(api.createLoan).not.toHaveBeenCalled();
   });
 
   it('offers modification and deletion for every payment and permits its optional photo preview', async () => {
