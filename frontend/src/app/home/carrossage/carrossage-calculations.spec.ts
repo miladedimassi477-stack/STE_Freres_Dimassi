@@ -11,17 +11,18 @@ function validDraft(overrides: Partial<CarrossageDraft> = {}): CarrossageDraft {
     seats: '2',
     cabType: 'avancée',
     PTC: '18.000',
+    PV: '8.820',
     pvFront: '4.620',
     pvRear: '4.200',
+    P: '0.150',
+    passengerFront: '0.150',
+    passengerRear: '0',
     F: '5.85',
     insideLength: '7.50',
     X: '2.58',
     overallLength: '8.00',
     overallWidth: '2.50',
     insideWidth: '2.40',
-    PC: '8.820',
-    M: '0',
-    Ca: '0',
     allowedFront: '7.000',
     allowedRear: '12.000',
     ...overrides,
@@ -29,7 +30,7 @@ function validDraft(overrides: Partial<CarrossageDraft> = {}): CarrossageDraft {
 }
 
 describe('calculateCarrossage', () => {
-  it('calculates the Annex B example with an advanced cab', () => {
+  it('calculates CH from PTC, PV, and P and uses the entered axle weights', () => {
     const result = calculateCarrossage(validDraft());
     expect(result.Y).toBeCloseTo(1.17, 8);
     expect(result.P).toBeCloseTo(0.15, 8);
@@ -42,21 +43,20 @@ describe('calculateCarrossage', () => {
     expect(result.errors).toEqual([]);
   });
 
-  it('distributes passengers between axles for a normal cab', () => {
-    const result = calculateCarrossage(validDraft({ cabType: 'normale' }));
-    expect(result.passengerFront).toBeCloseTo(0.1, 8);
-    expect(result.passengerRear).toBeCloseTo(0.05, 8);
+  it('warns when entered totals differ from their axle splits', () => {
+    const result = calculateCarrossage(validDraft({
+      PV: '9',
+      P: '0.2',
+      passengerRear: '0.02',
+    }));
+    expect(result.warnings).toContain('PV diffère de PV.AV + PV.AR.');
+    expect(result.warnings).toContain('P diffère de P.AV + P.AR.');
   });
 
   it('accepts comma decimals and explicit Y overrides', () => {
     const result = calculateCarrossage(validDraft({ F: '5,85', yOverride: '1,20' }));
     expect(result.Y).toBe(1.2);
     expect(result.FminusY).toBeCloseTo(4.65, 8);
-  });
-
-  it('warns when the axle weights do not match PC + M + Ca', () => {
-    const result = calculateCarrossage(validDraft({ Ca: '0.01' }));
-    expect(result.warnings).toContain('PV diffère de PC + M + Ca.');
   });
 
   it('warns when rear overhang is outside optional chassis maker limits', () => {
@@ -75,6 +75,8 @@ describe('calculateCarrossage', () => {
     [{ allowedFront: '6.5' }, 'avant'],
     [{ allowedRear: '11.0' }, 'arrière'],
     [{ PTC: '8.9' }, 'charge utile'],
+    [{ PV: '-0.1' }, 'PV ne peut pas être négatif'],
+    [{ passengerFront: '-0.01' }, 'P.AV ne peut pas être négatif'],
     [{ overallLength: '12.01' }, 'longueur hors tout'],
     [{ overallWidth: '2.56' }, 'largeur hors tout'],
     [{ overallWidth: '2.30', insideWidth: '2.31' }, 'largeur intérieure'],

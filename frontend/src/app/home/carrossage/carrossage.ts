@@ -5,6 +5,7 @@ import {
   DEFAULT_CARROSSAGE_DRAFT,
   formatCarrossageLength,
   formatCarrossageWeight,
+  parseCarrossageNumber,
   type CarrossageDraft,
 } from './carrossage-calculations';
 import { createCarrossagePrintValues } from './carrossage-print-values';
@@ -91,11 +92,12 @@ export class Carrossage implements OnInit {
     ],
     [
       field('PTC', 'PTC', 'number', 't', 'Masse totale maximale autorisée inscrite sur les documents du véhicule.'),
-      field('PC', 'PC', 'number', 't', 'Poids du châssis-cabine indiqué par le constructeur.'),
-      field('M', 'M', 'number', 't', 'Masse des éléments et équipements à prendre en compte, selon les documents techniques.'),
-      field('Ca', 'Ca', 'number', 't', 'Masse des accessoires ajoutés au véhicule avant la carrosserie.'),
+      field('PV', 'PV', 'number', 't', 'Poids à vide total avec carrosserie.'),
       field('pvFront', 'PV.AV', 'number', 't', 'Pesez le véhicule à vide sur l’essieu avant.'),
       field('pvRear', 'PV.AR', 'number', 't', 'Pesez le véhicule à vide sur l’essieu arrière ou le tandem.'),
+      field('P', 'P', 'number', 't', 'Poids total du conducteur et des passagers.'),
+      field('passengerFront', 'P.AV', 'number', 't', 'Poids du conducteur et des passagers sur l’essieu avant.'),
+      field('passengerRear', 'P.AR', 'number', 't', 'Poids du conducteur et des passagers sur l’essieu arrière.'),
       field('allowedFront', 'Charge autorisée essieu avant', 'number', 't', 'Reprenez la charge maximale d’essieu indiquée par le constructeur.'),
       field('allowedRear', 'Charge autorisée essieu arrière', 'number', 't', 'Reprenez la charge maximale d’essieu arrière ou de tandem indiquée par le constructeur.'),
     ],
@@ -345,6 +347,10 @@ export class Carrossage implements OnInit {
     return formatCarrossageWeight(value);
   }
 
+  protected weightField(name: 'pvFront' | 'pvRear'): string {
+    return this.weight(parseCarrossageNumber(this.draft()[name]));
+  }
+
   protected fieldValue(name: FieldName): string {
     return this.draft()[name];
   }
@@ -359,10 +365,49 @@ export class Carrossage implements OnInit {
     this.recordId.set(record.id);
     this.documentNumber.set(record.documentNumber);
     this.recordStatus.set(record.status);
-    this.draft.set({ ...DEFAULT_CARROSSAGE_DRAFT, ...record.fields });
+    this.draft.set(this.normalizeSavedDraft(record.fields));
     this.step.set(0);
     this.editing.set(true);
     this.notice.set('');
+  }
+
+  private normalizeSavedDraft(fields: CarrossageDraft): CarrossageDraft {
+    const saved = fields as CarrossageDraft & { PC?: string; M?: string; Ca?: string };
+    const draft = { ...DEFAULT_CARROSSAGE_DRAFT, ...fields };
+    if (!draft.PV.trim()) {
+      const oldComponents = [saved.PC, saved.M, saved.Ca]
+        .map((value) => value === undefined ? null : parseCarrossageNumber(value));
+      const oldTotal = oldComponents.every((value) => value !== null)
+        ? oldComponents.reduce<number>((total, value) => total + (value ?? 0), 0)
+        : null;
+      const axleWeights = [draft.pvFront, draft.pvRear].map(parseCarrossageNumber);
+      const axleTotal = axleWeights.every((value) => value !== null)
+        ? axleWeights.reduce<number>((total, value) => total + (value ?? 0), 0)
+        : null;
+      const total = oldTotal ?? axleTotal;
+      if (total !== null) draft.PV = total.toFixed(3);
+    }
+
+    if (!draft.P.trim()) {
+      const seats = parseCarrossageNumber(draft.seats);
+      if (seats !== null) draft.P = (seats * 0.075).toFixed(3);
+    }
+    if (!draft.passengerFront.trim() || !draft.passengerRear.trim()) {
+      const passengerWeight = parseCarrossageNumber(draft.P);
+      if (passengerWeight !== null) {
+        if (!draft.passengerFront.trim()) {
+          draft.passengerFront = (
+            draft.cabType === 'avancée' ? passengerWeight : passengerWeight * 2 / 3
+          ).toFixed(3);
+        }
+        if (!draft.passengerRear.trim()) {
+          draft.passengerRear = (
+            draft.cabType === 'avancée' ? 0 : passengerWeight / 3
+          ).toFixed(3);
+        }
+      }
+    }
+    return draft;
   }
 
   private async openPdf(id: number, finalize: boolean, calibration = false): Promise<void> {

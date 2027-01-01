@@ -28,11 +28,12 @@ export interface CarrossageDraft {
   makerMinOverhang: string;
   makerMaxOverhang: string;
   PTC: string;
-  PC: string;
-  M: string;
-  Ca: string;
+  PV: string;
   pvFront: string;
   pvRear: string;
+  P: string;
+  passengerFront: string;
+  passengerRear: string;
   allowedFront: string;
   allowedRear: string;
   articles: string;
@@ -87,11 +88,12 @@ export const DEFAULT_CARROSSAGE_DRAFT: CarrossageDraft = {
   makerMinOverhang: '',
   makerMaxOverhang: '',
   PTC: '',
-  PC: '',
-  M: '',
-  Ca: '',
+  PV: '',
   pvFront: '',
   pvRear: '',
+  P: '',
+  passengerFront: '',
+  passengerRear: '',
   allowedFront: '',
   allowedRear: '',
   articles: '',
@@ -117,27 +119,22 @@ export function calculateCarrossage(draft: CarrossageDraft): CarrossageResults {
   const yOverride = n(draft.yOverride);
   const increment = n(draft.maxOverhangIncrement);
   const PTC = n(draft.PTC);
+  const PV = n(draft.PV);
   const pvFront = n(draft.pvFront);
   const pvRear = n(draft.pvRear);
-  const seats = n(draft.seats);
+  const P = n(draft.P);
+  const passengerFront = n(draft.passengerFront);
+  const passengerRear = n(draft.passengerRear);
   const Y = yOverride ?? (
     insideLength !== null && X !== null ? insideLength / 2 - X : null
   );
-  const passengerWeight = seats === null ? null : 0.075 * seats;
-  const PV = pvFront === null || pvRear === null ? null : pvFront + pvRear;
-  const Ch = PTC === null || PV === null || passengerWeight === null
+  const Ch = PTC === null || PV === null || P === null
     ? null
-    : PTC - PV - passengerWeight;
+    : PTC - PV - P;
   const ChFront = Ch === null || Y === null || F === null || F === 0
     ? null
     : Ch * Y / F;
   const ChRear = Ch === null || ChFront === null ? null : Ch - ChFront;
-  const passengerFront = passengerWeight === null
-    ? null
-    : draft.cabType === 'avancée' ? passengerWeight : passengerWeight * 2 / 3;
-  const passengerRear = passengerWeight === null
-    ? null
-    : draft.cabType === 'avancée' ? 0 : passengerWeight / 3;
   const PTFront = pvFront === null || passengerFront === null || ChFront === null
     ? null
     : pvFront + passengerFront + ChFront;
@@ -149,6 +146,18 @@ export function calculateCarrossage(draft: CarrossageDraft): CarrossageResults {
 
   if (F === 0) errors.push('F doit être différent de zéro.');
   if (Ch !== null && Ch <= 0) errors.push('La charge utile Ch doit être supérieure à zéro.');
+  const weights = [
+    ['PTC', PTC],
+    ['PV', PV],
+    ['PV.AV', pvFront],
+    ['PV.AR', pvRear],
+    ['P', P],
+    ['P.AV', passengerFront],
+    ['P.AR', passengerRear],
+  ] as const;
+  for (const [label, value] of weights) {
+    if (value !== null && value < 0) errors.push(`${label} ne peut pas être négatif.`);
+  }
   if (length !== null && length > 12) errors.push('La longueur hors tout L dépasse 12 m.');
   if (width !== null && width > 2.55) errors.push('La largeur hors tout l dépasse 2,55 m.');
   if (insideWidth !== null && width !== null && insideWidth > width) {
@@ -163,14 +172,17 @@ export function calculateCarrossage(draft: CarrossageDraft): CarrossageResults {
     errors.push('La charge totale sur l’essieu arrière dépasse la charge autorisée.');
   }
 
-  const PC = n(draft.PC);
-  const M = n(draft.M);
-  const Ca = n(draft.Ca);
   if (
-    PV !== null && PC !== null && M !== null && Ca !== null &&
-    Math.abs(PV - PC - M - Ca) > 0.000000001
+    PV !== null && pvFront !== null && pvRear !== null &&
+    Math.abs(PV - pvFront - pvRear) > 0.000000001
   ) {
-    warnings.push('PV diffère de PC + M + Ca.');
+    warnings.push('PV diffère de PV.AV + PV.AR.');
+  }
+  if (
+    P !== null && passengerFront !== null && passengerRear !== null &&
+    Math.abs(P - passengerFront - passengerRear) > 0.000000001
+  ) {
+    warnings.push('P diffère de P.AV + P.AR.');
   }
   const maxOverhang = X === null || increment === null ? null : X + increment;
   const rearOverhang = insideLength !== null && Y !== null ? insideLength / 2 - Y : null;
@@ -190,7 +202,7 @@ export function calculateCarrossage(draft: CarrossageDraft): CarrossageResults {
     usefulOverhang: insideLength === null || Y === null ? null : insideLength / 2 - Y,
     maxOverhang,
     FminusY: F === null || Y === null ? null : F - Y,
-    P: passengerWeight,
+    P,
     PV,
     Ch,
     ChFront,

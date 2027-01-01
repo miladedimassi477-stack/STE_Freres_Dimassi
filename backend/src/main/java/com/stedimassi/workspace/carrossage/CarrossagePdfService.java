@@ -142,10 +142,18 @@ public class CarrossagePdfService {
             );
         }
         float size = requestedSize;
-        TextLayout layout = new TextLayout(text, stampFont.deriveFont(size), FONT_RENDER_CONTEXT);
+        TextLayout layout = new TextLayout(
+                text,
+                stampFont.deriveFont(Font.BOLD, size),
+                FONT_RENDER_CONTEXT
+        );
         while (size > MIN_FONT_SIZE && layout.getAdvance() > maxWidth) {
             size = Math.max(MIN_FONT_SIZE, size - 0.25f);
-            layout = new TextLayout(text, stampFont.deriveFont(size), FONT_RENDER_CONTEXT);
+            layout = new TextLayout(
+                    text,
+                    stampFont.deriveFont(Font.BOLD, size),
+                    FONT_RENDER_CONTEXT
+            );
         }
         return layout;
     }

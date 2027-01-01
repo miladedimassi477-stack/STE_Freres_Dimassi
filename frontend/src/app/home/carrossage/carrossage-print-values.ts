@@ -11,7 +11,7 @@ type CarrossagePrintValueName =
   | 'genre' | 'brand' | 'vehicleType' | 'F' | 'vehicleIdentity' | 'energy'
   | 'fiscalPower' | 'seats' | 'PTC' | 'overallLength' | 'overallWidth' | 'surface'
   | 'insideLength' | 'insideWidth' | 'sideHeight' | 'Y' | 'usefulOverhang'
-  | 'maxOverhang' | 'PV' | 'PC' | 'M' | 'Ca' | 'pvFront' | 'pvRear' | 'P'
+  | 'maxOverhang' | 'PV' | 'pvFront' | 'pvRear' | 'P'
   | 'passengerFront' | 'passengerRear' | 'Ch' | 'FminusY' | 'frontNumerator'
   | 'frontDenominator' | 'ChFront' | 'rearNumerator' | 'rearDenominator'
   | 'ChRear' | 'PTFront' | 'PTRear' | 'allowedFront' | 'allowedRear'
@@ -60,11 +60,12 @@ export function createCarrossagePrintValues(
     insideWidth: enteredNumber(draft.insideWidth, 2, 'm'),
     sideHeight: enteredNumber(draft.sideHeight, 2, 'm'),
     PTC: enteredNumber(draft.PTC, 3, 't'),
-    PC: enteredNumber(draft.PC, 3, 't'),
-    M: enteredNumber(draft.M, 3, 't'),
-    Ca: enteredNumber(draft.Ca, 3, 't'),
+    PV: enteredNumber(draft.PV, 3, 't'),
     pvFront: enteredNumber(draft.pvFront, 3, 't'),
     pvRear: enteredNumber(draft.pvRear, 3, 't'),
+    P: enteredNumber(draft.P, 3, 't'),
+    passengerFront: enteredNumber(draft.passengerFront, 3, 't'),
+    passengerRear: enteredNumber(draft.passengerRear, 3, 't'),
     allowedFront: enteredNumber(draft.allowedFront, 3, 't'),
     allowedRear: enteredNumber(draft.allowedRear, 3, 't'),
     articles: plain(draft.articles),
@@ -72,8 +73,6 @@ export function createCarrossagePrintValues(
     documentDate: draft.documentDate
       ? new Intl.DateTimeFormat('fr-FR').format(new Date(`${draft.documentDate}T12:00:00`))
       : '',
-    PV: weight(result.PV),
-    P: weight(result.P),
     Ch: weight(result.Ch),
     Y: length(result.Y),
     usefulOverhang: length(result.usefulOverhang),
@@ -81,8 +80,6 @@ export function createCarrossagePrintValues(
     FminusY: length(result.FminusY),
     ChFront: weight(result.ChFront),
     ChRear: weight(result.ChRear),
-    passengerFront: weight(result.passengerFront),
-    passengerRear: weight(result.passengerRear),
     PTFront: weight(result.PTFront),
     PTRear: weight(result.PTRear),
     frontNumerator: result.Y === null ? '' : formatCarrossageLength(result.Y),

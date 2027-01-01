@@ -11,13 +11,20 @@ describe('Carrossage PDF values', () => {
       insideLength: '6.10',
       X: '1.50',
       PTC: '12',
+      PV: '7',
       pvFront: '3',
       pvRear: '4',
-      seats: '3',
+      P: '0.225',
+      passengerFront: '0.225',
+      passengerRear: '0',
     };
     const values = createCarrossagePrintValues(draft, calculateCarrossage(draft));
 
     expect(values.ownerName).toBe(draft.ownerName);
+    expect(values.PV).toBe('7,000 t');
+    expect(values.P).toBe('0,225 t');
+    expect(values.passengerFront).toBe('0,225 t');
+    expect(values.passengerRear).toBe('0,000 t');
     expect(values.frontNumerator).toBe('1,55');
     expect(values.frontDenominator).toBe('4,20');
     expect(values.rearNumerator).toBe('2,65');

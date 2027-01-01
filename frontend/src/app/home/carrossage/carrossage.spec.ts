@@ -15,8 +15,12 @@ describe('Carrossage PDF printing', () => {
       insideLength: '6.10',
       X: '1.50',
       PTC: '12',
+      PV: '7',
       pvFront: '3',
       pvRear: '4',
+      P: '0.225',
+      passengerFront: '0.225',
+      passengerRear: '0',
       seats: '3',
     };
     const record = {

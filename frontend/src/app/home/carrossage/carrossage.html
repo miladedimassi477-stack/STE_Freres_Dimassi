@@ -219,7 +219,9 @@
           <div><dt>Porte-à-faux maximal (X + incrément)</dt><dd>{{ length(calculated().maxOverhang) }} m</dd></div>
           <div><dt>F − Y</dt><dd>{{ length(calculated().FminusY) }} m</dd></div>
           <div><dt>PV</dt><dd>{{ weight(calculated().PV) }} t</dd></div>
+          <div><dt>PV.AV / PV.AR</dt><dd>{{ weightField('pvFront') }} / {{ weightField('pvRear') }} t</dd></div>
           <div><dt>P</dt><dd>{{ weight(calculated().P) }} t</dd></div>
+          <div><dt>P.AV / P.AR</dt><dd>{{ weight(calculated().passengerFront) }} / {{ weight(calculated().passengerRear) }} t</dd></div>
           <div><dt>Ch</dt><dd>{{ weight(calculated().Ch) }} t</dd></div>
           <div><dt>Ch.AV</dt><dd>{{ weight(calculated().ChFront) }} t</dd></div>
           <div><dt>Ch.AR</dt><dd>{{ weight(calculated().ChRear) }} t</dd></div>

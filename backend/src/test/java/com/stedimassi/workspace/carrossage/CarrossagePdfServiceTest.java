@@ -138,9 +138,6 @@ class CarrossagePdfServiceTest {
         values.put("usefulOverhang", "1,50 m");
         values.put("maxOverhang", "1,62 m");
         values.put("PV", "7,000 t");
-        values.put("PC", "5,000 t");
-        values.put("M", "1,000 t");
-        values.put("Ca", "1,000 t");
         values.put("pvFront", "3,000 t");
         values.put("pvRear", "4,000 t");
         values.put("P", "0,225 t");
