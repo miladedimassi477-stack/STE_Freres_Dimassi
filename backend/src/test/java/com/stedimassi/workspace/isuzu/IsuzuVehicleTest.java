@@ -6,11 +6,12 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 import com.stedimassi.workspace.user.AppUser;
+import jakarta.persistence.Column;
 import org.junit.jupiter.api.Test;
 
 class IsuzuVehicleTest {
     @Test
-    void storedDocumentCodeRemainsStableForTheVehicle() {
+    void storedDocumentCodeRemainsStableForTheVehicle() throws NoSuchFieldException {
         AppUser user = new AppUser("Test User", "test@example.com", "hash");
         IsuzuVehicle vehicle = new IsuzuVehicle(
                 "VEH-1",
@@ -28,6 +29,11 @@ class IsuzuVehicleTest {
         assertThat(documentNumber).isEqualTo("20270101");
         assertThat(vehicle.getDocumentNumber()).isEqualTo(documentNumber);
         assertThat(documentCode).matches("ISZ-[0-9A-F]{32}");
+        int documentCodeColumnLength = IsuzuVehicle.class
+                .getDeclaredField("documentCode")
+                .getAnnotation(Column.class)
+                .length();
+        assertThat(documentCode.length()).isLessThanOrEqualTo(documentCodeColumnLength);
         assertThat(vehicle.getDocumentCode()).isEqualTo(documentCode);
     }
 }

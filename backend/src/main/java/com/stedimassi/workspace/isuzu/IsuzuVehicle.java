@@ -32,7 +32,7 @@ public class IsuzuVehicle {
     @Column(nullable = false, length = 80)
     private String reference;
 
-    @Column(name = "document_code", nullable = false, unique = true, length = 32)
+    @Column(name = "document_code", nullable = false, unique = true, length = 36)
     private String documentCode;
 
     @Column(name = "document_number", nullable = false, unique = true, length = 32)
