@@ -540,7 +540,7 @@ function createIsuzuApi() {
         receivedOn: '2026-12-06',
         amount: 500,
         recordedBy: 'Sami',
-        vehicles: [{ id: 3, reference: 'ISZ-003', amount: 500 }],
+        vehicles: [{ id: 3, reference: 'ISZ-003', documentNumber: '20261203', amount: 500 }],
       },
     ],
   };

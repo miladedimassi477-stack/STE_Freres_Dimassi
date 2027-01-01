@@ -26,6 +26,7 @@ export interface IsuzuVehicle {
 export interface IsuzuCheckVehicle {
   id: number;
   reference: string;
+  documentNumber: string;
   amount: number;
 }
 

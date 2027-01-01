@@ -222,6 +222,7 @@ class IsuzuServiceTest {
         assertEquals("Banque STE", result.bankName());
         assertEquals(new BigDecimal("1175.500"), result.amount());
         assertEquals(2, result.vehicles().size());
+        assertEquals("20261206", result.vehicles().get(0).documentNumber());
         assertEquals(IsuzuVehicleStatus.PAID, first.getStatus());
         assertEquals(IsuzuVehicleStatus.PAID, second.getStatus());
         assertEquals(DATE, first.getCheck().getReceivedOn());

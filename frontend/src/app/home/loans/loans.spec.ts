@@ -64,6 +64,56 @@ describe('Loans', () => {
     );
   });
 
+  it('confirms deletion with the lender and amounts, then refreshes cards and totals', async () => {
+    api.deleteLoan.mockImplementation(async () => {
+      api.getLoans.mockResolvedValue([]);
+      api.getSummary.mockResolvedValue({
+        totalBorrowed: 0,
+        totalPaid: 0,
+        outstandingAmount: 0,
+        loanCount: 0,
+        activeLoanCount: 0,
+      });
+    });
+
+    const element = fixture.nativeElement as HTMLElement;
+    const deleteButton = element.querySelector<HTMLButtonElement>('.loan-delete-card-button')!;
+    expect(deleteButton.textContent?.trim()).toBe('Supprimer');
+    expect(deleteButton.closest('details')).toBeNull();
+    deleteButton.click();
+    fixture.detectChanges();
+
+    expect(element.querySelector('#delete-loan-title')?.textContent).toContain('Amina');
+    expect(element.querySelector('.loans-delete-summary')?.textContent).toContain('1 000,00');
+    expect(element.querySelector('.loans-delete-summary')?.textContent).toContain('750,00');
+
+    (element.querySelector('.loans-delete-confirm') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    fixture.detectChanges();
+
+    expect(api.deleteLoan).toHaveBeenCalledWith(5);
+    expect(api.getLoans).toHaveBeenCalledTimes(2);
+    expect(api.getSummary).toHaveBeenCalledTimes(2);
+    expect(element.querySelector('.loan-card')).toBeNull();
+    expect(element.querySelector('.loans-alert-success')?.textContent).toContain('supprimés');
+    expect(element.querySelector('.loans-summary-borrowed')?.textContent).toContain('0,00');
+  });
+
+  it('keeps the confirmation open and reports a server error when deletion fails', async () => {
+    api.deleteLoan.mockRejectedValue(new Error('offline'));
+    const element = fixture.nativeElement as HTMLElement;
+    (element.querySelector('.loan-delete-card-button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (element.querySelector('.loans-delete-confirm') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(element.querySelector('#delete-loan-title')).not.toBeNull();
+    expect(element.querySelector('.loans-form-error')?.textContent).toContain('n’a pas pu être supprimé');
+    expect(api.getLoans).toHaveBeenCalledOnce();
+  });
+
   it('keeps an optional selected payment image on the repayment request', async () => {
     const element = fixture.nativeElement as HTMLElement;
     (element.querySelector('.loan-payment-button') as HTMLButtonElement).click();
@@ -190,6 +240,7 @@ describe('Loans', () => {
     expect(api.createLoan).not.toHaveBeenCalled();
     expect(element.querySelector('.loan-card-paid')).toBeTruthy();
     expect(element.querySelectorAll('.loan-card')).toHaveLength(1);
+    expect(element.querySelector('.loan-card-paid .loan-delete-card-button')).not.toBeNull();
   });
 
   it('adds a matching lender amount to its existing card from the main add button', async () => {

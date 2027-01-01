@@ -63,6 +63,7 @@ public final class IsuzuDtos {
     public record CheckVehicleResponse(
             Long id,
             String reference,
+            String documentNumber,
             BigDecimal amount
     ) {
     }

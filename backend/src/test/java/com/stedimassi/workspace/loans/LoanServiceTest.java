@@ -166,16 +166,35 @@ class LoanServiceTest {
     }
 
     @Test
-    void deletesLoanAndItsPaymentsInOneTransactionRegardlessOfBalance() {
+    void deletesLoanAndPaymentsAndSchedulesImageCleanupInOneTransaction() {
         LoanRecord loan = loan();
+        LoanPayment firstPayment = payment(
+                loan,
+                "200.000",
+                "2026-11-01",
+                "123e4567-e89b-12d3-a456-426614174000.jpg"
+        );
+        LoanPayment secondPayment = payment(
+                loan,
+                "100.000",
+                "2026-11-02",
+                "123e4567-e89b-12d3-a456-426614174001.png"
+        );
         when(loans.findByIdForUpdate(LOAN_ID)).thenReturn(Optional.of(loan));
-        when(payments.findAllByLoan_IdOrderByPaidOnDescIdDesc(LOAN_ID)).thenReturn(List.of());
+        when(payments.findAllByLoan_IdOrderByPaidOnDescIdDesc(LOAN_ID))
+                .thenReturn(List.of(firstPayment, secondPayment));
 
         service.deleteLoan(LOAN_ID);
 
         var deletionOrder = inOrder(payments, loans);
         deletionOrder.verify(payments).deleteAllByLoanId(LOAN_ID);
         deletionOrder.verify(loans).delete(loan);
+        verify(events).publishEvent(new LoanService.DeleteLoanPaymentImage(
+                "123e4567-e89b-12d3-a456-426614174000.jpg"
+        ));
+        verify(events).publishEvent(new LoanService.DeleteLoanPaymentImage(
+                "123e4567-e89b-12d3-a456-426614174001.png"
+        ));
     }
 
     @Test

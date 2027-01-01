@@ -353,7 +353,7 @@ export class Isuzu {
         { header: 'Date reçue', value: (check) => check.receivedOn },
         { header: 'Montant', value: (check) => check.amount },
         { header: 'Enregistré par', value: (check) => check.recordedBy },
-        { header: 'Véhicules', value: (check) => check.vehicles.map((vehicle) => vehicle.reference).join('; ') },
+        { header: 'N° d’ordre', value: (check) => check.vehicles.map((vehicle) => vehicle.documentNumber).join('; ') },
       ],
     );
   }
@@ -770,7 +770,7 @@ export class Isuzu {
   }
 
   protected checkVehicleLabels(checkVehicles: IsuzuDashboard['checks'][number]['vehicles']): string {
-    return checkVehicles.map((vehicle) => vehicle.reference).join(', ');
+    return checkVehicles.map((vehicle) => vehicle.documentNumber).join(', ');
   }
 
   protected formatDraftAmount(value: string): string {

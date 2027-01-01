@@ -46,6 +46,8 @@ describe('Isuzu', () => {
     expect(element.textContent).toContain('CH-001');
     expect(element.querySelector('.isuzu-vehicle-panel')).not.toBeNull();
     expect(element.querySelector('.isuzu-vehicle-panel')?.textContent).toContain('N° châssis');
+    expect(element.querySelector('.isuzu-check-history')?.textContent).toContain('N° d’ordre');
+    expect(element.querySelector('.isuzu-check-history')?.textContent).toContain('20261203');
     expect(element.querySelector('.isuzu-vehicle-panel')?.textContent).toContain('Camion');
     expect(element.querySelector('.isuzu-vehicle-panel')?.textContent).toContain('12 t');
     expect(element.querySelector('.isuzu-check-panel')).not.toBeNull();
@@ -128,6 +130,8 @@ describe('Isuzu', () => {
     expect(rows[0].textContent).toContain('ISZ-002');
     expect(rows[0].textContent).toContain('N° document : 20261202');
     expect(element.querySelector('.isuzu-vehicle-panel thead')?.textContent).toContain('N° châssis');
+    expect(element.querySelector<HTMLInputElement>('.isuzu-vehicle-search input')?.placeholder)
+      .toContain('N° d’ordre');
     expect(rows[0].textContent).not.toContain('ISZ-001');
     expect(element.querySelector('.isuzu-vehicle-search-count')?.textContent).toContain('1 produit');
 
@@ -273,7 +277,7 @@ describe('Isuzu', () => {
 
     const checkbox = element.querySelector('.isuzu-allocation-row input') as HTMLInputElement;
     expect(element.querySelector('.isuzu-allocation-list')?.textContent).toContain(
-      'N° châssis : ISZ-002',
+      'N° d’ordre : 20261202',
     );
     expect(element.querySelector('.isuzu-allocation-list')?.textContent).toContain(
       'Description : Plateforme',
@@ -677,7 +681,7 @@ function createApi() {
     receivedOn: '2026-12-06',
     amount: 500,
     recordedBy: 'Sami',
-    vehicles: [{ id: 3, reference: 'ISZ-003', amount: 500 }],
+    vehicles: [{ id: 3, reference: 'ISZ-003', documentNumber: '20261203', amount: 500 }],
   };
   const dashboard: IsuzuDashboard = {
     analytics: {

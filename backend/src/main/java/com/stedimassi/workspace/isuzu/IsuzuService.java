@@ -291,6 +291,7 @@ public class IsuzuService {
                         .map(vehicle -> new CheckVehicleResponse(
                                 vehicle.getId(),
                                 vehicle.getReference(),
+                                vehicle.getDocumentNumber(),
                                 vehicle.getAmountDue()
                         ))
                         .toList()

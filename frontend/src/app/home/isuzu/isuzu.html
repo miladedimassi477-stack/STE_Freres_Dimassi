@@ -298,8 +298,8 @@
               <span aria-hidden="true">⌕</span>
               <input
                 type="search"
-                aria-label="Rechercher par numéro de document ou numéro de châssis"
-                placeholder="N° document ou numéro de châssis"
+                aria-label="Rechercher par numéro de document ou numéro d’ordre"
+                placeholder="N° document ou N° d’ordre"
                 [value]="vehicleSearch()"
                 (input)="updateVehicleSearch($event)"
               />
@@ -602,7 +602,7 @@
                       (change)="toggleVehicle(vehicle.id, $event)"
                     />
                     <span
-                      ><strong>N° châssis : {{ vehicle.reference }}</strong
+                      ><strong>N° d’ordre : {{ vehicle.documentNumber }}</strong
                       ><small
                         >Description : {{ vehicle.description || vehicle.vehicleType || '—' }}</small
                       ><small
@@ -671,7 +671,7 @@
               <tr>
                 <th scope="col">Chèque</th>
                 <th scope="col">Date reçue</th>
-                <th scope="col">Véhicules payés</th>
+                <th scope="col">N° d’ordre</th>
                 <th scope="col">Montant encaissé</th>
                 <th scope="col">Saisi par</th>
               </tr>

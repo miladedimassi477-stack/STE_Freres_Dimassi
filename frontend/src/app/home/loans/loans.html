@@ -34,19 +34,19 @@
     <article class="loans-summary-card loans-summary-borrowed">
       <span class="loans-summary-icon" aria-hidden="true">↗</span>
       <p>Total emprunté</p>
-      <strong>{{ loading() ? '—' : formatAmount(summary().totalBorrowed) }} <small>TND</small></strong>
+      <strong>{{ loading() ? '—' : formatAmount(animatedSummary().totalBorrowed) }} <small>TND</small></strong>
       <span>{{ summary().loanCount }} prêt(s) enregistré(s)</span>
     </article>
     <article class="loans-summary-card loans-summary-paid">
       <span class="loans-summary-icon" aria-hidden="true">✓</span>
       <p>Total remboursé</p>
-      <strong>{{ loading() ? '—' : formatAmount(summary().totalPaid) }} <small>TND</small></strong>
+      <strong>{{ loading() ? '—' : formatAmount(animatedSummary().totalPaid) }} <small>TND</small></strong>
       <span>Versements enregistrés</span>
     </article>
     <article class="loans-summary-card loans-summary-due">
       <span class="loans-summary-icon" aria-hidden="true">⌛</span>
       <p>Solde restant</p>
-      <strong>{{ loading() ? '—' : formatAmount(summary().outstandingAmount) }} <small>TND</small></strong>
+      <strong>{{ loading() ? '—' : formatAmount(animatedSummary().outstandingAmount) }} <small>TND</small></strong>
       <span>{{ summary().activeLoanCount }} prêt(s) à rembourser</span>
     </article>
   </section>
@@ -134,11 +134,11 @@
                 <div class="loan-card-actions">
                   <button type="button" class="loan-add-another-button" (click)="openAdditionalLoanDialog(loan)">Ajouter un nouveau prêt</button>
                   <button type="button" class="loan-payment-button" (click)="openPaymentDialog(loan)">Enregistrer un paiement</button>
+                  <button type="button" class="loan-delete-button loan-delete-card-button" (click)="openDeleteDialog(loan)">Supprimer</button>
                   <details class="loan-manage-actions">
                     <summary>Gérer</summary>
                     <div>
                       <button type="button" (click)="openEditDialog(loan)">Modifier</button>
-                      <button type="button" class="loan-delete-button" (click)="openDeleteDialog(loan)">Supprimer</button>
                     </div>
                   </details>
                 </div>
@@ -148,11 +148,11 @@
                 <span>Ce prêt est entièrement remboursé. Vous pouvez ajouter un nouveau prêt à ce prêteur.</span>
                 <div class="loan-card-actions">
                   <button type="button" class="loan-add-another-button" (click)="openAdditionalLoanDialog(loan)">Ajouter un nouveau prêt</button>
+                  <button type="button" class="loan-delete-button loan-delete-card-button" (click)="openDeleteDialog(loan)">Supprimer</button>
                   <details class="loan-manage-actions">
                     <summary>Gérer</summary>
                     <div>
                       <button type="button" (click)="openEditDialog(loan)">Modifier</button>
-                      <button type="button" class="loan-delete-button" (click)="openDeleteDialog(loan)">Supprimer</button>
                     </div>
                   </details>
                 </div>
@@ -222,7 +222,8 @@
           <p>Le prêt et tous ses remboursements seront supprimés. Les montants ne figureront plus dans les totaux des prêts.</p>
         </div>
         <div class="loans-delete-summary">
-          <span>Montant restant</span><strong>{{ formatAmount(loan.outstandingAmount) }} TND</strong>
+          <div><span>Montant total emprunté</span><strong>{{ formatAmount(loan.principalAmount) }} TND</strong></div>
+          <div><span>Montant restant</span><strong>{{ formatAmount(loan.outstandingAmount) }} TND</strong></div>
         </div>
         @if (actionError()) { <p class="loans-form-error" role="alert">{{ actionError() }}</p> }
         <footer class="loans-delete-actions">

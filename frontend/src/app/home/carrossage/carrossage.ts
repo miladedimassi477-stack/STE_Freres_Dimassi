@@ -138,6 +138,7 @@ export class Carrossage implements OnInit {
   protected readonly step = signal(0);
   protected readonly saving = signal(false);
   protected readonly printMode = signal<'draft' | 'final' | null>(null);
+  protected readonly calibrationMode = signal(false);
   protected readonly calculated = computed(() => calculateCarrossage(this.draft()));
   protected readonly printValues = computed(() =>
     createCarrossagePrintValues(this.draft(), this.calculated()),
@@ -223,6 +224,7 @@ export class Carrossage implements OnInit {
       builderPhone: this.builderSettings().builderPhone,
     });
     this.step.set(0);
+    this.calibrationMode.set(false);
     this.actionError.set('');
     this.notice.set('');
     this.editing.set(true);
@@ -269,6 +271,10 @@ export class Carrossage implements OnInit {
 
   protected changeStep(next: number): void {
     this.step.set(Math.max(0, Math.min(this.steps.length - 1, next)));
+  }
+
+  protected toggleCalibrationMode(): void {
+    this.calibrationMode.update((enabled) => !enabled);
   }
 
   protected async saveDraft(): Promise<CarrossageRecord | null> {
@@ -328,6 +334,7 @@ export class Carrossage implements OnInit {
     if (this.saving()) return;
     this.editing.set(false);
     this.printMode.set(null);
+    this.calibrationMode.set(false);
     document.body.classList.remove('carrossage-print-mode');
     this.actionError.set('');
     void this.loadRecords();
@@ -357,6 +364,7 @@ export class Carrossage implements OnInit {
     this.recordStatus.set(record.status);
     this.draft.set({ ...DEFAULT_CARROSSAGE_DRAFT, ...record.fields });
     this.step.set(0);
+    this.calibrationMode.set(false);
     this.editing.set(true);
     this.notice.set('');
   }

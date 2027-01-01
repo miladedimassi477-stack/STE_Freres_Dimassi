@@ -12,5 +12,8 @@ import {
 })
 export class CarrossagePrintPage3 {
   readonly values = input.required<CarrossagePrintValues>();
-  readonly lines = computed(() => getCarrossagePrintLines('page3', this.values()));
+  readonly calibrationMode = input(false);
+  readonly lines = computed(() =>
+    getCarrossagePrintLines('page3', this.values(), this.calibrationMode()),
+  );
 }

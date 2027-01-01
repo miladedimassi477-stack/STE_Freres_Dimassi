@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, HostListener, OnInit, inject, signal } from '@angular/core';
+import { Component, HostListener, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import {
   CreateLoanRequest,
   Loan,
@@ -28,7 +28,7 @@ type PaymentDraft = {
   styleUrl: './loans.css',
   templateUrl: './loans.html',
 })
-export class Loans implements OnInit {
+export class Loans implements OnInit, OnDestroy {
   private readonly api = inject(LoansApi);
 
   protected readonly maxDate = this.toIsoDate(new Date());
@@ -48,6 +48,12 @@ export class Loans implements OnInit {
     loanCount: 0,
     activeLoanCount: 0,
   });
+  protected readonly animatedSummary = signal({
+    totalBorrowed: 0,
+    totalPaid: 0,
+    outstandingAmount: 0,
+  });
+  private summaryFrame = 0;
   protected readonly selectedLoan = signal<Loan | null>(null);
   protected readonly selectedPayment = signal<LoanPayment | null>(null);
   protected readonly loanDraft = signal<LoanDraft>(this.newLoanDraft());
@@ -59,6 +65,10 @@ export class Loans implements OnInit {
     void this.load();
   }
 
+  ngOnDestroy(): void {
+    if (this.summaryFrame) window.cancelAnimationFrame(this.summaryFrame);
+  }
+
   protected async load(): Promise<void> {
     this.loading.set(true);
     this.loadError.set('');
@@ -66,6 +76,7 @@ export class Loans implements OnInit {
       const [loans, summary] = await Promise.all([this.api.getLoans(), this.api.getSummary()]);
       this.loans.set(loans);
       this.summary.set(summary);
+      this.animateSummary(summary);
     } catch (error: unknown) {
       this.loadError.set(error instanceof HttpErrorResponse
         ? `Les prêts n’ont pas pu être chargés (HTTP ${error.status}).`
@@ -423,6 +434,44 @@ export class Loans implements OnInit {
       minimumFractionDigits: 2,
       maximumFractionDigits: 3,
     }).format(amount);
+  }
+
+  private animateSummary(target: LoanSummary): void {
+    if (this.summaryFrame) {
+      window.cancelAnimationFrame(this.summaryFrame);
+      this.summaryFrame = 0;
+    }
+
+    const destination = {
+      totalBorrowed: target.totalBorrowed,
+      totalPaid: target.totalPaid,
+      outstandingAmount: target.outstandingAmount,
+    };
+    if (
+      typeof window.requestAnimationFrame !== 'function' ||
+      typeof window.matchMedia !== 'function' ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      this.animatedSummary.set(destination);
+      return;
+    }
+
+    const initial = this.animatedSummary();
+    const startedAt = performance.now();
+    const duration = 650;
+    const animate = (timestamp: number): void => {
+      const progress = Math.min(1, (timestamp - startedAt) / duration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      this.animatedSummary.set({
+        totalBorrowed: initial.totalBorrowed + (destination.totalBorrowed - initial.totalBorrowed) * eased,
+        totalPaid: initial.totalPaid + (destination.totalPaid - initial.totalPaid) * eased,
+        outstandingAmount: initial.outstandingAmount +
+          (destination.outstandingAmount - initial.outstandingAmount) * eased,
+      });
+      if (progress < 1) this.summaryFrame = window.requestAnimationFrame(animate);
+      else this.summaryFrame = 0;
+    };
+    this.summaryFrame = window.requestAnimationFrame(animate);
   }
 
   protected formatDate(date: string): string {
