@@ -141,9 +141,8 @@
                   </select>
                 } @else {
                   <input
-                    [type]="item.kind"
+                    [type]="item.kind === 'number' ? 'text' : item.kind"
                     [disabled]="recordStatus() === 'FINAL'"
-                    [step]="item.kind === 'number' ? 'any' : null"
                     [attr.inputmode]="item.kind === 'number' ? 'decimal' : null"
                     [dir]="item.name === 'ownerName' ? 'auto' : null"
                     [attr.list]="item.name === 'ownerName' ? 'commercial-clients' : null"
@@ -164,7 +163,7 @@
         } @else {
           <div class="preview-callout">
             <strong>{{ documentNumber() || 'Nouveau certificat' }}</strong>
-            <span>Les calculs sont mis à jour en direct. Générez un PDF ou ouvrez le mode de calibration.</span>
+            <span>Les calculs sont mis à jour en direct. Vérifiez les trois pages SVG avant impression.</span>
           </div>
           <div class="form-grid preview-fields">
             @for (item of stepFields[4]; track item.name) {
@@ -180,7 +179,7 @@
             }
           </div>
           <div class="print-actions">
-            <button class="secondary-button" type="button" [disabled]="saving()" (click)="printCalibration()">Mode de calibration · PDF</button>
+            <button class="secondary-button" type="button" [disabled]="saving()" (click)="printCalibration()">Mode de calibration · SVG</button>
             @if (recordStatus() === 'DRAFT') {
               <button class="secondary-button" type="button" [disabled]="saving()" (click)="print(false)">Imprimer comme brouillon</button>
               <button class="primary-button" type="button" [disabled]="saving() || calculated().errors.length > 0" (click)="print(true)">Finaliser et imprimer</button>
@@ -213,14 +212,14 @@
           @for (warning of calculated().warnings; track warning) { <p class="check-warning">! {{ warning }}</p> }
         </div>
         <dl class="results-list">
-          <div><dt>Surface (L × l)</dt><dd>{{ length(calculated().surface) }} m²</dd></div>
+            <div><dt>Surface (L × l)</dt><dd>{{ surface(calculated().surface) }} m²</dd></div>
           <div><dt>Y {{ draft().yOverride ? '(manuel)' : '(T/2 − X)' }}</dt><dd>{{ length(calculated().Y) }} m</dd></div>
           <div><dt>Porte-à-faux utile</dt><dd>{{ length(calculated().usefulOverhang) }} m</dd></div>
           <div><dt>Porte-à-faux maximal (X + incrément)</dt><dd>{{ length(calculated().maxOverhang) }} m</dd></div>
           <div><dt>F − Y</dt><dd>{{ length(calculated().FminusY) }} m</dd></div>
-          <div><dt>PV</dt><dd>{{ weight(calculated().PV) }} t</dd></div>
+          <div><dt>PV = PV.AV + PV.AR</dt><dd>{{ weight(calculated().PV) }} t</dd></div>
           <div><dt>PV.AV / PV.AR</dt><dd>{{ weightField('pvFront') }} / {{ weightField('pvRear') }} t</dd></div>
-          <div><dt>P</dt><dd>{{ weight(calculated().P) }} t</dd></div>
+          <div><dt>P = places × 0,075</dt><dd>{{ weight(calculated().P) }} t</dd></div>
           <div><dt>P.AV / P.AR</dt><dd>{{ weight(calculated().passengerFront) }} / {{ weight(calculated().passengerRear) }} t</dd></div>
           <div><dt>Ch</dt><dd>{{ weight(calculated().Ch) }} t</dd></div>
           <div><dt>Ch.AV</dt><dd>{{ weight(calculated().ChFront) }} t</dd></div>
@@ -232,5 +231,4 @@
       </aside>
     </div>
   }
-
 </main>

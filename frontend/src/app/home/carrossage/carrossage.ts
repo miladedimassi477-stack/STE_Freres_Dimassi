@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, computed, inject, signal } from '@angular/core';
 import {
   calculateCarrossage,
   DEFAULT_CARROSSAGE_DRAFT,
@@ -8,7 +8,6 @@ import {
   parseCarrossageNumber,
   type CarrossageDraft,
 } from './carrossage-calculations';
-import { createCarrossagePrintValues } from './carrossage-print-values';
 import { CLIENT_BILLING_DEFAULTS } from '../client-billing-defaults';
 import {
   CarrossageApi,
@@ -48,6 +47,7 @@ const field = (
 })
 export class Carrossage implements OnInit {
   private readonly api = inject(CarrossageApi);
+  private readonly changeDetector = inject(ChangeDetectorRef);
 
   protected readonly steps = [
     'Carrossier & client',
@@ -61,7 +61,6 @@ export class Carrossage implements OnInit {
     [
       field('builderName', 'Nom du carrossier', 'text', '', 'Nom légal du carrossier indiqué sur le certificat.', undefined, true),
       field('builderAddress', 'Adresse', 'text', '', 'Adresse du siège ou de l’atelier du carrossier.', undefined, true),
-      field('builderPhone', 'Téléphone', 'text', '', 'Numéro de téléphone professionnel.', undefined, true),
       field('ownerName', 'Propriétaire', 'text', '', 'Nom complet du propriétaire ; les caractères arabes sont acceptés.', undefined, true),
       field('bodyType', 'Type de carrosserie', 'text', '', 'Désignation de la carrosserie montée.', undefined, true),
     ],
@@ -70,7 +69,6 @@ export class Carrossage implements OnInit {
       field('brand', 'Marque', 'text', '', 'Marque constructeur du véhicule.'),
       field('vehicleType', 'Type', 'text', '', 'Type ou variante figurant sur les documents du véhicule.'),
       field('vin', 'N° VIN / châssis', 'text', '', 'Recopiez le numéro frappé sur le châssis.'),
-      field('registration', 'Immatriculation', 'text', '', 'Numéro de la plaque d’immatriculation.'),
       field('energy', 'Énergie', 'text', '', 'Énergie indiquée sur le certificat d’immatriculation.'),
       field('fiscalPower', 'Puissance fiscale', 'number', 'CV', 'Valeur de puissance fiscale inscrite sur le document du véhicule.'),
       field('seats', 'Nombre de places, conducteur inclus', 'number', 'places', 'Comptez les places homologuées, conducteur compris.'),
@@ -81,9 +79,9 @@ export class Carrossage implements OnInit {
       field('F', 'F (ou F′)', 'number', 'm', 'Mesurez l’empattement jusqu’à l’essieu arrière ou au milieu du tandem, selon le repère choisi.'),
       field('overallLength', 'Longueur hors tout L', 'number', 'm', 'Mesurez la longueur totale du véhicule carrossé, pare-chocs compris.'),
       field('overallWidth', 'Largeur hors tout l', 'number', 'm', 'Mesurez la plus grande largeur extérieure de la carrosserie.'),
-      field('insideLength', 'Longueur intérieure du plateau T', 'number', 'm', 'Mesurez entre les faces intérieures avant et arrière du plateau.'),
-      field('insideWidth', 'Largeur intérieure du plateau', 'number', 'm', 'Mesurez entre les faces intérieures des ridelles.'),
-      field('sideHeight', 'Hauteur des ridelles S', 'number', 'm', 'Mesurez verticalement du plancher au bord supérieur des ridelles.'),
+      field('insideLength', 'T', 'number', 'm', 'Mesurez entre les faces intérieures avant et arrière du plateau.'),
+      field('insideWidth', 'Largeur intérieure', 'number', 'm', 'Mesurez entre les faces intérieures des ridelles.'),
+      field('sideHeight', 'S', 'number', 'm', 'Mesurez verticalement du plancher au bord supérieur des ridelles.'),
       field('X', 'X', 'number', 'm', 'Mesurez de l’essieu arrière ou du milieu du tandem à l’extrémité intérieure arrière.'),
       field('yOverride', 'Y manuel (facultatif)', 'number', 'm', 'Saisissez une valeur seulement pour une charge dissymétrique ou une grue ; elle remplace T/2 − X.'),
       field('maxOverhangIncrement', 'Majoration du porte-à-faux maximal', 'number', 'm', 'Valeur ajoutée à X ; la valeur réglementaire initiale est 0,12 m.'),
@@ -92,12 +90,8 @@ export class Carrossage implements OnInit {
     ],
     [
       field('PTC', 'PTC', 'number', 't', 'Masse totale maximale autorisée inscrite sur les documents du véhicule.'),
-      field('PV', 'PV', 'number', 't', 'Poids à vide total avec carrosserie.'),
       field('pvFront', 'PV.AV', 'number', 't', 'Pesez le véhicule à vide sur l’essieu avant.'),
       field('pvRear', 'PV.AR', 'number', 't', 'Pesez le véhicule à vide sur l’essieu arrière ou le tandem.'),
-      field('P', 'P', 'number', 't', 'Poids total du conducteur et des passagers.'),
-      field('passengerFront', 'P.AV', 'number', 't', 'Poids du conducteur et des passagers sur l’essieu avant.'),
-      field('passengerRear', 'P.AR', 'number', 't', 'Poids du conducteur et des passagers sur l’essieu arrière.'),
       field('allowedFront', 'Charge autorisée essieu avant', 'number', 't', 'Reprenez la charge maximale d’essieu indiquée par le constructeur.'),
       field('allowedRear', 'Charge autorisée essieu arrière', 'number', 't', 'Reprenez la charge maximale d’essieu arrière ou de tandem indiquée par le constructeur.'),
     ],
@@ -135,9 +129,7 @@ export class Carrossage implements OnInit {
   protected readonly step = signal(0);
   protected readonly saving = signal(false);
   protected readonly calculated = computed(() => calculateCarrossage(this.draft()));
-  protected readonly printValues = computed(() =>
-    createCarrossagePrintValues(this.draft(), this.calculated()),
-  );
+  protected readonly calibrationMode = signal(false);
 
   ngOnInit(): void {
     void this.loadRecords();
@@ -304,29 +296,44 @@ export class Carrossage implements OnInit {
     const saved = await this.saveDraft();
     if (!saved) return;
     this.actionError.set('');
-    await this.openPdf(saved.id, finalize);
+    try {
+      await this.startPrint(saved.fields);
+      if (finalize) {
+        const printed = await this.api.markPrinted(saved.id);
+        this.documentNumber.set(printed.documentNumber);
+        this.recordStatus.set(printed.status);
+        this.notice.set(`Certificat ${printed.documentNumber} finalisé après impression.`);
+        await this.loadRecords();
+      } else {
+        this.notice.set('Le certificat est prêt à être imprimé.');
+      }
+    } catch (error: unknown) {
+      this.actionError.set(this.errorMessage(error, 'Le certificat n’a pas pu être imprimé.'));
+    }
   }
 
   protected async printCalibration(): Promise<void> {
     if (this.saving()) return;
-    let id = this.recordId();
-    if (id === null && this.recordStatus() === 'DRAFT') {
-      const saved = await this.saveDraft();
-      if (!saved) return;
-      id = saved.id;
+    this.calibrationMode.set(true);
+    this.actionError.set('');
+    try {
+      await this.startPrint({ ...this.draft(), calibration: 'true' } as unknown as CarrossageDraft);
+      this.notice.set('Le mode de calibration est prêt à être imprimé.');
+    } catch (error: unknown) {
+      this.actionError.set(this.errorMessage(error, 'Le mode de calibration n’a pas pu être imprimé.'));
+    } finally {
+      this.calibrationMode.set(false);
+      this.changeDetector.detectChanges();
     }
-    if (id === null) {
-      this.actionError.set('Enregistrez le brouillon avant de générer le PDF de calibration.');
-      return;
-    }
-    await this.openPdf(id, false, true);
   }
 
   protected async reprint(item: CarrossageListItem): Promise<void> {
     try {
       const record = await this.api.get(item.id);
       this.loadRecordIntoEditor(record);
-      await this.openPdf(record.id, false);
+      this.step.set(4);
+      await this.startPrint(undefined, record.id);
+      this.notice.set(`Copie ${record.documentNumber} prête à être imprimée.`);
     } catch (error: unknown) {
       this.actionError.set(this.errorMessage(error, 'Le certificat n’a pas pu être réimprimé.'));
     }
@@ -349,6 +356,10 @@ export class Carrossage implements OnInit {
 
   protected weightField(name: 'pvFront' | 'pvRear'): string {
     return this.weight(parseCarrossageNumber(this.draft()[name]));
+  }
+
+  protected surface(value: number | null): string {
+    return value === null ? '—' : formatCarrossageLength(value);
   }
 
   protected fieldValue(name: FieldName): string {
@@ -410,37 +421,33 @@ export class Carrossage implements OnInit {
     return draft;
   }
 
-  private async openPdf(id: number, finalize: boolean, calibration = false): Promise<void> {
-    const pdfWindow = window.open('about:blank', '_blank');
-    if (!pdfWindow) {
-      this.actionError.set('Autorisez l’ouverture du PDF dans un nouvel onglet, puis réessayez.');
-      return;
-    }
-
-    pdfWindow.opener = null;
+  private async startPrint(fields?: CarrossageDraft, recordId?: number): Promise<void> {
     this.saving.set(true);
-    this.actionError.set('');
     try {
-      const pdf = calibration
-        ? await this.api.generateCalibrationPdf(id)
-        : await this.api.generatePdf(id, this.printValues());
-      const url = URL.createObjectURL(pdf);
-      pdfWindow.location.replace(url);
-      window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
-      if (finalize) {
-        const saved = await this.api.markPrinted(id);
-        this.documentNumber.set(saved.documentNumber);
-        this.recordStatus.set(saved.status);
-        this.notice.set(`Certificat ${saved.documentNumber} finalisé. Le PDF est ouvert dans un nouvel onglet.`);
-        await this.loadRecords();
-      } else {
-        this.notice.set(calibration
-          ? 'Le PDF de calibration est ouvert dans un nouvel onglet.'
-          : 'Le PDF du brouillon est ouvert dans un nouvel onglet.');
-      }
-    } catch (error: unknown) {
-      pdfWindow.close();
-      this.actionError.set(this.errorMessage(error, 'Le PDF du certificat n’a pas pu être généré.'));
+      const pdf = recordId
+        ? await this.api.printRecord(recordId)
+        : await this.api.print(fields ?? this.draft());
+      const blobUrl = URL.createObjectURL(pdf);
+      const frame = document.createElement('iframe');
+      frame.className = 'carrossage-server-print';
+      frame.style.display = 'none';
+      frame.src = blobUrl;
+      document.body.append(frame);
+      await new Promise<void>((resolve) => setTimeout(resolve, 300));
+      await new Promise<void>((resolve) => {
+        requestAnimationFrame(() => {
+          try {
+            frame.contentWindow?.focus();
+            frame.contentWindow?.print();
+          } finally {
+            setTimeout(() => {
+              frame.remove();
+              URL.revokeObjectURL(blobUrl);
+              resolve();
+            }, 1000);
+          }
+        });
+      });
     } finally {
       this.saving.set(false);
     }

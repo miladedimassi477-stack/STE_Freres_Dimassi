@@ -9,10 +9,12 @@ import java.util.Locale;
 import java.util.Map;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.stedimassi.workspace.user.AppUserRepository;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -23,17 +25,20 @@ public class CarrossageService {
     private final CarrossageSettingsRepository settings;
     private final AppUserRepository users;
     private final ObjectMapper objectMapper;
+    private final CarrossagePdfService pdfService;
 
     public CarrossageService(
             CarrossageRecordRepository records,
             CarrossageSettingsRepository settings,
             AppUserRepository users,
-            ObjectMapper objectMapper
+            ObjectMapper objectMapper,
+            CarrossagePdfService pdfService
     ) {
         this.records = records;
         this.settings = settings;
         this.users = users;
         this.objectMapper = objectMapper;
+        this.pdfService = pdfService;
     }
 
     @Transactional(readOnly = true)
@@ -126,6 +131,22 @@ public class CarrossageService {
         CarrossageRecord record = findRecord(id);
         record.markPrinted();
         return toResponse(record);
+    }
+
+    public ResponseEntity<byte[]> printPdf(Map<String, Object> fields) {
+        byte[] pdf = pdfService.render(fields);
+        return ResponseEntity.ok()
+                .header("Content-Disposition", "inline; filename=\"annexe-b-carrossage.pdf\"")
+                .header("Cache-Control", "no-store")
+                .body(pdf);
+    }
+
+    public ResponseEntity<byte[]> printPdf(JsonNode fields) {
+        Map<String, Object> values = objectMapper.convertValue(
+                fields,
+                new TypeReference<Map<String, Object>>() {}
+        );
+        return printPdf(values);
     }
 
     private CarrossageRecord toRecord(Map<String, Object> fields, com.stedimassi.workspace.user.AppUser user) {

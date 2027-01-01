@@ -2,6 +2,14 @@
 @import './app/home/home.css';
 @import './app/home/hrms/hrms.css';
 
+@font-face {
+  font-family: CarrossageSans;
+  src: url('/assets/fonts/NotoSansArabic-Variable.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
 :root {
   color-scheme: light;
   --page-bg: #f0efea;
@@ -214,6 +222,7 @@ input {
   background: rgb(255 255 255 / 82%);
 }
 
+
 .workspace-main .isuzu-hero.subsystem-hero .subsystem-hero-control small {
   color: #7a8580;
 }
@@ -420,6 +429,13 @@ input {
   body.hrms-payroll-print-mode .payroll-print-slip-last {
     break-after: auto;
     page-break-after: auto;
+  }
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 0;
   }
 }
 

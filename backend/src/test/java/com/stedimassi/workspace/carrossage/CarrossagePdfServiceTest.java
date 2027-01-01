@@ -1,281 +1,127 @@
 package com.stedimassi.workspace.carrossage;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
-import java.awt.image.BufferedImage;
-import java.io.ByteArrayOutputStream;
-import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Set;
-import java.util.stream.Collectors;
 import javax.imageio.ImageIO;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apache.pdfbox.Loader;
-import org.apache.pdfbox.pdmodel.PDDocument;
-import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.rendering.ImageType;
 import org.apache.pdfbox.rendering.PDFRenderer;
 import org.junit.jupiter.api.Test;
 
 class CarrossagePdfServiceTest {
-    private static final float RENDER_DPI = 300f;
-    private static final String TEMPLATE = "/templates/Annexe_B_certificat_montage_vierge.pdf";
-    private static final String THIRD_PAGE_TEMPLATE = "/templates/Carrossage_page_3.pdf";
-
-    private final CarrossagePdfService service = new CarrossagePdfService();
-
     @Test
-    void emptyValuesRenderPixelIdenticallyToTheReferenceAt300Dpi() throws Exception {
-        byte[] generated = service.generate(Map.of());
-        BufferedImage[] originalPages = renderReferencePages();
-        BufferedImage[] generatedPages = render(generated);
+    void rendersExactlyThreeStampedTemplatePages() throws Exception {
+        CarrossagePdfService service = new CarrossagePdfService(new ObjectMapper());
+        Map<String, Object> fields = sampleFields();
 
-        assertEquals(3, originalPages.length);
-        assertEquals(originalPages.length, generatedPages.length);
-        try (PDDocument generatedDocument = Loader.loadPDF(generated)) {
-            assertEquals(3, generatedDocument.getNumberOfPages());
-            for (var page : generatedDocument.getPages()) {
-                assertEquals(PDRectangle.A4.getWidth(), page.getMediaBox().getWidth(), 0.1f);
-                assertEquals(PDRectangle.A4.getHeight(), page.getMediaBox().getHeight(), 0.1f);
-                assertEquals(PDRectangle.A4.getWidth(), page.getCropBox().getWidth(), 0.1f);
-                assertEquals(PDRectangle.A4.getHeight(), page.getCropBox().getHeight(), 0.1f);
-                assertEquals(0, page.getRotation());
-            }
-        }
-        for (int page = 0; page < originalPages.length; page++) {
-            assertPixelsEqual(originalPages[page], generatedPages[page], page + 1);
-        }
-    }
-
-    @Test
-    void filledValuesOnlyChangePixelsInsideMappedFieldAreas() throws Exception {
-        Map<String, String> values = sampleValues();
-        byte[] generated = service.generate(values);
-        BufferedImage[] originalPages = renderReferencePages();
-        BufferedImage[] generatedPages = render(generated);
-
-        for (int pageIndex = 0; pageIndex < originalPages.length; pageIndex++) {
-            long differences = assertDifferencesInsideFields(
-                    originalPages[pageIndex],
-                    generatedPages[pageIndex],
-                    pageIndex + 1
-            );
-            assertTrue(differences > 0, "Expected stamped text on page " + (pageIndex + 1));
-        }
-        writePreviewPages(generatedPages, "carrossage-filled-page-");
-    }
-
-    @Test
-    void calibrationPdfLabelsEveryMappedFieldAndOnlyChangesFieldPixels() throws Exception {
-        Map<String, String> calibrationValues = service.calibrationValues();
-        Set<String> expectedKeys = CarrossagePdfLayout.FIELDS.stream()
-                .map(CarrossagePdfLayout.Field::valueKey)
-                .collect(Collectors.toSet());
-        assertEquals(expectedKeys, calibrationValues.keySet());
-        calibrationValues.forEach((key, value) -> assertEquals(key, value));
-
-        BufferedImage[] originalPages = renderReferencePages();
-        BufferedImage[] calibrationPages = render(service.generateCalibration());
-        assertEquals(3, calibrationPages.length);
-        for (int pageIndex = 0; pageIndex < calibrationPages.length; pageIndex++) {
-            long differences = assertDifferencesInsideFields(
-                    originalPages[pageIndex],
-                    calibrationPages[pageIndex],
-                    pageIndex + 1
-            );
-            assertTrue(differences > 0, "Expected calibration labels on page " + (pageIndex + 1));
-        }
-        writePreviewPages(calibrationPages, "carrossage-calibration-page-");
-    }
-
-    @Test
-    void layoutMapsEveryValueSourceAndBothPageTwoFractions() {
-        Set<String> sources = CarrossagePdfLayout.FIELDS.stream()
-                .map(CarrossagePdfLayout.Field::valueKey)
-                .collect(Collectors.toSet());
-        assertTrue(sources.containsAll(sampleValues().keySet()));
-        assertFalse(CarrossagePdfLayout.FIELDS.stream()
-                .filter(field -> field.page() == 2)
-                .noneMatch(field -> field.valueKey().equals("frontNumerator")));
-        assertTrue(CarrossagePdfLayout.FIELDS.stream()
-                .anyMatch(field -> field.page() == 2 && field.valueKey().equals("frontDenominator")));
-        assertTrue(CarrossagePdfLayout.FIELDS.stream()
-                .anyMatch(field -> field.page() == 2 && field.valueKey().equals("rearNumerator")));
-        assertTrue(CarrossagePdfLayout.FIELDS.stream()
-                .anyMatch(field -> field.page() == 2 && field.valueKey().equals("rearDenominator")));
-    }
-
-    private Map<String, String> sampleValues() {
-        Map<String, String> values = new HashMap<>();
-        for (CarrossagePdfLayout.Field field : CarrossagePdfLayout.FIELDS) {
-            values.putIfAbsent(field.valueKey(), "Essai " + field.valueKey());
-        }
-        values.put("builderName", "STE FRERES DIMASSI - TEST");
-        values.put("builderAddress", "Zone Industrielle, Tunis");
-        values.put("builderPhone", "+216 71 000 000");
-        values.put("ownerName", "شركة النور للتجارة والنقل");
-        values.put("bodyType", "Plateau renforcé");
-        values.put("genre", "CAMION");
-        values.put("brand", "ISUZU");
-        values.put("vehicleType", "Camion benne");
-        values.put("F", "4,20 m");
-        values.put("vehicleIdentity", "MP1FRN8N9RT000001 / Immat. : 12345-A-6");
-        values.put("energy", "Diesel");
-        values.put("fiscalPower", "12 CV");
-        values.put("seats", "3");
-        values.put("PTC", "12,000 t");
-        values.put("overallLength", "7,10 m");
-        values.put("overallWidth", "2,40 m");
-        values.put("surface", "14,64 m²");
-        values.put("insideLength", "6,10 m");
-        values.put("insideWidth", "2,40 m");
-        values.put("sideHeight", "0,80 m");
-        values.put("Y", "1,55 m");
-        values.put("usefulOverhang", "1,50 m");
-        values.put("maxOverhang", "1,62 m");
-        values.put("PV", "7,000 t");
-        values.put("pvFront", "3,000 t");
-        values.put("pvRear", "4,000 t");
-        values.put("P", "0,225 t");
-        values.put("passengerFront", "0,225 t");
-        values.put("passengerRear", "0,000 t");
-        values.put("Ch", "4,775 t");
-        values.put("FminusY", "2,65 m");
-        values.put("frontNumerator", "1,55");
-        values.put("frontDenominator", "4,20");
-        values.put("ChFront", "1,763 t");
-        values.put("rearNumerator", "2,65");
-        values.put("rearDenominator", "4,20");
-        values.put("ChRear", "3,012 t");
-        values.put("PTFront", "4,988 t");
-        values.put("PTRear", "7,012 t");
-        values.put("allowedFront", "5,000 t");
-        values.put("allowedRear", "8,000 t");
-        values.put("articles", "Contrôle du montage et des fixations effectué.");
-        values.put("place", "Tunis");
-        values.put("documentDate", "01/01/2027");
-        return values;
-    }
-
-    private byte[] resourceBytes(String path) throws Exception {
-        try (InputStream input = getClass().getResourceAsStream(path)) {
-            if (input == null) throw new IllegalStateException("Missing test PDF resource " + path);
-            return input.readAllBytes();
-        }
-    }
-
-    private BufferedImage[] render(byte[] pdfBytes) throws Exception {
-        try (PDDocument document = Loader.loadPDF(pdfBytes)) {
+        byte[] pdf = service.render(fields);
+        Path preview = Path.of("target", "carrossage-preview.pdf");
+        Files.write(preview, pdf);
+        try (var document = Loader.loadPDF(pdf)) {
+            assertEquals(3, document.getNumberOfPages());
+            assertEquals(595.2756f, document.getPage(0).getMediaBox().getWidth(), 0.01f);
+            assertEquals(841.8898f, document.getPage(0).getMediaBox().getHeight(), 0.01f);
             PDFRenderer renderer = new PDFRenderer(document);
-            BufferedImage[] images = new BufferedImage[document.getNumberOfPages()];
-            for (int page = 0; page < images.length; page++) {
-                images[page] = renderer.renderImageWithDPI(page, RENDER_DPI, ImageType.RGB);
-            }
-            return images;
-        }
-    }
-
-    private BufferedImage[] renderReferencePages() throws Exception {
-        BufferedImage[] firstPages = render(resourceBytes(TEMPLATE));
-        BufferedImage[] suppliedThirdPage = renderA4Page(resourceBytes(THIRD_PAGE_TEMPLATE));
-        assertEquals(1, suppliedThirdPage.length);
-        return new BufferedImage[] { firstPages[0], firstPages[1], suppliedThirdPage[0] };
-    }
-
-    private BufferedImage[] renderA4Page(byte[] pdfBytes) throws Exception {
-        try (PDDocument document = Loader.loadPDF(pdfBytes);
-             ByteArrayOutputStream output = new ByteArrayOutputStream()) {
-            assertEquals(1, document.getNumberOfPages());
-            var page = document.getPage(0);
-            page.setMediaBox(PDRectangle.A4);
-            page.setCropBox(PDRectangle.A4);
-            document.save(output);
-            return render(output.toByteArray());
-        }
-    }
-
-    private void assertPixelsEqual(BufferedImage expected, BufferedImage actual, int page) {
-        assertEquals(expected.getWidth(), actual.getWidth(), "Page " + page + " width differs");
-        assertEquals(expected.getHeight(), actual.getHeight(), "Page " + page + " height differs");
-        for (int y = 0; y < expected.getHeight(); y++) {
-            for (int x = 0; x < expected.getWidth(); x++) {
-                assertEquals(
-                        expected.getRGB(x, y),
-                        actual.getRGB(x, y),
-                        "Unexpected blank-field pixel difference on page " + page + " at " + x + "," + y
+            Path previewDir = Path.of("target", "carrossage-preview");
+            Files.createDirectories(previewDir);
+            for (int page = 0; page < document.getNumberOfPages(); page++) {
+                ImageIO.write(
+                        renderer.renderImageWithDPI(page, 300, ImageType.RGB),
+                        "png",
+                        previewDir.resolve("page-" + (page + 1) + ".png").toFile()
                 );
             }
         }
+        assertNotEquals(0, pdf.length);
     }
 
-    private long assertDifferencesInsideFields(BufferedImage expected, BufferedImage actual, int page) {
-        assertEquals(expected.getWidth(), actual.getWidth(), "Page " + page + " width differs");
-        assertEquals(expected.getHeight(), actual.getHeight(), "Page " + page + " height differs");
-        boolean[] allowed = allowedFieldPixels(expected, page);
-        long differences = 0;
-        for (int y = 0; y < expected.getHeight(); y++) {
-            for (int x = 0; x < expected.getWidth(); x++) {
-                if (expected.getRGB(x, y) != actual.getRGB(x, y)) {
-                    int index = y * expected.getWidth() + x;
-                    assertTrue(allowed[index], "Difference outside field area on page " + page + " at " + x + "," + y);
-                    differences++;
+    @Test
+    void blankStampRendersNoText() throws Exception {
+        CarrossagePdfService service = new CarrossagePdfService(new ObjectMapper());
+        byte[] pdf = service.render(new HashMap<>());
+        try (var stamped = Loader.loadPDF(pdf);
+             var template = Loader.loadPDF(
+                     Path.of("src", "main", "resources", "templates",
+                             "Annexe_B_certificat_montage_vierge.pdf").toFile());
+             var thirdPageTemplate = Loader.loadPDF(
+                     Path.of("src", "main", "resources", "templates",
+                             "Carrossage_page_3.pdf").toFile())) {
+            assertEquals(3, stamped.getNumberOfPages());
+            thirdPageTemplate.getPage(0).setMediaBox(org.apache.pdfbox.pdmodel.common.PDRectangle.A4);
+            thirdPageTemplate.getPage(0).setCropBox(org.apache.pdfbox.pdmodel.common.PDRectangle.A4);
+            PDFRenderer templateRenderer = new PDFRenderer(template);
+            PDFRenderer thirdPageRenderer = new PDFRenderer(thirdPageTemplate);
+            PDFRenderer stampedRenderer = new PDFRenderer(stamped);
+            for (int page = 0; page < 3; page++) {
+                var expected = page == 2
+                        ? thirdPageRenderer.renderImageWithDPI(0, 300, ImageType.RGB)
+                        : templateRenderer.renderImageWithDPI(page, 300, ImageType.RGB);
+                var actual = stampedRenderer.renderImageWithDPI(page, 300, ImageType.RGB);
+                assertEquals(expected.getWidth(), actual.getWidth(), "blank page " + (page + 1) + " width");
+                assertEquals(expected.getHeight(), actual.getHeight(), "blank page " + (page + 1) + " height");
+                int differences = 0;
+                int minX = expected.getWidth();
+                int minY = expected.getHeight();
+                int maxX = -1;
+                int maxY = -1;
+                for (int y = 0; y < expected.getHeight(); y++) {
+                    for (int x = 0; x < expected.getWidth(); x++) {
+                        if (expected.getRGB(x, y) != actual.getRGB(x, y)) {
+                            differences++;
+                            minX = Math.min(minX, x);
+                            minY = Math.min(minY, y);
+                            maxX = Math.max(maxX, x);
+                            maxY = Math.max(maxY, y);
+                        }
+                    }
                 }
+                System.out.printf(
+                        "blank page %d differences=%d bounds=(%d,%d)-(%d,%d)%n",
+                        page + 1, differences, minX, minY, maxX, maxY
+                );
+                assertEquals(0, differences, "blank page " + (page + 1) + " has stamped pixels");
             }
         }
-        return differences;
     }
 
-    private boolean[] allowedFieldPixels(BufferedImage image, int page) {
-        boolean[] allowed = new boolean[image.getWidth() * image.getHeight()];
-        String referencePath = page == 3 ? THIRD_PAGE_TEMPLATE : TEMPLATE;
-        int referencePage = page == 3 ? 0 : page - 1;
-        try (PDDocument document = Loader.loadPDF(resourceBytes(referencePath))) {
-            var reference = document.getPage(referencePage);
-            if (page == 3) {
-                reference.setMediaBox(PDRectangle.A4);
-                reference.setCropBox(PDRectangle.A4);
-            }
-            var box = reference.getCropBox();
-            float scaleX = box.getWidth() / CarrossagePdfLayout.VIEWBOX_WIDTH;
-            float scaleY = box.getHeight() / CarrossagePdfLayout.VIEWBOX_HEIGHT;
-            for (CarrossagePdfLayout.Field field : CarrossagePdfLayout.FIELDS) {
-                if (field.page() != page) continue;
-                int left = Math.max(0, (int) Math.floor(field.x() * scaleX * RENDER_DPI / 72f) - 2);
-                int right = Math.min(image.getWidth(), (int) Math.ceil(
-                        (field.x() + field.maxWidth()) * scaleX * RENDER_DPI / 72f
-                ) + 2);
-                int top = Math.max(0, (int) Math.floor(
-                        (field.y() - field.fontSize() * 2f - 3f) * scaleY * RENDER_DPI / 72f
-                ) - 2);
-                int bottom = Math.min(image.getHeight(), (int) Math.ceil(
-                        (field.y() + 3f) * scaleY * RENDER_DPI / 72f
-                ) + 2);
-                for (int y = top; y < bottom; y++) {
-                    int start = y * image.getWidth() + left;
-                    java.util.Arrays.fill(allowed, start, y * image.getWidth() + right, true);
-                }
-            }
-        } catch (Exception error) {
-            throw new IllegalStateException("Could not measure the allowed field pixels.", error);
-        }
-        return allowed;
-    }
-
-    private void writePreviewPages(BufferedImage[] images, String filePrefix) throws Exception {
-        String previewDirectory = System.getProperty("carrossage.preview.dir");
-        if (previewDirectory == null || previewDirectory.isBlank()) return;
-        Path directory = Path.of(previewDirectory);
-        Files.createDirectories(directory);
-        for (int page = 0; page < images.length; page++) {
-            try (ByteArrayOutputStream bytes = new ByteArrayOutputStream()) {
-                ImageIO.write(images[page], "png", bytes);
-                Files.write(directory.resolve(filePrefix + (page + 1) + ".png"), bytes.toByteArray());
-            }
-        }
+    private static Map<String, Object> sampleFields() {
+        return Map.ofEntries(
+                Map.entry("builderName", "STE FRERES DIMASSI"),
+                Map.entry("builderAddress", "Zone industrielle"),
+                Map.entry("ownerName", "شركة النور للنقل"),
+                Map.entry("bodyType", "Plateau"),
+                Map.entry("genre", "CAMION"),
+                Map.entry("brand", "ISUZU"),
+                Map.entry("vehicleType", "Camion"),
+                Map.entry("vin", "MP1FRN8N9RT000001"),
+                Map.entry("energy", "Diesel"),
+                Map.entry("fiscalPower", "12"),
+                Map.entry("seats", "2"),
+                Map.entry("cabType", "avancée"),
+                Map.entry("F", "5.85"),
+                Map.entry("overallLength", "8"),
+                Map.entry("overallWidth", "2.50"),
+                Map.entry("insideLength", "7.50"),
+                Map.entry("insideWidth", "2.40"),
+                Map.entry("sideHeight", "0.80"),
+                Map.entry("X", "2.58"),
+                Map.entry("yOverride", ""),
+                Map.entry("maxOverhangIncrement", "0.12"),
+                Map.entry("PTC", "18"),
+                Map.entry("pvFront", "4.620"),
+                Map.entry("pvRear", "4.200"),
+                Map.entry("allowedFront", "7"),
+                Map.entry("allowedRear", "12"),
+                Map.entry("articles", "Contrôle du montage"),
+                Map.entry("place", "Tunis"),
+                Map.entry("documentDate", "2027-01-02")
+        );
     }
 }

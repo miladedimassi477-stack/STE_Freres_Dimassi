@@ -114,23 +114,41 @@ export function calculateCarrossage(draft: CarrossageDraft): CarrossageResults {
   const width = n(draft.overallWidth);
   const insideLength = n(draft.insideLength);
   const insideWidth = n(draft.insideWidth);
+  const sideHeight = n(draft.sideHeight);
   const X = n(draft.X);
   const F = n(draft.F);
   const yOverride = n(draft.yOverride);
-  const increment = n(draft.maxOverhangIncrement);
-  const PTC = n(draft.PTC);
-  const PV = n(draft.PV);
-  const pvFront = n(draft.pvFront);
-  const pvRear = n(draft.pvRear);
-  const P = n(draft.P);
-  const passengerFront = n(draft.passengerFront);
-  const passengerRear = n(draft.passengerRear);
+  const parsedIncrement = n(draft.maxOverhangIncrement);
+  const increment = parsedIncrement ?? 0.12;
+  const PTCValue = n(draft.PTC);
+  const pvFrontValue = n(draft.pvFront);
+  const pvRearValue = n(draft.pvRear);
+  const seats = n(draft.seats);
+  const allowedFront = n(draft.allowedFront);
+  const allowedRear = n(draft.allowedRear);
+
+  const PTCMilli = PTCValue === null ? null : Math.round(PTCValue * 1000);
+  const pvFrontMilli = pvFrontValue === null ? null : Math.round(pvFrontValue * 1000);
+  const pvRearMilli = pvRearValue === null ? null : Math.round(pvRearValue * 1000);
+  const PTC = PTCMilli === null ? null : PTCMilli / 1000;
+  const pvFront = pvFrontMilli === null ? null : pvFrontMilli / 1000;
+  const pvRear = pvRearMilli === null ? null : pvRearMilli / 1000;
+  const PV = pvFrontMilli === null || pvRearMilli === null
+    ? null
+    : (pvFrontMilli + pvRearMilli) / 1000;
+  const P = seats === null ? null : seats * 0.075;
+  const passengerFront = P === null
+    ? null
+    : draft.cabType === 'avancée' ? P : P * 2 / 3;
+  const passengerRear = P === null
+    ? null
+    : draft.cabType === 'avancée' ? 0 : P / 3;
   const Y = yOverride ?? (
     insideLength !== null && X !== null ? insideLength / 2 - X : null
   );
-  const Ch = PTC === null || PV === null || P === null
+  const Ch = PTCMilli === null || pvFrontMilli === null || pvRearMilli === null || seats === null
     ? null
-    : PTC - PV - P;
+    : (PTCMilli - pvFrontMilli - pvRearMilli - seats * 75) / 1000;
   const ChFront = Ch === null || Y === null || F === null || F === 0
     ? null
     : Ch * Y / F;
@@ -144,54 +162,96 @@ export function calculateCarrossage(draft: CarrossageDraft): CarrossageResults {
   const errors: string[] = [];
   const warnings: string[] = [];
 
-  if (F === 0) errors.push('F doit être différent de zéro.');
-  if (Ch !== null && Ch <= 0) errors.push('La charge utile Ch doit être supérieure à zéro.');
-  const weights = [
+  for (const [label, value] of [
+    ['nom du carrossier', draft.builderName],
+    ['adresse du carrossier', draft.builderAddress],
+    ['propriétaire', draft.ownerName],
+    ['type de carrosserie', draft.bodyType],
+    ['genre', draft.genre],
+    ['marque', draft.brand],
+    ['type du véhicule', draft.vehicleType],
+    ['VIN', draft.vin],
+    ['énergie', draft.energy],
+    ['lieu', draft.place],
+    ['date', draft.documentDate],
+  ] as const) {
+    if (!value.trim()) errors.push(`${label} est obligatoire.`);
+  }
+
+  const requiredNumbers = [
+    ['F', F],
+    ['L', length],
+    ['l', width],
+    ['T', insideLength],
+    ['largeur intérieure', insideWidth],
+    ['S', sideHeight],
+    ['X', X],
     ['PTC', PTC],
-    ['PV', PV],
     ['PV.AV', pvFront],
     ['PV.AR', pvRear],
-    ['P', P],
-    ['P.AV', passengerFront],
-    ['P.AR', passengerRear],
+    ['nombre de places', seats],
+    ['puissance fiscale', n(draft.fiscalPower)],
+    ['charge maximale avant', allowedFront],
+    ['charge maximale arrière', allowedRear],
   ] as const;
-  for (const [label, value] of weights) {
+  for (const [label, value] of requiredNumbers) {
+    if (value === null) errors.push(`${label} est obligatoire et doit être un nombre valide.`);
+  }
+
+  if (draft.yOverride.trim() && yOverride === null) {
+    errors.push('Y manuel doit être un nombre valide.');
+  }
+  if (draft.maxOverhangIncrement.trim() && parsedIncrement === null) {
+    errors.push('La majoration du porte-à-faux maximal doit être un nombre valide.');
+  }
+  if (increment < 0) errors.push('La majoration du porte-à-faux maximal ne peut pas être négative.');
+
+  if (F === 0) errors.push('F doit être différent de zéro.');
+  if (F !== null && F < 0) errors.push('F ne peut pas être négatif.');
+  if (Ch !== null && Ch <= 0) errors.push('La charge utile Ch doit être supérieure à zéro.');
+  if (seats !== null && (!Number.isInteger(seats) || seats < 1)) {
+    errors.push('Le nombre de places doit être un entier supérieur à zéro.');
+  }
+  for (const [label, value] of [
+    ['PTC', PTCValue],
+    ['PV.AV', pvFrontValue],
+    ['PV.AR', pvRearValue],
+    ['charge maximale avant', allowedFront],
+    ['charge maximale arrière', allowedRear],
+  ] as const) {
     if (value !== null && value < 0) errors.push(`${label} ne peut pas être négatif.`);
+  }
+  for (const [label, value] of [
+    ['L', length],
+    ['l', width],
+    ['T', insideLength],
+    ['largeur intérieure', insideWidth],
+    ['S', sideHeight],
+    ['X', X],
+  ] as const) {
+    if (value !== null && value <= 0) errors.push(`${label} doit être supérieur à zéro.`);
   }
   if (length !== null && length > 12) errors.push('La longueur hors tout L dépasse 12 m.');
   if (width !== null && width > 2.55) errors.push('La largeur hors tout l dépasse 2,55 m.');
   if (insideWidth !== null && width !== null && insideWidth > width) {
     errors.push('La largeur intérieure dépasse la largeur hors tout.');
   }
-  const allowedFront = n(draft.allowedFront);
-  const allowedRear = n(draft.allowedRear);
-  if (PTFront !== null && allowedFront !== null && PTFront > allowedFront) {
+  if (Y !== null && Y < 0) errors.push('Y ne peut pas être négatif.');
+  if (ChFront !== null && PTFront !== null && allowedFront !== null && PTFront > allowedFront) {
     errors.push('La charge totale sur l’essieu avant dépasse la charge autorisée.');
   }
-  if (PTRear !== null && allowedRear !== null && PTRear > allowedRear) {
+  if (ChRear !== null && PTRear !== null && allowedRear !== null && PTRear > allowedRear) {
     errors.push('La charge totale sur l’essieu arrière dépasse la charge autorisée.');
   }
 
-  if (
-    PV !== null && pvFront !== null && pvRear !== null &&
-    Math.abs(PV - pvFront - pvRear) > 0.000000001
-  ) {
-    warnings.push('PV diffère de PV.AV + PV.AR.');
-  }
-  if (
-    P !== null && passengerFront !== null && passengerRear !== null &&
-    Math.abs(P - passengerFront - passengerRear) > 0.000000001
-  ) {
-    warnings.push('P diffère de P.AV + P.AR.');
-  }
-  const maxOverhang = X === null || increment === null ? null : X + increment;
-  const rearOverhang = insideLength !== null && Y !== null ? insideLength / 2 - Y : null;
+  const maxOverhang = X === null ? null : X + increment;
+  const usefulOverhang = insideLength === null || Y === null ? null : insideLength / 2 - Y;
   const makerMin = n(draft.makerMinOverhang);
   const makerMax = n(draft.makerMaxOverhang);
   if (
-    rearOverhang !== null &&
-    ((makerMin !== null && rearOverhang < makerMin) ||
-      (makerMax !== null && rearOverhang > makerMax))
+    usefulOverhang !== null &&
+    ((makerMin !== null && usefulOverhang < makerMin) ||
+      (makerMax !== null && usefulOverhang > makerMax))
   ) {
     warnings.push('Le porte-à-faux arrière est hors des limites indiquées par le constructeur du châssis.');
   }
@@ -199,7 +259,7 @@ export function calculateCarrossage(draft: CarrossageDraft): CarrossageResults {
   return {
     surface: length === null || width === null ? null : length * width,
     Y,
-    usefulOverhang: insideLength === null || Y === null ? null : insideLength / 2 - Y,
+    usefulOverhang,
     maxOverhang,
     FminusY: F === null || Y === null ? null : F - Y,
     P,

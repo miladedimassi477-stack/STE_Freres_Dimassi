@@ -8,11 +8,9 @@ import com.stedimassi.workspace.security.SessionAuthentication;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
-import org.springframework.http.CacheControl;
-import org.springframework.http.ContentDisposition;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -29,11 +27,9 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Carrossage", description = "Create, save, and print Annex B bodywork certificates.")
 public class CarrossageController {
     private final CarrossageService carrossage;
-    private final CarrossagePdfService pdf;
 
-    public CarrossageController(CarrossageService carrossage, CarrossagePdfService pdf) {
+    public CarrossageController(CarrossageService carrossage) {
         this.carrossage = carrossage;
-        this.pdf = pdf;
     }
 
     @GetMapping
@@ -66,35 +62,6 @@ public class CarrossageController {
         return carrossage.get(id);
     }
 
-    @PostMapping(value = "/{id}/pdf", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_PDF_VALUE)
-    public ResponseEntity<byte[]> printPdf(
-            @PathVariable Long id,
-            @Valid @RequestBody CarrossagePdfRequest request,
-            HttpSession session
-    ) {
-        SessionAuthentication.requireUserId(session);
-        carrossage.get(id);
-        return pdfResponse(id, pdf.generate(request.values()));
-    }
-
-    @PostMapping(value = "/{id}/pdf/calibration", produces = MediaType.APPLICATION_PDF_VALUE)
-    public ResponseEntity<byte[]> printCalibrationPdf(@PathVariable Long id, HttpSession session) {
-        SessionAuthentication.requireUserId(session);
-        carrossage.get(id);
-        return pdfResponse(id, pdf.generateCalibration());
-    }
-
-    private ResponseEntity<byte[]> pdfResponse(Long id, byte[] document) {
-        return ResponseEntity.ok()
-                .cacheControl(CacheControl.noStore())
-                .contentType(MediaType.APPLICATION_PDF)
-                .header(
-                        "Content-Disposition",
-                        ContentDisposition.inline().filename("Annexe_B_" + id + ".pdf").build().toString()
-                )
-                .body(document);
-    }
-
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public CarrossageResponse create(
@@ -124,6 +91,22 @@ public class CarrossageController {
     public CarrossageResponse markPrinted(@PathVariable Long id, HttpSession session) {
         SessionAuthentication.requireUserId(session);
         return carrossage.markPrinted(id);
+    }
+
+    @PostMapping(value = "/pdf", produces = MediaType.APPLICATION_PDF_VALUE)
+    public ResponseEntity<byte[]> print(
+            @Valid @RequestBody SaveCarrossageRequest request,
+            HttpSession session
+    ) {
+        SessionAuthentication.requireUserId(session);
+        return carrossage.printPdf(request.fields());
+    }
+
+    @GetMapping(value = "/{id}/pdf", produces = MediaType.APPLICATION_PDF_VALUE)
+    public ResponseEntity<byte[]> printRecord(@PathVariable Long id, HttpSession session) {
+        SessionAuthentication.requireUserId(session);
+        CarrossageResponse record = carrossage.get(id);
+        return carrossage.printPdf(record.fields());
     }
 
     @DeleteMapping("/{id}")

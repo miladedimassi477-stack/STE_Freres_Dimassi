@@ -3,7 +3,6 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { API_BASE_URL } from '../../auth.service';
 import type { CarrossageDraft } from './carrossage-calculations';
-import type { CarrossagePrintValues } from './carrossage-print-values';
 
 export interface CarrossageListItem {
   id: number;
@@ -80,19 +79,21 @@ export class CarrossageApi {
     );
   }
 
-  generatePdf(id: number, values: CarrossagePrintValues): Promise<Blob> {
+  print(fields: CarrossageDraft): Promise<Blob> {
     return firstValueFrom(
-      this.http.post(`${API_BASE_URL}/carrossage/${id}/pdf`, { values }, { responseType: 'blob' }),
+      this.http.post(
+        `${API_BASE_URL}/carrossage/pdf`,
+        { fields },
+        { responseType: 'blob' },
+      ),
     );
   }
 
-  generateCalibrationPdf(id: number): Promise<Blob> {
+  printRecord(id: number): Promise<Blob> {
     return firstValueFrom(
-      this.http.post(
-        `${API_BASE_URL}/carrossage/${id}/pdf/calibration`,
-        {},
-        { responseType: 'blob' },
-      ),
+      this.http.get(`${API_BASE_URL}/carrossage/${id}/pdf`, {
+        responseType: 'blob',
+      }),
     );
   }
 
