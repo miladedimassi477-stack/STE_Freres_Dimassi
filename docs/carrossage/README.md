@@ -17,12 +17,13 @@ The company-wide carrossier name, address, and phone are editable from
 commercial-document default; other owners can be entered directly, including
 Arabic names.
 
-The three `annexe_b_page-*.svg` files in this directory are the supplied page
-references. The print view uses each page as a vector background and overlays
-the filled fields as SVG text. Their served copies are under
-`frontend/public/assets/carrossage/`; field coordinates are maintained in
-`carrossage-print-layout.ts`.
+`annexe_b_page-1.svg`, `annexe_b_page-2.svg`, and `page 3.svg` are the supplied
+page references. Carrossage printing is generated on the server: pages 1 and 2
+use the reference PDF, while page 3 uses a print-ready PDF copy of `page 3.svg`
+from `backend/src/main/resources/templates/Carrossage_page_3.pdf`. Filled
+values are stamped over the original pages using the coordinate map in
+`CarrossagePdfLayout.java`.
 
-Printing uses three A4 portrait SVG pages at 100% with zero page margins. Noto
-Serif and Noto Naskh Arabic are self-hosted for embedded Latin and Arabic text;
-their Open Font License notices are included alongside the references.
+The generated PDF contains three A4 portrait pages without added margins.
+Values are stamped as vector outlines using the bundled FreeSerif font; Arabic
+text is shaped before it is drawn.

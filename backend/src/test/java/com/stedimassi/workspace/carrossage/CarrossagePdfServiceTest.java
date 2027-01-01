@@ -25,14 +25,14 @@ import org.junit.jupiter.api.Test;
 class CarrossagePdfServiceTest {
     private static final float RENDER_DPI = 300f;
     private static final String TEMPLATE = "/templates/Annexe_B_certificat_montage_vierge.pdf";
+    private static final String THIRD_PAGE_TEMPLATE = "/templates/Carrossage_page_3.pdf";
 
     private final CarrossagePdfService service = new CarrossagePdfService();
 
     @Test
     void emptyValuesRenderPixelIdenticallyToTheReferenceAt300Dpi() throws Exception {
-        byte[] reference = resourceBytes(TEMPLATE);
         byte[] generated = service.generate(Map.of());
-        BufferedImage[] originalPages = render(reference);
+        BufferedImage[] originalPages = renderReferencePages();
         BufferedImage[] generatedPages = render(generated);
 
         assertEquals(3, originalPages.length);
@@ -40,6 +40,8 @@ class CarrossagePdfServiceTest {
         try (PDDocument generatedDocument = Loader.loadPDF(generated)) {
             assertEquals(3, generatedDocument.getNumberOfPages());
             for (var page : generatedDocument.getPages()) {
+                assertEquals(PDRectangle.A4.getWidth(), page.getMediaBox().getWidth(), 0.1f);
+                assertEquals(PDRectangle.A4.getHeight(), page.getMediaBox().getHeight(), 0.1f);
                 assertEquals(PDRectangle.A4.getWidth(), page.getCropBox().getWidth(), 0.1f);
                 assertEquals(PDRectangle.A4.getHeight(), page.getCropBox().getHeight(), 0.1f);
                 assertEquals(0, page.getRotation());
@@ -53,9 +55,8 @@ class CarrossagePdfServiceTest {
     @Test
     void filledValuesOnlyChangePixelsInsideMappedFieldAreas() throws Exception {
         Map<String, String> values = sampleValues();
-        byte[] reference = resourceBytes(TEMPLATE);
         byte[] generated = service.generate(values);
-        BufferedImage[] originalPages = render(reference);
+        BufferedImage[] originalPages = renderReferencePages();
         BufferedImage[] generatedPages = render(generated);
 
         for (int pageIndex = 0; pageIndex < originalPages.length; pageIndex++) {
@@ -78,7 +79,7 @@ class CarrossagePdfServiceTest {
         assertEquals(expectedKeys, calibrationValues.keySet());
         calibrationValues.forEach((key, value) -> assertEquals(key, value));
 
-        BufferedImage[] originalPages = render(resourceBytes(TEMPLATE));
+        BufferedImage[] originalPages = renderReferencePages();
         BufferedImage[] calibrationPages = render(service.generateCalibration());
         assertEquals(3, calibrationPages.length);
         for (int pageIndex = 0; pageIndex < calibrationPages.length; pageIndex++) {
@@ -179,6 +180,25 @@ class CarrossagePdfServiceTest {
         }
     }
 
+    private BufferedImage[] renderReferencePages() throws Exception {
+        BufferedImage[] firstPages = render(resourceBytes(TEMPLATE));
+        BufferedImage[] suppliedThirdPage = renderA4Page(resourceBytes(THIRD_PAGE_TEMPLATE));
+        assertEquals(1, suppliedThirdPage.length);
+        return new BufferedImage[] { firstPages[0], firstPages[1], suppliedThirdPage[0] };
+    }
+
+    private BufferedImage[] renderA4Page(byte[] pdfBytes) throws Exception {
+        try (PDDocument document = Loader.loadPDF(pdfBytes);
+             ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            assertEquals(1, document.getNumberOfPages());
+            var page = document.getPage(0);
+            page.setMediaBox(PDRectangle.A4);
+            page.setCropBox(PDRectangle.A4);
+            document.save(output);
+            return render(output.toByteArray());
+        }
+    }
+
     private void assertPixelsEqual(BufferedImage expected, BufferedImage actual, int page) {
         assertEquals(expected.getWidth(), actual.getWidth(), "Page " + page + " width differs");
         assertEquals(expected.getHeight(), actual.getHeight(), "Page " + page + " height differs");
@@ -212,8 +232,15 @@ class CarrossagePdfServiceTest {
 
     private boolean[] allowedFieldPixels(BufferedImage image, int page) {
         boolean[] allowed = new boolean[image.getWidth() * image.getHeight()];
-        try (PDDocument document = Loader.loadPDF(resourceBytes(TEMPLATE))) {
-            var box = document.getPage(page - 1).getCropBox();
+        String referencePath = page == 3 ? THIRD_PAGE_TEMPLATE : TEMPLATE;
+        int referencePage = page == 3 ? 0 : page - 1;
+        try (PDDocument document = Loader.loadPDF(resourceBytes(referencePath))) {
+            var reference = document.getPage(referencePage);
+            if (page == 3) {
+                reference.setMediaBox(PDRectangle.A4);
+                reference.setCropBox(PDRectangle.A4);
+            }
+            var box = reference.getCropBox();
             float scaleX = box.getWidth() / CarrossagePdfLayout.VIEWBOX_WIDTH;
             float scaleY = box.getHeight() / CarrossagePdfLayout.VIEWBOX_HEIGHT;
             for (CarrossagePdfLayout.Field field : CarrossagePdfLayout.FIELDS) {

@@ -141,7 +141,7 @@
   </section>
 
   @if (modal() === 'create' || modal() === 'edit' || modal() === 'additional') {
-    <div class="loans-backdrop" (click)="closeDialog()">
+    <div class="loans-backdrop" [class.loans-backdrop-closing]="modalClosing()" (click)="closeDialog()">
       <section class="loans-dialog" role="dialog" aria-modal="true" aria-labelledby="loan-form-title" (click)="$event.stopPropagation()">
         <header class="loans-dialog-header">
           <div>
@@ -177,7 +177,7 @@
   }
 
   @if (modal() === 'delete' && selectedLoan(); as loan) {
-    <div class="loans-backdrop" (click)="closeDialog()">
+    <div class="loans-backdrop" [class.loans-backdrop-closing]="modalClosing()" (click)="closeDialog()">
       <section class="loans-dialog loans-delete-dialog" role="dialog" aria-modal="true" aria-labelledby="delete-loan-title" (click)="$event.stopPropagation()">
         <header class="loans-dialog-header">
           <div><p class="loans-section-kicker">SUPPRESSION DÉFINITIVE</p><h2 id="delete-loan-title">Supprimer le prêt de {{ loan.lenderName }}</h2></div>
@@ -201,7 +201,7 @@
   }
 
   @if ((modal() === 'payment' || modal() === 'payment-edit') && selectedLoan(); as loan) {
-    <div class="loans-backdrop" (click)="closeDialog()">
+    <div class="loans-backdrop" [class.loans-backdrop-closing]="modalClosing()" (click)="closeDialog()">
       <section class="loans-dialog loans-payment-dialog" role="dialog" aria-modal="true" aria-labelledby="record-payment-title" (click)="$event.stopPropagation()">
         <header class="loans-dialog-header">
           <div><p class="loans-section-kicker">{{ modal() === 'payment-edit' ? 'CORRECTION' : 'REMBOURSEMENT' }}</p><h2 id="record-payment-title">{{ modal() === 'payment-edit' ? 'Corriger le paiement' : 'Paiement à ' + loan.lenderName }}</h2></div>
@@ -236,7 +236,7 @@
   }
 
   @if (modal() === 'payment-delete' && selectedPayment(); as payment) {
-    <div class="loans-backdrop" (click)="closeDialog()">
+    <div class="loans-backdrop" [class.loans-backdrop-closing]="modalClosing()" (click)="closeDialog()">
       <section class="loans-dialog loans-delete-dialog" role="dialog" aria-modal="true" aria-labelledby="delete-payment-title" (click)="$event.stopPropagation()">
         <header class="loans-dialog-header">
           <div><p class="loans-section-kicker">SUPPRESSION DU PAIEMENT</p><h2 id="delete-payment-title">Supprimer ce remboursement ?</h2></div>
@@ -257,7 +257,7 @@
 
   @if (modal() === 'photo' && selectedPayment(); as payment) {
     @if (payment.imageUrl) {
-      <div class="loans-backdrop loans-photo-backdrop" (click)="closeDialog()">
+      <div class="loans-backdrop loans-photo-backdrop" [class.loans-backdrop-closing]="modalClosing()" (click)="closeDialog()">
         <section class="loans-photo-dialog" role="dialog" aria-modal="true" aria-label="Photo du remboursement" (click)="$event.stopPropagation()">
           <header>
             <span>Photo du paiement · {{ formatAmount(payment.amount) }} TND · {{ formatDate(payment.paidOn) }}</span>

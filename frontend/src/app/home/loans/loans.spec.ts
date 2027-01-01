@@ -31,6 +31,21 @@ describe('Loans', () => {
     expect(element.textContent).toContain('Virement');
   });
 
+  it('keeps a closing dialog mounted until its exit animation finishes', async () => {
+    const element = fixture.nativeElement as HTMLElement;
+    (element.querySelector('.loans-add-button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    const backdrop = element.querySelector<HTMLElement>('.loans-backdrop')!;
+    backdrop.querySelector<HTMLButtonElement>('.loans-dialog-header button')!.click();
+    fixture.detectChanges();
+
+    expect(backdrop.classList.contains('loans-backdrop-closing')).toBe(true);
+    await new Promise<void>((resolve) => setTimeout(resolve, 200));
+    fixture.detectChanges();
+    expect(element.querySelector('.loans-dialog')).toBeNull();
+  });
+
   it('rejects a payment greater than the outstanding amount before sending it', () => {
     const element = fixture.nativeElement as HTMLElement;
     (element.querySelector('.loan-payment-button') as HTMLButtonElement).click();

@@ -59,9 +59,9 @@ public final class CarrossagePdfLayout {
             field("ChRear", 2, 348.8f, 758f, 200.5f),
             field("PTRear", 2, 369.5f, 778f, 179.8f),
             field("allowedRear", 2, 434.8f, 795f, 114.4f),
-            field("articles", 3, 331f, 174f, 218.3f, 6.2f),
-            field("place", 3, 330.7f, 674f, 101.8f, 6.2f),
-            field("documentDate", 3, 447.5f, 674f, 101.8f, 6.2f)
+            field("articles", 3, 331f, 83f, 218.3f, 6.2f),
+            field("place", 3, 330.7f, 216f, 101.8f, 6.2f),
+            field("documentDate", 3, 447.5f, 216f, 101.8f, 6.2f)
     );
 
     private CarrossagePdfLayout() {

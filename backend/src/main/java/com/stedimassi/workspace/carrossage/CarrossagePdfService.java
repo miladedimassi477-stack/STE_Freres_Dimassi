@@ -28,6 +28,7 @@ import org.springframework.stereotype.Service;
 @Service
 public class CarrossagePdfService {
     private static final String TEMPLATE_PATH = "templates/Annexe_B_certificat_montage_vierge.pdf";
+    private static final String THIRD_PAGE_TEMPLATE_PATH = "templates/Carrossage_page_3.pdf";
     private static final String FONT_PATH = "fonts/FreeSerif.ttf";
     private static final Set<String> VALUE_KEYS = CarrossagePdfLayout.FIELDS.stream()
             .map(Field::valueKey)
@@ -62,11 +63,13 @@ public class CarrossagePdfService {
 
         try {
             byte[] template = readResource(TEMPLATE_PATH);
+            byte[] thirdPageTemplate = readResource(THIRD_PAGE_TEMPLATE_PATH);
             try (PDDocument document = Loader.loadPDF(template);
                  ByteArrayOutputStream output = new ByteArrayOutputStream()) {
                 if (document.getNumberOfPages() != 3) {
                     throw new IllegalStateException("The Carrossage reference PDF must contain exactly three pages.");
                 }
+                replaceThirdPage(document, thirdPageTemplate);
                 for (Field field : CarrossagePdfLayout.FIELDS) {
                     String value = normalize(values.get(field.valueKey()));
                     if (!value.isEmpty()) {
@@ -78,6 +81,18 @@ public class CarrossagePdfService {
             }
         } catch (IOException error) {
             throw new IllegalStateException("Could not generate the Carrossage PDF from its reference template.", error);
+        }
+    }
+
+    private void replaceThirdPage(PDDocument document, byte[] thirdPageTemplate) throws IOException {
+        try (PDDocument suppliedPage = Loader.loadPDF(thirdPageTemplate)) {
+            if (suppliedPage.getNumberOfPages() != 1) {
+                throw new IllegalStateException("The supplied Carrossage page 3 PDF must contain exactly one page.");
+            }
+            PDPage importedPage = document.importPage(suppliedPage.getPage(0));
+            importedPage.setMediaBox(PDRectangle.A4);
+            importedPage.setCropBox(PDRectangle.A4);
+            document.removePage(2);
         }
     }
 

@@ -72,6 +72,7 @@ export class Loans implements OnInit, OnDestroy {
   protected readonly modal = signal<
     'create' | 'edit' | 'additional' | 'payment' | 'payment-edit' | 'delete' | 'payment-delete' | 'photo' | null
   >(null);
+  protected readonly modalClosing = signal(false);
   protected readonly loans = signal<Loan[]>([]);
   protected readonly loanGroups = computed<LoanGroup[]>(() => {
     const groups = new Map<string, Loan[]>();
@@ -142,6 +143,7 @@ export class Loans implements OnInit, OnDestroy {
     outstandingAmount: 0,
   });
   private summaryFrame = 0;
+  private modalCloseTimer = 0;
   protected readonly selectedLoan = signal<Loan | null>(null);
   protected readonly selectedPayment = signal<LoanPayment | null>(null);
   protected readonly loanDraft = signal<LoanDraft>(this.newLoanDraft());
@@ -155,6 +157,7 @@ export class Loans implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     if (this.summaryFrame) window.cancelAnimationFrame(this.summaryFrame);
+    if (this.modalCloseTimer) window.clearTimeout(this.modalCloseTimer);
   }
 
   protected async load(): Promise<void> {
@@ -179,6 +182,7 @@ export class Loans implements OnInit, OnDestroy {
   }
 
   protected openAdditionalLoanDialog(loan: Loan): void {
+    this.prepareDialog();
     this.selectedLoan.set(loan);
     this.selectedPayment.set(null);
     this.loanDraft.set({
@@ -191,6 +195,7 @@ export class Loans implements OnInit, OnDestroy {
   }
 
   private openNewLoanDialog(lenderName = ''): void {
+    this.prepareDialog();
     this.selectedLoan.set(null);
     this.selectedPayment.set(null);
     this.loanDraft.set({ ...this.newLoanDraft(), lenderName });
@@ -200,6 +205,7 @@ export class Loans implements OnInit, OnDestroy {
   }
 
   protected openEditDialog(loan: Loan): void {
+    this.prepareDialog();
     this.selectedLoan.set(loan);
     this.loanDraft.set({
       lenderName: loan.lenderName,
@@ -213,6 +219,7 @@ export class Loans implements OnInit, OnDestroy {
   }
 
   protected openDeleteDialog(loan: Loan): void {
+    this.prepareDialog();
     this.selectedLoan.set(loan);
     this.actionError.set('');
     this.feedback.set('');
@@ -220,6 +227,7 @@ export class Loans implements OnInit, OnDestroy {
   }
 
   protected openPaymentDialog(loan: Loan): void {
+    this.prepareDialog();
     this.selectedLoan.set(loan);
     this.selectedPayment.set(null);
     this.paymentDraft.set(this.newPaymentDraft());
@@ -231,6 +239,7 @@ export class Loans implements OnInit, OnDestroy {
   }
 
   protected openEditPayment(loan: Loan, payment: LoanPayment): void {
+    this.prepareDialog();
     this.selectedLoan.set(loan);
     this.selectedPayment.set(payment);
     this.paymentDraft.set({
@@ -246,6 +255,7 @@ export class Loans implements OnInit, OnDestroy {
   }
 
   protected openDeletePayment(loan: Loan, payment: LoanPayment): void {
+    this.prepareDialog();
     this.selectedLoan.set(loan);
     this.selectedPayment.set(payment);
     this.actionError.set('');
@@ -253,18 +263,45 @@ export class Loans implements OnInit, OnDestroy {
   }
 
   protected openPaymentPhoto(payment: LoanPayment): void {
+    this.prepareDialog();
     this.selectedPayment.set(payment);
     this.modal.set('photo');
   }
 
   protected closeDialog(): void {
-    if (this.submitting()) return;
+    if (this.submitting() || this.modalClosing()) return;
+    this.dismissDialog();
+  }
+
+  private dismissDialog(): void {
+    this.modalClosing.set(true);
+    if (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      this.resetDialog();
+      return;
+    }
+    this.modalCloseTimer = window.setTimeout(() => this.resetDialog(), 180);
+  }
+
+  private prepareDialog(): void {
+    if (this.modalCloseTimer) {
+      window.clearTimeout(this.modalCloseTimer);
+      this.modalCloseTimer = 0;
+    }
+    this.modalClosing.set(false);
+  }
+
+  private resetDialog(): void {
+    if (this.modalCloseTimer) {
+      window.clearTimeout(this.modalCloseTimer);
+      this.modalCloseTimer = 0;
+    }
     this.modal.set(null);
     this.selectedLoan.set(null);
     this.selectedPayment.set(null);
     this.paymentImage.set(null);
     this.removePaymentImage.set(false);
     this.actionError.set('');
+    this.modalClosing.set(false);
   }
 
   protected updateLoanDraft(field: keyof LoanDraft, event: Event): void {
@@ -347,9 +384,7 @@ export class Loans implements OnInit, OnDestroy {
       } else {
         await this.api.createLoan(request);
       }
-      this.modal.set(null);
-      this.selectedLoan.set(null);
-      this.selectedPayment.set(null);
+      this.dismissDialog();
       this.feedback.set(
         editingLoan
           ? 'Le prêt a été modifié.'
@@ -373,8 +408,7 @@ export class Loans implements OnInit, OnDestroy {
     this.actionError.set('');
     try {
       await this.api.deleteLoan(loan.id);
-      this.modal.set(null);
-      this.selectedLoan.set(null);
+      this.dismissDialog();
       this.feedback.set('Le prêt et son historique de remboursements ont été supprimés.');
       await this.load();
     } catch (error: unknown) {
@@ -433,8 +467,7 @@ export class Loans implements OnInit, OnDestroy {
       } else {
         await this.api.recordPayment(loan.id, request, this.paymentImage());
       }
-      this.modal.set(null);
-      this.selectedPayment.set(null);
+      this.dismissDialog();
       this.feedback.set(editingPayment
         ? `Remboursement modifié pour ${loan.lenderName}.`
         : `Remboursement enregistré pour ${loan.lenderName}.`);
@@ -455,9 +488,7 @@ export class Loans implements OnInit, OnDestroy {
     this.actionError.set('');
     try {
       await this.api.deletePayment(payment.id);
-      this.modal.set(null);
-      this.selectedPayment.set(null);
-      this.selectedLoan.set(null);
+      this.dismissDialog();
       this.feedback.set(`Remboursement supprimé pour ${loan.lenderName}.`);
       await this.load();
     } catch (error: unknown) {
