@@ -10,6 +10,7 @@ export interface IsuzuVehicle {
   reference: string;
   documentCode: string;
   documentNumber: string;
+  unit: string;
   description: string | null;
   tonnage: number | null;
   vehicleType: string | null;
@@ -46,6 +47,7 @@ export interface IsuzuInvoice {
   vehicleReference: string;
   documentCode: string;
   documentNumber: string;
+  unit: string;
   description: string | null;
   tonnage: number | null;
   vehicleType: string | null;
@@ -70,6 +72,12 @@ export interface IsuzuDashboard {
   analytics: IsuzuAnalytics;
   vehicles: IsuzuVehicle[];
   checks: IsuzuCheck[];
+}
+
+export interface IsuzuDocumentDetailsUpdate {
+  vehicleId: number;
+  documentNumber: string;
+  unit: string;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -108,6 +116,12 @@ export class IsuzuApi {
   ): Promise<IsuzuVehicle> {
     return firstValueFrom(
       this.http.put<IsuzuVehicle>(`${API_BASE_URL}/isuzu/vehicles/${vehicleId}/delivery`, data),
+    );
+  }
+
+  updateDocumentDetails(vehicles: IsuzuDocumentDetailsUpdate[]): Promise<IsuzuVehicle[]> {
+    return firstValueFrom(
+      this.http.put<IsuzuVehicle[]>(`${API_BASE_URL}/isuzu/vehicles/document-details`, { vehicles }),
     );
   }
 

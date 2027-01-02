@@ -16,6 +16,7 @@
         <span>Statistiques du mois</span>
         <input
           type="month"
+          [min]="analyticsOnly ? '2000-01' : null"
           [value]="selectedMonth()"
           [max]="maxMonth"
           (change)="changeMonth($event)"
@@ -117,7 +118,7 @@
             <p class="isuzu-section-kicker">SORTIES CONFIRMÉES</p>
             <h3 id="isuzu-frequency-title">Produits confirmés sortis par mois</h3>
           </div>
-          <span>12 mois jusqu’à {{ monthLabel() }}</span>
+          <span>Année {{ selectedMonth().slice(0, 4) }}</span>
         </header>
         @if (hasMonthlyConfirmedOut()) {
           <div class="isuzu-product-frequency-scroll">
@@ -602,7 +603,7 @@
                       (change)="toggleVehicle(vehicle.id, $event)"
                     />
                     <span
-                      ><strong>N° d’ordre : {{ vehicle.documentNumber }}</strong
+                      ><strong>N° document : {{ vehicle.documentNumber }}</strong
                       ><small
                         >Description : {{ vehicle.description || vehicle.vehicleType || '—' }}</small
                       ><small
@@ -671,7 +672,7 @@
               <tr>
                 <th scope="col">Chèque</th>
                 <th scope="col">Date reçue</th>
-                <th scope="col">N° d’ordre</th>
+                <th scope="col">N° document</th>
                 <th scope="col">Montant encaissé</th>
                 <th scope="col">Saisi par</th>
               </tr>
@@ -720,6 +721,7 @@
         class="isuzu-invoice-dialog"
         aria-labelledby="isuzu-invoice-dialog-title"
         (click)="closeInvoiceOnBackdrop($event)"
+        (cancel)="preventInvoiceCloseWhileSaving($event)"
         (close)="handleInvoiceDialogClose()"
       >
         @if (invoice()) {
@@ -732,8 +734,8 @@
                     Préparer {{ documentTitle().toLowerCase() }}
                   </h3>
                   <p>
-                    Les modifications concernent cet aperçu imprimable uniquement. Les données des
-                    véhicules et règlements enregistrés ne changent pas. La TVA et le timbre sont à
+                    Les réglages de présentation restent propres à cet aperçu. Le numéro de document
+                    peut être enregistré sur le véhicule sélectionné. La TVA et le timbre sont à
                     régler selon les paramètres de votre société.
                   </p>
                 </div>
@@ -748,6 +750,7 @@
                   <button
                     class="isuzu-button isuzu-button-secondary"
                     type="button"
+                    [disabled]="documentDetailsSaving()"
                     (click)="closeInvoice()"
                   >
                     Fermer
@@ -800,10 +803,28 @@
                   <legend>Bon de livraison et client</legend>
                   <label
                     >N° document<input
+                      name="documentNumber"
                       [value]="invoiceDraft().invoiceNumber"
-                      readonly
+                      [readonly]="documentNumberVehicleId() === null"
+                      maxlength="32"
                       (input)="updateInvoiceField('invoiceNumber', $event)"
                   /></label>
+                  @if (documentDetailsChanged()) {
+                    <button
+                      class="isuzu-button isuzu-button-primary isuzu-document-details-save"
+                      type="button"
+                      [disabled]="documentDetailsSaving()"
+                      (click)="saveDocumentDetails()"
+                    >
+                      {{ documentDetailsSaving() ? 'Enregistrement…' : 'Enregistrer les modifications' }}
+                    </button>
+                  }
+                  @if (documentDetailsError()) {
+                    <p class="isuzu-form-error isuzu-document-details-message" role="alert">{{ documentDetailsError() }}</p>
+                  }
+                  @if (documentDetailsFeedback()) {
+                    <p class="isuzu-message isuzu-success isuzu-document-details-message" role="status">{{ documentDetailsFeedback() }}</p>
+                  }
                   <label
                     >Date<input
                       type="date"
@@ -893,7 +914,9 @@
                         (input)="updateInvoiceItem(index, 'quantity', $event)"
                     /></label>
                     <label
-                      >Espèce<input
+                      >Unité<input
+                        [name]="'invoiceUnit' + index"
+                        maxlength="32"
                         [value]="item.unit"
                         (input)="updateInvoiceItem(index, 'unit', $event)"
                     /></label>
@@ -1101,7 +1124,7 @@
                     <th>Code</th>
                     <th>Désignation</th>
                     <th>Qté</th>
-                    <th>Espèce</th>
+                    <th>Unité</th>
                     <th>P.U. H.T</th>
                     <th>FODEC</th>
                     <th>TVA %</th>

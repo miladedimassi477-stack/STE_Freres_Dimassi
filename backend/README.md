@@ -87,6 +87,10 @@ Record supplier invoices with a JPG or PNG photo, amount, supplier, date, and no
 
 Each borrowing is tracked as a separate loan record, including additional loans from the same lender after a previous record is paid off. Loans and repayments can be corrected or deleted. Repayment photos are optional JPG/PNG attachments stored in the same persistent image volume as received-invoice photos; they can be viewed and printed from the repayment history. Migration V25 adds nullable image keys to existing repayment records without changing their amounts or history.
 
+## Sheep stock and breeding
+
+The authenticated `/api/sheep` endpoints persist animal profiles and repeatable breeding records. Profiles include the tag number, breed, sex, birth and acquisition dates, weight, stock and health statuses, care notes, and general notes. Only ewes can have breeding records; each cycle stores the mating date, ram tag, outcome, lambing date/count, and notes. The API estimates the due date as 147 days after mating, an approximate gestation average, and enforces one active pregnancy per ewe. Migration V29 creates the sheep and pregnancy tables.
+
 ## Monitoring and email alerts
 
 Configure SMTP and a recipient in the root `.env` to enable email alerts:

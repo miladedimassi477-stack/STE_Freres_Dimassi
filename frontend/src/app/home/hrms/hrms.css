@@ -12,17 +12,11 @@
   color: #39434a;
 }
 
-@page payroll-slip {
-  size: A4 portrait;
-  margin: 12mm;
-}
-
 .payroll-print-slips {
   display: none;
 }
 
 .payroll-print-slip {
-  page: payroll-slip;
   display: grid;
   min-height: 260mm;
   align-content: start;
@@ -94,6 +88,59 @@
   background: #edf0ec;
 }
 
+.payroll-slip-attendance {
+  table-layout: fixed;
+  font-size: 9.5pt;
+}
+
+.payroll-slip-attendance th:nth-child(1) {
+  width: 9%;
+}
+
+.payroll-slip-attendance th:nth-child(2) {
+  width: 17%;
+}
+
+.payroll-slip-attendance th:nth-child(3) {
+  width: 29%;
+}
+
+.payroll-slip-attendance th:nth-child(4) {
+  width: 45%;
+}
+
+.payroll-slip-day-advances {
+  display: grid;
+  gap: 4px;
+}
+
+.payroll-slip-day-advance {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 3px 6px;
+  border: 1px solid #c9d8cd;
+  border-radius: 5px;
+  color: #27563b;
+  background: #f0f7f1;
+}
+
+.payroll-slip-day-advance strong {
+  flex: 0 0 auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.payroll-slip-day-advance small {
+  color: #596961;
+  font-size: 8pt;
+  overflow-wrap: anywhere;
+}
+
+.payroll-slip-no-advance {
+  color: #727d79;
+}
+
 .payroll-slip-breakdown {
   display: grid;
   gap: 0;
@@ -160,9 +207,10 @@
   display: grid;
   gap: 6px;
   padding: 12px;
-  border: 1px solid #e4e0d6;
+  border: 1px solid #d1dbd0;
   border-radius: 10px;
   background: #fffefa;
+  box-shadow: 0 3px 9px rgb(35 57 48 / 5%);
 }
 
 .audit-history-list span,
@@ -181,10 +229,11 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   overflow: hidden;
-  border: 1px solid #e4e0d6;
+  border: 1px solid #c8d4c8;
   border-radius: 14px;
   background: rgb(255 254 250 / 90%);
-  box-shadow: 0 7px 22px rgb(35 43 50 / 4%);
+  box-shadow: 0 8px 24px rgb(35 57 48 / 7%);
+  animation: hrms-panel-enter 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 
 .hrms-tab {
@@ -195,12 +244,15 @@
   gap: 12px;
   padding: 12px 18px;
   border: 0;
-  border-right: 1px solid #ebe8e0;
+  border-right: 1px solid #d3ddd2;
   color: #727d7b;
   background: transparent;
   cursor: pointer;
   text-align: left;
-  transition: background 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    background 0.2s ease,
+    color 0.2s ease;
 }
 
 .hrms-tab:last-child {
@@ -208,12 +260,16 @@
 }
 
 .hrms-tab:hover {
+  transform: translateY(-1px);
   background: #f7f6f0;
 }
 
 .hrms-tab-active {
+  position: relative;
   background: #f0f1e9;
-  box-shadow: inset 0 -3px #8b7956;
+  box-shadow:
+    inset 0 -3px #a88747,
+    inset 0 0 0 1px rgb(168 135 71 / 22%);
 }
 
 .tab-number {
@@ -222,7 +278,7 @@
   height: 34px;
   flex: 0 0 34px;
   place-items: center;
-  border: 1px solid #e4e1d8;
+  border: 1px solid #cbd6c9;
   border-radius: 10px;
   color: #8a7959;
   background: #fffefa;
@@ -231,9 +287,10 @@
 }
 
 .hrms-tab-active .tab-number {
-  border-color: #d7d4c8;
+  border-color: #8d9f86;
   color: #fff;
-  background: #526a67;
+  background: linear-gradient(145deg, #718b73, #46655d);
+  box-shadow: 0 3px 8px rgb(57 89 73 / 20%);
 }
 
 .tab-copy {
@@ -314,19 +371,27 @@
   justify-content: center;
   gap: 8px;
   padding: 0 15px;
-  border: 1px solid transparent;
+  border: 1px solid #b9c8b9;
   border-radius: 10px;
   cursor: pointer;
   font-size: 13px;
   font-weight: 700;
   transition:
-    transform 0.2s ease,
-    background 0.2s ease,
-    box-shadow 0.2s ease;
+    transform 0.22s cubic-bezier(0.2, 0.7, 0.2, 1),
+    border-color 0.22s ease,
+    background 0.22s ease,
+    box-shadow 0.22s ease;
 }
 
 .hrms-button:hover {
-  transform: translateY(-1px);
+  transform: translateY(-2px);
+}
+
+.hrms-button:focus-visible,
+.hrms-tab:focus-visible,
+.worker-actions button:focus-visible {
+  outline: 2px solid #a88747;
+  outline-offset: 3px;
 }
 
 .hrms-button:disabled {
@@ -339,6 +404,7 @@
 }
 
 .hrms-button-primary {
+  border-color: #263d52;
   color: #fff;
   background: #344c65;
   box-shadow: 0 5px 13px rgb(36 57 77 / 15%);
@@ -346,17 +412,19 @@
 
 .hrms-button-primary:hover {
   background: #263c53;
-  box-shadow: 0 7px 16px rgb(36 57 77 / 20%);
+  box-shadow: 0 9px 20px rgb(36 57 77 / 24%);
 }
 
 .hrms-button-secondary {
-  border-color: #e2dfd7;
+  border-color: #bdcbbd;
   color: #47575d;
   background: #fffefa;
 }
 
 .hrms-button-secondary:hover {
+  border-color: #c9d6c6;
   background: #f2f0e9;
+  box-shadow: 0 5px 13px rgb(45 67 54 / 9%);
 }
 
 .hrms-demo-notice {
@@ -414,10 +482,19 @@
 .hrms-panel {
   min-width: 0;
   padding: clamp(16px, 2.4vw, 25px);
-  border: 1px solid rgb(38 48 59 / 7%);
+  border: 1px solid #cbd8cb;
   border-radius: 16px;
   background: rgb(255 254 250 / 91%);
-  box-shadow: 0 9px 28px rgb(35 43 50 / 4%);
+  box-shadow: 0 10px 28px rgb(35 57 48 / 6%);
+  animation: hrms-panel-enter 0.48s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  transition:
+    border-color 0.24s ease,
+    box-shadow 0.24s ease;
+}
+
+.hrms-panel:hover {
+  border-color: #cbd8c8;
+  box-shadow: 0 13px 32px rgb(35 57 48 / 9%);
 }
 
 .panel-heading {
@@ -494,7 +571,7 @@
   align-items: center;
   gap: 8px;
   padding: 5px;
-  border: 1px solid #e7e4dc;
+  border: 1px solid #c7d3c7;
   border-radius: 11px;
   background: #f9f8f3;
 }
@@ -526,12 +603,24 @@
   height: 32px;
   flex: 0 0 32px;
   place-items: center;
-  border: 1px solid #e7e4dc;
+  border: 1px solid #bdcbbf;
   border-radius: 9px;
   color: #596a6d;
   background: #fffefa;
+  box-shadow: 0 2px 6px rgb(35 57 48 / 7%);
   cursor: pointer;
   font-size: 20px;
+  transition:
+    border-color 0.2s ease,
+    background 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.week-step:hover,
+.icon-button:hover {
+  border-color: #9fb49f;
+  background: #f2f6ef;
+  box-shadow: 0 4px 10px rgb(35 57 48 / 11%);
 }
 
 .worker-list {
@@ -540,14 +629,60 @@
 }
 
 .worker-card {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 13px;
   min-width: 0;
   padding: 16px;
-  border: 1px solid #e8e5dd;
+  border: 1px solid #cbd9cc;
   border-radius: 13px;
   background: linear-gradient(130deg, #fffefa, #faf9f4);
+  box-shadow: 0 3px 10px rgb(35 57 48 / 4%);
+  animation:
+    hrms-card-enter 0.46s cubic-bezier(0.2, 0.7, 0.2, 1) both,
+    hrms-card-flow 6.4s ease-in-out 0.46s infinite;
+  transition:
+    transform 0.24s cubic-bezier(0.2, 0.7, 0.2, 1),
+    border-color 0.24s ease,
+    box-shadow 0.24s ease;
+}
+
+.worker-card::before,
+.attendance-card::before,
+.payroll-card::before,
+.advance-history-row::before {
+  position: absolute;
+  top: 12px;
+  bottom: 12px;
+  left: 0;
+  width: 3px;
+  border-radius: 0 4px 4px 0;
+  background: linear-gradient(180deg, #c59e55, #6d9477, #c59e55);
+  background-size: 100% 220%;
+  animation: hrms-edge-flow 5.6s ease-in-out infinite;
+  content: '';
+  opacity: 0.62;
+  transition:
+    opacity 0.24s ease,
+    transform 0.24s ease;
+}
+
+.worker-card:hover,
+.attendance-card:hover,
+.payroll-card:hover,
+.advance-history-row:hover {
+  transform: translateY(-2px);
+  border-color: #c4d4c3;
+  box-shadow: 0 10px 22px rgb(35 57 48 / 10%);
+}
+
+.worker-card:hover::before,
+.attendance-card:hover::before,
+.payroll-card:hover::before,
+.advance-history-row:hover::before {
+  transform: scaleY(1.12);
+  opacity: 1;
 }
 
 .worker-header {
@@ -589,6 +724,7 @@
   min-width: 145px;
   gap: 5px;
   padding: 9px 12px;
+  border: 1px solid #cbd8c8;
   border-radius: 9px;
   background: #f0f1e9;
 }
@@ -627,7 +763,7 @@
 
 .worker-count {
   padding: 8px 11px;
-  border: 1px solid #e5e3d9;
+  border: 1px solid #c5d3c5;
   border-radius: 22px;
   color: #637a6e;
   background: #f3f5ef;
@@ -644,11 +780,19 @@
 
 .attendance-card,
 .payroll-card {
+  position: relative;
   min-width: 0;
   padding: 16px;
-  border: 1px solid #e8e5dd;
+  border: 1px solid #cbd9cc;
   border-radius: 13px;
   background: linear-gradient(130deg, #fffefa, #faf9f4);
+  animation:
+    hrms-card-enter 0.46s cubic-bezier(0.2, 0.7, 0.2, 1) both,
+    hrms-card-flow 6.4s ease-in-out 0.46s infinite;
+  transition:
+    transform 0.24s cubic-bezier(0.2, 0.7, 0.2, 1),
+    border-color 0.24s ease,
+    box-shadow 0.24s ease;
 }
 
 .payroll-list {
@@ -657,7 +801,7 @@
 
 .payroll-card {
   padding: 20px;
-  border-color: #cfd9d2;
+  border-color: #bccfc0;
   border-radius: 18px;
   background: linear-gradient(145deg, #fff, #f8faf7);
   box-shadow: 0 10px 26px rgb(35 57 48 / 9%);
@@ -667,6 +811,12 @@
   border-color: #a9cdb2;
   background: linear-gradient(145deg, #fbfff9, #edf7ee);
   box-shadow: 0 10px 26px rgb(50 111 67 / 12%);
+}
+
+.payroll-card-settled::before,
+.attendance-card-settled::before {
+  background: linear-gradient(180deg, #78a982, #3f7954);
+  opacity: 0.9;
 }
 
 .attendance-card-settled,
@@ -744,13 +894,14 @@
   align-content: center;
   gap: 7px;
   padding: 15px;
-  border: 1px solid #e8e5dd;
+  border: 1px solid #cbd8cb;
   border-radius: 12px;
   background: #f6f5ef;
+  animation: hrms-card-flow 6.4s ease-in-out infinite;
 }
 
 .payroll-summary-card:first-child {
-  border-color: #dce5da;
+  border-color: #bdcfbd;
   background: #eef3eb;
 }
 
@@ -853,9 +1004,9 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1px;
   overflow: hidden;
-  border: 1px solid #ebe8e0;
+  border: 1px solid #cbd8cb;
   border-radius: 10px;
-  background: #ebe8e0;
+  background: #cbd8cb;
 }
 
 .payroll-breakdown > div {
@@ -922,8 +1073,9 @@
   display: grid;
   overflow: hidden;
   margin: 16px 0;
-  border: 1px solid #e7e4dc;
+  border: 1px solid #c5d3c5;
   border-radius: 11px;
+  box-shadow: 0 3px 10px rgb(35 57 48 / 5%);
 }
 
 .confirmation-breakdown > div {
@@ -979,17 +1131,23 @@
 
 .text-button {
   padding: 7px 9px;
-  border: 0;
+  border: 1px solid #c6d3c6;
   border-radius: 7px;
   color: #536d6b;
-  background: transparent;
+  background: #fffefa;
   cursor: pointer;
   font-size: 12px;
   font-weight: 700;
+  transition:
+    border-color 0.2s ease,
+    background 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .text-button:hover {
+  border-color: #aebfae;
   background: #edf1ed;
+  box-shadow: 0 3px 8px rgb(45 67 54 / 8%);
 }
 
 .attendance-grid {
@@ -1037,6 +1195,57 @@
   box-shadow: 0 0 0 3px rgb(104 127 125 / 12%);
 }
 
+.attendance-day select.attendance-status-full {
+  border-color: #66b985;
+  color: #155a37;
+  background: linear-gradient(110deg, #e1f5e8, #f3fbf5);
+  box-shadow: inset 4px 0 #35a663;
+  font-weight: 750;
+}
+
+.attendance-day select.attendance-status-half {
+  border-color: #e8ad58;
+  color: #79430e;
+  background: linear-gradient(110deg, #fff0d9, #fff9ed);
+  box-shadow: inset 4px 0 #e99524;
+  font-weight: 750;
+}
+
+.attendance-day select.attendance-status-absent {
+  border-color: #e39b9b;
+  color: #812c34;
+  background: linear-gradient(110deg, #fde7e7, #fff4f3);
+  box-shadow: inset 4px 0 #d94d56;
+  font-weight: 750;
+}
+
+.attendance-day select.attendance-status-full:focus-visible {
+  box-shadow: inset 4px 0 #35a663, 0 0 0 3px rgb(53 166 99 / 18%);
+}
+
+.attendance-day select.attendance-status-half:focus-visible {
+  box-shadow: inset 4px 0 #e99524, 0 0 0 3px rgb(233 149 36 / 18%);
+}
+
+.attendance-day select.attendance-status-absent:focus-visible {
+  box-shadow: inset 4px 0 #d94d56, 0 0 0 3px rgb(217 77 86 / 18%);
+}
+
+.attendance-day select option[value='FULL_DAY'] {
+  color: #155a37;
+  background: #e1f5e8;
+}
+
+.attendance-day select option[value='HALF_DAY'] {
+  color: #79430e;
+  background: #fff0d9;
+}
+
+.attendance-day select option[value='ABSENT'] {
+  color: #812c34;
+  background: #fde7e7;
+}
+
 .attendance-day-advance {
   display: inline-flex;
   align-items: center;
@@ -1044,7 +1253,7 @@
   gap: 4px;
   width: 100%;
   padding: 5px 6px;
-  border: 1px solid rgb(38 48 59 / 8%);
+  border: 1px solid #c4d2c4;
   border-radius: 999px;
   color: var(--text-muted);
   background: rgb(38 48 59 / 4%);
@@ -1065,7 +1274,7 @@
 }
 
 .attendance-day-advance-active {
-  border-color: rgb(183 161 109 / 28%);
+  border-color: #b49b66;
   color: #756132;
   background: rgb(190 178 148 / 18%);
 }
@@ -1081,13 +1290,22 @@
 
 .archived-toggle {
   margin-top: 15px;
-  padding: 8px 0;
-  border: 0;
+  padding: 8px 11px;
+  border: 1px solid #c6d3c6;
+  border-radius: 9px;
   color: #687b78;
-  background: transparent;
+  background: #fffefa;
   cursor: pointer;
   font-size: 12px;
   font-weight: 700;
+  transition:
+    border-color 0.2s ease,
+    background 0.2s ease;
+}
+
+.archived-toggle:hover {
+  border-color: #aebfae;
+  background: #f1f4ee;
 }
 
 .archived-toggle span {
@@ -1104,6 +1322,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 9px 11px;
+  border: 1px solid #d2ddd1;
   border-radius: 8px;
   color: #828b89;
   background: #f5f4ef;
@@ -1125,18 +1344,26 @@
   align-items: center;
   gap: 10px;
   padding: 11px 2px;
-  border-top: 1px solid #efede6;
+  border-top: 1px solid #d5dfd4;
 }
 
 .advance-history-row {
+  position: relative;
   grid-template-columns: 38px minmax(0, 1fr) minmax(190px, 0.8fr);
   gap: 12px 14px;
   margin-top: 0;
   padding: 14px;
-  border: 1px solid #e6e8df;
+  border: 1px solid #c3d2c3;
   border-radius: 14px;
   background: linear-gradient(135deg, #fffefa, #f7f8f3);
   box-shadow: 0 5px 16px rgb(35 43 50 / 5%);
+  animation:
+    hrms-card-enter 0.46s cubic-bezier(0.2, 0.7, 0.2, 1) both,
+    hrms-card-flow 6.4s ease-in-out 0.46s infinite;
+  transition:
+    transform 0.24s cubic-bezier(0.2, 0.7, 0.2, 1),
+    border-color 0.24s ease,
+    box-shadow 0.24s ease;
 }
 
 .advance-history-row .advance-row-icon {
@@ -1197,7 +1424,7 @@
   justify-content: center;
   gap: 7px;
   padding: 0 13px;
-  border: 1px solid #dce5dc;
+  border: 1px solid #b9cbb9;
   border-radius: 10px;
   color: #3f5d53;
   background: #f1f5f0;
@@ -1251,9 +1478,9 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1px;
   overflow: hidden;
-  border: 1px solid #dce8da;
+  border: 1px solid #bfcfbe;
   border-radius: 9px;
-  background: #dce8da;
+  background: #cbdac9;
 }
 
 .settlement-detail > div {
@@ -1426,6 +1653,86 @@
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes hrms-panel-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes hrms-card-enter {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+    scale: 0.995;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+@keyframes hrms-card-flow {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -1.5px;
+  }
+}
+
+@keyframes hrms-edge-flow {
+  0%,
+  100% {
+    background-position: 0 0;
+  }
+  50% {
+    background-position: 0 100%;
+  }
+}
+
+.worker-list > :nth-child(2),
+.attendance-list > :nth-child(2),
+.payroll-list > :nth-child(2),
+.payroll-summary > :nth-child(2),
+.advance-list > :nth-child(2) {
+  animation-delay: 45ms, 505ms;
+}
+
+.worker-list > :nth-child(3),
+.attendance-list > :nth-child(3),
+.payroll-list > :nth-child(3),
+.payroll-summary > :nth-child(3),
+.advance-list > :nth-child(3) {
+  animation-delay: 90ms, 550ms;
+}
+
+.worker-list > :nth-child(4),
+.attendance-list > :nth-child(4),
+.payroll-list > :nth-child(4),
+.advance-list > :nth-child(4) {
+  animation-delay: 135ms, 595ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hrms-page *,
+  .hrms-page *::before,
+  .hrms-page *::after,
+  .hrms-dialog {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
   }
 }
 

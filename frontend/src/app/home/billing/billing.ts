@@ -675,7 +675,7 @@ export class Billing {
       reference: '',
       description: '',
       quantity: '1',
-      unit: 'Espèce',
+      unit: 'pec',
       unitPrice: '',
       deliveryDriver: '',
       deliveredOn: '',

@@ -74,6 +74,27 @@ describe('Hrms', () => {
     expect(api.setAttendance).toHaveBeenCalledWith(worker.id, Object.keys(worker.attendance)[0], 'FULL_DAY');
   });
 
+  it('colors the attendance selector for full days, half days, and absences', async () => {
+    const worker = makeWorker();
+    api.workersStore.push(worker);
+    api.payrollStore.push(makePayroll(worker));
+    await mount();
+
+    for (const [status, statusClass] of [
+      ['FULL_DAY', 'attendance-status-full'],
+      ['HALF_DAY', 'attendance-status-half'],
+      ['ABSENT', 'attendance-status-absent'],
+    ] as const) {
+      const attendance = element().querySelector('.attendance-day select') as HTMLSelectElement;
+      attendance.value = status;
+      attendance.dispatchEvent(new Event('change', { bubbles: true }));
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(element().querySelector('.attendance-day select')?.classList.contains(statusClass)).toBe(true);
+    }
+  });
+
   it('opens the advance form for a worker from attendance logging', async () => {
     const worker = makeWorker();
     api.workersStore.push(worker);
@@ -268,8 +289,14 @@ describe('Hrms', () => {
 
   it('prints a single worker payroll slip with attendance, pay totals, and signatures', async () => {
     const worker = makeWorker();
+    const mondayAdvance = makeAdvance(worker, 31, worker.createdWeek, 'Transport');
+    const secondMondayAdvance = makeAdvance(worker, 32, worker.createdWeek, 'Repas');
+    const wednesdayAdvance = makeAdvance(worker, 33, shiftedDate(worker.createdWeek, 2), 'Urgence');
+    secondMondayAdvance.amount = 40;
+    wednesdayAdvance.amount = 15;
     api.workersStore.push(worker);
     api.payrollStore.push(makePayroll(worker));
+    api.advancesStore.push(mondayAdvance, secondMondayAdvance, wednesdayAdvance);
     await mount();
     await clickTab(1);
 
@@ -280,13 +307,53 @@ describe('Hrms', () => {
     fixture.detectChanges();
 
     const slips = element().querySelectorAll('.payroll-print-slip');
+    expect(
+      element().querySelector('.hrms-page')?.lastElementChild?.classList.contains('payroll-print-slips'),
+    ).toBe(true);
     expect(slips).toHaveLength(1);
     expect(slips[0].textContent).toContain(worker.name);
     expect(slips[0].textContent).toContain('Journée complète');
+    const attendanceRows = Array.from(
+      slips[0].querySelectorAll('.payroll-slip-attendance tbody tr'),
+    ) as HTMLTableRowElement[];
+    expect(attendanceRows[0].cells[3].textContent).toContain('25,00 TND');
+    expect(attendanceRows[0].cells[3].textContent).toContain('Transport');
+    expect(attendanceRows[0].cells[3].textContent).toContain('40,00 TND');
+    expect(attendanceRows[0].cells[3].textContent).toContain('Repas');
+    expect(attendanceRows[1].cells[3].textContent).toContain('—');
+    expect(attendanceRows[2].cells[3].textContent).toContain('15,00 TND');
+    expect(attendanceRows[2].cells[3].textContent).toContain('Urgence');
     expect(slips[0].textContent).toContain('Salaire brut acquis');
     expect(slips[0].textContent).toContain('Total payé cette semaine');
     expect(slips[0].textContent).toContain('Signature de l’employeur');
     expect(slips[0].textContent).toContain('Signature du travailleur');
+    expect(print).toHaveBeenCalledOnce();
+
+    window.dispatchEvent(new Event('afterprint'));
+    print.mockRestore();
+    focus.mockRestore();
+  });
+
+  it('prints all workers directly from the isolated print container', async () => {
+    const firstWorker = makeWorker(1, 'Amina Ben Ali');
+    const secondWorker = makeWorker(2, 'Nour Ben Ali');
+    api.workersStore.push(firstWorker, secondWorker);
+    api.payrollStore.push(makePayroll(firstWorker), makePayroll(secondWorker));
+    await mount();
+    await clickTab(1);
+
+    const print = vi.spyOn(window, 'print').mockImplementation(() => undefined);
+    const focus = vi.spyOn(window, 'focus').mockImplementation(() => undefined);
+    (element().querySelector('.hrms-heading-actions button:nth-of-type(2)') as HTMLButtonElement).click();
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    fixture.detectChanges();
+
+    const slips = element().querySelectorAll('.payroll-print-slip');
+    expect(slips).toHaveLength(2);
+    expect(slips[0].textContent).toContain(firstWorker.name);
+    expect(slips[1].textContent).toContain(secondWorker.name);
+    expect(slips[0].classList.contains('payroll-print-slip-last')).toBe(false);
+    expect(slips[1].classList.contains('payroll-print-slip-last')).toBe(true);
     expect(print).toHaveBeenCalledOnce();
 
     window.dispatchEvent(new Event('afterprint'));

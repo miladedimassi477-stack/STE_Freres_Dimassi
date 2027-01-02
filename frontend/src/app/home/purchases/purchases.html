@@ -1,7 +1,7 @@
 <main class="purchases-page" aria-labelledby="purchases-title">
   <header class="purchases-hero">
     <div>
-      <p class="purchases-eyebrow">GESTION FINANCIÈRE · ACHATS</p>
+      <p class="purchases-eyebrow"><span aria-hidden="true"></span> GESTION FINANCIÈRE · ACHATS</p>
       <h1 id="purchases-title">Factures reçues</h1>
       <p>Retrouvez les factures fournisseurs et suivez les paiements effectués.</p>
     </div>
@@ -10,19 +10,36 @@
     </button>
   </header>
 
-  <section class="purchases-global-total" aria-label="Montant restant global">
-    <span class="purchases-total-icon" aria-hidden="true">↘</span>
-    <div>
-      <p>RESTE À PAYER · TOUTES LES FACTURES</p>
-      @if (loading()) {
-        <strong class="purchases-total-skeleton" role="status">Chargement…</strong>
-      } @else {
-        @for (total of [globalRemaining()]; track total) {
-          <strong aria-live="polite">{{ formatAmount(total) }} <small>TND</small></strong>
+  <section class="purchases-overview" aria-label="Vue d’ensemble des factures">
+    <article class="purchases-stat-card purchases-stat-count">
+      <span class="purchases-stat-icon" aria-hidden="true">▤</span>
+      <div><p>Factures archivées</p><strong>{{ loading() ? '—' : invoices().length }}</strong></div>
+      <small>Dossiers fournisseurs</small>
+    </article>
+    <article class="purchases-stat-card purchases-stat-invoiced">
+      <span class="purchases-stat-icon" aria-hidden="true">↗</span>
+      <div><p>Montant facturé</p><strong>{{ loading() ? '—' : formatAmount(totalInvoiced()) }} <small>TND</small></strong></div>
+      <small>Total de toutes les factures</small>
+    </article>
+    <article class="purchases-stat-card purchases-stat-paid">
+      <span class="purchases-stat-icon" aria-hidden="true">✓</span>
+      <div><p>Déjà payé</p><strong>{{ loading() ? '—' : formatAmount(totalPaid()) }} <small>TND</small></strong></div>
+      <small>{{ settledCount() }} facture(s) soldée(s)</small>
+    </article>
+    <article class="purchases-global-total" aria-label="Montant restant global">
+      <span class="purchases-total-icon" aria-hidden="true">⌛</span>
+      <div>
+        <p>Reste à payer</p>
+        @if (loading()) {
+          <strong class="purchases-total-skeleton" role="status">Chargement…</strong>
+        } @else {
+          @for (total of [globalRemaining()]; track total) {
+            <strong aria-live="polite">{{ formatAmount(total) }} <small>TND</small></strong>
+          }
         }
-      }
-    </div>
-    <span class="purchases-total-caption">Total indépendant des filtres</span>
+      </div>
+      <span class="purchases-total-caption">Toutes les factures</span>
+    </article>
   </section>
 
   @if (loadError()) {
@@ -73,7 +90,7 @@
       <div class="purchases-empty">
         <span aria-hidden="true">▧</span>
         <h3>Aucune facture reçue</h3>
-        <p>Ajoutez une photo de facture pour suivre vos achats et règlements.</p>
+        <p>Ajoutez une facture pour suivre vos achats et règlements.</p>
         <button type="button" (click)="openCreateDialog()">Ajouter une facture</button>
       </div>
     } @else if (filteredInvoices().length === 0) {
@@ -83,11 +100,13 @@
       </div>
     } @else {
       <div class="purchases-grid">
-        @for (invoice of filteredInvoices(); track invoice.id) {
+        @for (invoice of filteredInvoices(); track invoice.id; let invoiceIndex = $index) {
           <article
             class="purchase-card"
             [class.purchase-card-paid]="invoice.status === 'PAID'"
+            [class.purchase-card-balance-due]="invoice.status !== 'PAID'"
             [class.purchase-card-partial]="invoice.status === 'PARTIAL'"
+            [style.--invoice-index]="invoiceIndex"
           >
             <button
               class="purchase-card-image-button"
@@ -229,11 +248,10 @@
           </header>
           <form (submit)="saveInvoice($event)">
             <label class="purchase-image-picker">
-              <span>Photo de la facture {{ dialog() === 'edit' ? '(facultative)' : '*' }}</span>
+              <span>Photo de la facture (facultative)</span>
               <input
                 type="file"
                 accept="image/*"
-                [attr.aria-required]="dialog() === 'create' ? 'true' : null"
                 (change)="chooseImage($event)"
               />
               @if (imagePreview()) {
@@ -241,7 +259,7 @@
               } @else if (dialog() === 'edit' && selectedInvoice(); as invoice) {
                 <img [src]="invoiceImageUrl(invoice)" alt="Photo actuelle de la facture" />
               } @else {
-                <span class="purchase-image-placeholder">Choisir une photo JPG ou PNG · 10 Mo maximum</span>
+                <span class="purchase-image-placeholder">Aucune photo choisie · une image par défaut sera utilisée.</span>
               }
             </label>
             <label><span>Montant total à payer (TND) *</span><input type="number" min="0.001" step="0.001" required [value]="invoiceDraft().totalAmount" (input)="updateInvoiceDraft('totalAmount', $event)" /></label>

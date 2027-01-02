@@ -24,6 +24,7 @@ import com.stedimassi.workspace.user.AppUserRepository;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.HttpStatus;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.server.ResponseStatusException;
 
 class IsuzuServiceTest {
@@ -60,6 +61,7 @@ class IsuzuServiceTest {
 
         assertEquals("ISZ-001", result.reference());
         assertThat(result.documentNumber()).matches("\\d{8}");
+        assertEquals("pec", result.unit());
         assertThat(result.documentCode()).matches("ISZ-[0-9A-F]{32}");
         assertEquals("Plateau 6 mètres", result.description());
         assertEquals(new BigDecimal("12.500"), result.tonnage());
@@ -325,6 +327,50 @@ class IsuzuServiceTest {
     }
 
     @Test
+    void updatesDocumentDetailsForSelectedVehicles() {
+        IsuzuVehicle first = deliveredVehicle("ISZ-404", "200.000");
+        IsuzuVehicle second = deliveredVehicle("ISZ-405", "300.000");
+        ReflectionTestUtils.setField(first, "id", 4L);
+        ReflectionTestUtils.setField(second, "id", 5L);
+        when(vehicles.findAllByIdInForUpdate(List.of(4L, 5L))).thenReturn(List.of(first, second));
+        when(vehicles.existsByDocumentNumberAndIdNotIn("CUSTOM-404", List.of(4L, 5L)))
+                .thenReturn(false);
+        when(vehicles.existsByDocumentNumberAndIdNotIn("CUSTOM-405", List.of(4L, 5L)))
+                .thenReturn(false);
+        when(vehicles.saveAll(List.of(first, second))).thenReturn(List.of(first, second));
+
+        var result = service.updateDocumentDetails(new IsuzuDtos.DocumentDetailsRequest(List.of(
+                new IsuzuDtos.DocumentDetailsEntry(4L, " CUSTOM-404 ", " pce "),
+                new IsuzuDtos.DocumentDetailsEntry(5L, " CUSTOM-405 ", " kg ")
+        )));
+
+        assertEquals("CUSTOM-404", first.getDocumentNumber());
+        assertEquals("pce", first.getUnit());
+        assertEquals("CUSTOM-405", second.getDocumentNumber());
+        assertEquals("kg", second.getUnit());
+        assertEquals(List.of("CUSTOM-404", "CUSTOM-405"),
+                result.stream().map(IsuzuDtos.VehicleResponse::documentNumber).toList());
+        verify(vehicles).saveAll(List.of(first, second));
+    }
+
+    @Test
+    void rejectsADocumentNumberAlreadyAssignedToAnotherVehicle() {
+        IsuzuVehicle vehicle = deliveredVehicle("ISZ-405", "200.000");
+        when(vehicles.findAllByIdInForUpdate(List.of(4L))).thenReturn(List.of(vehicle));
+        when(vehicles.existsByDocumentNumberAndIdNotIn("20261299", List.of(4L))).thenReturn(true);
+
+        ResponseStatusException error = assertThrows(
+                ResponseStatusException.class,
+                () -> service.updateDocumentDetails(new IsuzuDtos.DocumentDetailsRequest(List.of(
+                        new IsuzuDtos.DocumentDetailsEntry(4L, "20261299", "pec")
+                )))
+        );
+
+        assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
+        verify(vehicles, never()).saveAll(any());
+    }
+
+    @Test
     void returnsADeliveryNoteForAnUnpaidDeliveredVehicle() {
         IsuzuVehicle vehicle = deliveredVehicle("ISZ-403", "200.000");
         when(vehicles.findById(4L)).thenReturn(Optional.of(vehicle));
@@ -333,6 +379,7 @@ class IsuzuServiceTest {
 
         assertEquals("20261206", bill.billNumber());
         assertEquals("20261206", bill.documentNumber());
+        assertEquals("pec", bill.unit());
         assertThat(bill.documentCode()).matches("ISZ-[0-9A-F]{32}");
         assertEquals("ISZ-403", bill.vehicleReference());
         assertEquals(new BigDecimal("200.000"), bill.amount());

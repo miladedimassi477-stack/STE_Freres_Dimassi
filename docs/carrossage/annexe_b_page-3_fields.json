@@ -1,0 +1,36 @@
+{
+  "source_svg": "annexe_b_page-3.svg",
+  "output_svg": "annexe_b_page-3_filled.svg",
+  "coordinate_system": "SVG viewBox units (0 0 595.275591 841.889764)",
+  "text_style": {
+    "font-family": "Times New Roman, Liberation Serif, serif",
+    "font-size": 11,
+    "fill": "#000000"
+  },
+  "fields": [
+    {
+      "id": "articles",
+      "label": "Numbers of the articles the vehicle must comply with",
+      "value": "",
+      "x": 330,
+      "y": 81,
+      "max_width": 167
+    },
+    {
+      "id": "fait_a",
+      "label": "Fait a (place)",
+      "value": "",
+      "x": 333,
+      "y": 212,
+      "max_width": 97
+    },
+    {
+      "id": "date_le",
+      "label": "Le (date, DD/MM/YYYY)",
+      "value": "",
+      "x": 450,
+      "y": 212,
+      "max_width": 97
+    }
+  ]
+}

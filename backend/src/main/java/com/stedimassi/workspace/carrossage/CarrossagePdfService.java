@@ -28,7 +28,7 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 public class CarrossagePdfService {
     private static final String THIRD_PAGE_TEMPLATE_PATH = "templates/Carrossage_page_3.pdf";
-    private static final float BASE_FONT_SIZE = 9.5f;
+    private static final float BASE_FONT_SIZE = 10f;
     private static final float TEXT_STROKE_WIDTH = 0.2f;
 
     private final ObjectMapper objectMapper;

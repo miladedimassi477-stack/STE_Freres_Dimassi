@@ -1,0 +1,2 @@
+ALTER TABLE isuzu_vehicle
+    ADD COLUMN unit VARCHAR(32) NOT NULL DEFAULT 'pec';

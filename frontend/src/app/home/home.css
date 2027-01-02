@@ -4100,6 +4100,15 @@
   grid-column: 1 / -1;
 }
 
+.isuzu-document-details-save,
+.isuzu-document-details-message {
+  grid-column: 1 / -1;
+}
+
+.isuzu-document-details-save {
+  justify-self: start;
+}
+
 .isuzu-invoice-editor-grid fieldset.isuzu-invoice-line-editor {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
@@ -7174,4 +7183,298 @@
   .isuzu-page:not(.isuzu-analytics-only) .isuzu-kpi-grid {
     grid-template-columns: 1fr;
   }
+}
+
+.workspace-main .isuzu-page {
+  --isuzu-edge: #c8d7dc;
+  --isuzu-edge-strong: #a9c0c8;
+  --isuzu-ink: #193b49;
+  --isuzu-motion: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.workspace-main .isuzu-page:not(.isuzu-analytics-only) .isuzu-panel,
+.workspace-main .isuzu-page:not(.isuzu-analytics-only) .isuzu-product-frequency {
+  border-color: var(--isuzu-edge);
+  box-shadow: 0 10px 28px rgb(22 57 70 / 7%), inset 0 1px rgb(255 255 255 / 90%);
+  transition:
+    border-color 240ms ease,
+    box-shadow 240ms ease,
+    background-color 240ms ease;
+}
+
+.workspace-main .isuzu-page:not(.isuzu-analytics-only) .isuzu-panel:hover,
+.workspace-main .isuzu-page:not(.isuzu-analytics-only) .isuzu-product-frequency:hover {
+  border-color: var(--isuzu-edge-strong);
+  box-shadow: 0 14px 32px rgb(22 57 70 / 10%), inset 0 1px rgb(255 255 255 / 90%);
+}
+
+.workspace-main .isuzu-page:not(.isuzu-analytics-only) .isuzu-vehicle-panel {
+  border: 1px solid var(--isuzu-edge-strong);
+  border-radius: 18px;
+}
+
+.workspace-main .isuzu-page:not(.isuzu-analytics-only) .isuzu-vehicle-panel .isuzu-panel-heading {
+  border-bottom-color: var(--isuzu-edge);
+  background:
+    radial-gradient(ellipse at 92% 10%, rgb(91 183 211 / 13%), transparent 32%),
+    linear-gradient(115deg, #edf6f8, #fff 72%, #f3f8f9);
+}
+
+.workspace-main .isuzu-page:not(.isuzu-analytics-only) .isuzu-check-panel,
+.workspace-main .isuzu-page:not(.isuzu-analytics-only) .isuzu-check-history {
+  border: 1px solid var(--isuzu-edge);
+  border-radius: 16px;
+}
+
+.workspace-main .isuzu-page:not(.isuzu-analytics-only) .isuzu-check-panel {
+  border-top: 3px solid #34778b;
+}
+
+.workspace-main .isuzu-page:not(.isuzu-analytics-only) .isuzu-check-history {
+  border-top: 3px solid #4f846e;
+}
+
+.workspace-main .isuzu-page .isuzu-button {
+  min-height: 40px;
+  padding: 9px 14px;
+  border: 1px solid #aebfc6;
+  border-radius: 11px;
+  box-shadow: 0 3px 8px rgb(24 57 69 / 8%);
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.01em;
+  transition:
+    transform 230ms var(--isuzu-motion),
+    border-color 230ms ease,
+    box-shadow 230ms ease,
+    background 230ms ease,
+    color 230ms ease,
+    filter 230ms ease;
+}
+
+.workspace-main .isuzu-page .isuzu-button-primary {
+  border-color: #15566b;
+  background: linear-gradient(135deg, #287f93, #175e73);
+  box-shadow: 0 5px 13px rgb(24 97 117 / 19%);
+}
+
+.workspace-main .isuzu-page .isuzu-button-check {
+  border-color: #2b6174;
+  background: linear-gradient(135deg, #397e91, #285e73);
+  box-shadow: 0 5px 13px rgb(38 94 112 / 18%);
+}
+
+.workspace-main .isuzu-page .isuzu-button-secondary {
+  border-color: #bdcdd2;
+  color: #355563;
+  background: linear-gradient(180deg, #fff, #f3f7f8);
+}
+
+.workspace-main .isuzu-page .isuzu-button-print {
+  border-color: #acd0ba;
+  color: #17694a;
+  background: linear-gradient(135deg, #eff9f2, #dff1e5);
+}
+
+.workspace-main .isuzu-page .isuzu-button-document {
+  border-color: #c8c0de;
+  color: #554b82;
+  background: linear-gradient(135deg, #f7f5ff, #ece9f8);
+}
+
+.workspace-main .isuzu-page .isuzu-document-actions .isuzu-button-document-delivery {
+  border-color: #185b5b;
+  background: linear-gradient(135deg, #236c6a, #174f5c);
+}
+
+.workspace-main .isuzu-page .isuzu-document-actions .isuzu-button-document-invoice {
+  border-color: #364f67;
+  background: linear-gradient(135deg, #405d75, #2d4359);
+}
+
+.workspace-main .isuzu-page .isuzu-document-actions .isuzu-button-document-quote {
+  border-color: #82683e;
+  background: linear-gradient(135deg, #967746, #715735);
+}
+
+.workspace-main .isuzu-page .isuzu-button:not(:disabled):hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 17px rgb(24 57 69 / 16%);
+  filter: saturate(1.05);
+}
+
+.workspace-main .isuzu-page .isuzu-button:active:not(:disabled) {
+  transform: translateY(0) scale(0.98);
+  box-shadow: 0 2px 5px rgb(24 57 69 / 12%);
+}
+
+.workspace-main .isuzu-page .isuzu-button:focus-visible,
+.workspace-main .isuzu-page input:focus-visible,
+.workspace-main .isuzu-page select:focus-visible,
+.workspace-main .isuzu-page textarea:focus-visible {
+  outline: 3px solid rgb(39 125 148 / 28%);
+  outline-offset: 2px;
+}
+
+.workspace-main .isuzu-page .isuzu-button:disabled {
+  border-color: #d3dcde;
+  background: #e9eeee;
+  box-shadow: none;
+  filter: none;
+}
+
+.workspace-main .isuzu-page:not(.isuzu-analytics-only) .isuzu-form-grid input,
+.workspace-main .isuzu-page:not(.isuzu-analytics-only) .isuzu-delivery-form input,
+.workspace-main .isuzu-page:not(.isuzu-analytics-only) .isuzu-vehicle-status-filter select,
+.workspace-main .isuzu-page .isuzu-month-picker input {
+  border-color: #bdcdd2;
+  border-radius: 10px;
+  transition:
+    border-color 200ms ease,
+    box-shadow 200ms ease,
+    background-color 200ms ease;
+}
+
+.workspace-main .isuzu-page:not(.isuzu-analytics-only) .isuzu-entry-form,
+.workspace-main .isuzu-page:not(.isuzu-analytics-only) .isuzu-status-legend,
+.workspace-main .isuzu-page:not(.isuzu-analytics-only) .isuzu-check-totals,
+.workspace-main .isuzu-page:not(.isuzu-analytics-only) .isuzu-vehicle-search,
+.workspace-main .isuzu-page:not(.isuzu-analytics-only) .isuzu-table-wrap {
+  border: 1px solid #cbd9de;
+  border-radius: 12px;
+}
+
+.workspace-main .isuzu-page:not(.isuzu-analytics-only) .isuzu-allocation-row {
+  border-color: #c6d5da;
+  border-radius: 11px;
+  box-shadow: 0 2px 6px rgb(22 57 70 / 4%);
+  transition:
+    transform 220ms var(--isuzu-motion),
+    border-color 220ms ease,
+    box-shadow 220ms ease,
+    background-color 220ms ease;
+}
+
+.workspace-main .isuzu-page:not(.isuzu-analytics-only) .isuzu-allocation-row:hover {
+  transform: translateY(-1px);
+  border-color: #91b6c1;
+  box-shadow: 0 5px 12px rgb(22 57 70 / 8%);
+}
+
+.workspace-main .isuzu-page:not(.isuzu-analytics-only) .isuzu-table-wrap {
+  overflow: auto;
+  box-shadow: 0 4px 14px rgb(22 57 70 / 4%);
+}
+
+.workspace-main .isuzu-page:not(.isuzu-analytics-only) .isuzu-table thead th {
+  border-bottom: 1px solid #cbd9de;
+}
+
+.workspace-main .isuzu-page:not(.isuzu-analytics-only) .isuzu-table tbody td {
+  border-bottom: 1px solid #e1e9eb;
+}
+
+.isuzu-home-card .isuzu-page.isuzu-analytics-only .isuzu-kpi {
+  border-color: #cbd7d6;
+  box-shadow: 0 6px 16px rgb(31 66 66 / 6%);
+}
+
+.isuzu-home-card .isuzu-page.isuzu-analytics-only .isuzu-kpi-yard {
+  border-color: #b9dbe3;
+}
+
+.isuzu-home-card .isuzu-page.isuzu-analytics-only .isuzu-kpi-delivered,
+.isuzu-home-card .isuzu-page.isuzu-analytics-only .isuzu-kpi-collected {
+  border-color: #d8d0b8;
+}
+
+.isuzu-home-card .isuzu-page.isuzu-analytics-only .isuzu-kpi-balance,
+.isuzu-home-card .isuzu-page.isuzu-analytics-only .isuzu-kpi-unpaid-products {
+  border-color: #e2c8bc;
+}
+
+.isuzu-home-card .isuzu-product-frequency {
+  border-color: #c8d7dc;
+  box-shadow: 0 8px 22px rgb(22 57 70 / 6%);
+}
+
+.isuzu-home-card .isuzu-product-frequency-table th,
+.isuzu-home-card .isuzu-product-frequency-table td {
+  border-bottom-color: #dce6e8;
+}
+
+.workspace-main .isuzu-page .isuzu-invoice-dialog {
+  border: 1px solid #b9cbd1;
+  border-radius: 20px;
+  background: linear-gradient(145deg, #f8fbfc, #eef4f5);
+  box-shadow: 0 24px 72px rgb(18 49 62 / 28%);
+}
+
+.workspace-main .isuzu-page .isuzu-invoice-editor {
+  border: 1px solid #c5d4d8;
+  border-radius: 15px;
+  background: #fff;
+  box-shadow: 0 8px 22px rgb(24 57 69 / 6%);
+}
+
+.workspace-main .isuzu-page .isuzu-invoice-editor-grid fieldset {
+  border-color: #c7d6da;
+  border-radius: 12px;
+  background: linear-gradient(145deg, #fff, #f8fbfb);
+  box-shadow: inset 0 1px rgb(255 255 255 / 90%);
+}
+
+.workspace-main .isuzu-page .isuzu-invoice-editor-grid input,
+.workspace-main .isuzu-page .isuzu-invoice-editor-grid textarea {
+  border-color: #bdcdd2;
+  border-radius: 9px;
+  transition:
+    border-color 200ms ease,
+    box-shadow 200ms ease,
+    background-color 200ms ease;
+}
+
+.workspace-main .isuzu-page .isuzu-invoice-editor-grid input:focus,
+.workspace-main .isuzu-page .isuzu-invoice-editor-grid textarea:focus {
+  border-color: #568fa0;
+  outline: 0;
+  background: #fff;
+  box-shadow: 0 0 0 3px rgb(39 125 148 / 12%);
+}
+
+.workspace-main .isuzu-page .isuzu-document-details-save {
+  min-width: 210px;
+}
+
+.workspace-main .isuzu-page .isuzu-printable-bill {
+  border-color: #c5d2d7;
+  border-radius: 16px;
+  box-shadow: 0 14px 34px rgb(22 57 70 / 9%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workspace-main .isuzu-page .isuzu-button,
+  .workspace-main .isuzu-page .isuzu-allocation-row,
+  .workspace-main .isuzu-page .isuzu-panel,
+  .workspace-main .isuzu-page .isuzu-product-frequency,
+  .workspace-main .isuzu-page .isuzu-invoice-editor-grid input,
+  .workspace-main .isuzu-page .isuzu-invoice-editor-grid textarea {
+    transition: none;
+  }
+}
+
+.workspace-main .purchases-page .purchase-card-balance-due {
+  border-color: #e6ca82;
+  background: #fff6dc;
+}
+
+.workspace-main .purchases-page .purchase-card-paid {
+  border-color: #a8d1ae;
+  background: #eaf7eb;
+}
+
+.workspace-main .purchases-page .purchase-card-balance-due .purchase-status-partial {
+  border-color: #eed58f;
+  color: #946513;
+  background: #fff5d9;
 }

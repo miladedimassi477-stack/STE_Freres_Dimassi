@@ -44,10 +44,73 @@ describe('Purchases', () => {
 
     const card = fixture.nativeElement.querySelector('.purchase-card') as HTMLElement;
     expect(card.classList.contains('purchase-card-paid')).toBe(true);
+    expect(card.classList.contains('purchase-card-balance-due')).toBe(false);
     expect(card.classList.contains('purchase-card-partial')).toBe(false);
   });
 
-  it('does not let the cleared file picker block invoice validation', () => {
+  it('marks unpaid and partially paid invoice cards with the balance-due style', async () => {
+    await mountInvoices([
+      invoice(),
+      { ...invoice(), id: 2, status: 'PARTIAL', paidAmount: 35, remainingAmount: 65 },
+    ]);
+
+    const cards = fixture.nativeElement.querySelectorAll('.purchase-card') as NodeListOf<HTMLElement>;
+    expect(cards).toHaveLength(2);
+    expect(cards[0].classList.contains('purchase-card-balance-due')).toBe(true);
+    expect(cards[1].classList.contains('purchase-card-balance-due')).toBe(true);
+    expect(Array.from(cards).some((card) => card.classList.contains('purchase-card-partial'))).toBe(true);
+  });
+
+  it('replaces invoice details with the edit form', async () => {
+    await mountInvoices([invoice()]);
+    const element = fixture.nativeElement as HTMLElement;
+    const detailDialog = element.querySelector('dialog') as HTMLDialogElement;
+    Object.defineProperty(detailDialog, 'showModal', {
+      value: vi.fn(() => detailDialog.setAttribute('open', '')),
+    });
+    Object.defineProperty(detailDialog, 'close', {
+      value: vi.fn(() => detailDialog.removeAttribute('open')),
+    });
+
+    (element.querySelector('.purchase-card-open') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (element.querySelector('.purchase-detail-actions button:not(.purchase-primary-action)') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(detailDialog.open).toBe(false);
+    expect(element.querySelector('.purchase-form-dialog h2')?.textContent).toContain('Modifier la facture');
+  });
+
+  it('replaces invoice details with the payment form', async () => {
+    await mountInvoices([invoice()]);
+    const element = fixture.nativeElement as HTMLElement;
+    const detailDialog = element.querySelector('dialog') as HTMLDialogElement;
+    Object.defineProperty(detailDialog, 'showModal', {
+      value: vi.fn(() => detailDialog.setAttribute('open', '')),
+    });
+    Object.defineProperty(detailDialog, 'close', {
+      value: vi.fn(() => detailDialog.removeAttribute('open')),
+    });
+
+    (element.querySelector('.purchase-card-open') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (element.querySelector('.purchase-detail-actions .purchase-primary-action') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(detailDialog.open).toBe(false);
+    expect(element.querySelector('.purchase-form-dialog h2')?.textContent).toContain('Ajouter un paiement');
+  });
+
+  it('creates an invoice with a default image when no photo is selected', async () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+      fillRect: vi.fn(),
+      strokeRect: vi.fn(),
+      fillText: vi.fn(),
+    } as unknown as CanvasRenderingContext2D);
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((callback) => {
+      callback(new Blob(['default image'], { type: 'image/jpeg' }));
+    });
+
     const element = fixture.nativeElement as HTMLElement;
     (element.querySelector('.purchases-add-button') as HTMLButtonElement).click();
     fixture.detectChanges();
@@ -58,15 +121,14 @@ describe('Purchases', () => {
     amountInput.value = '100';
     amountInput.dispatchEvent(new Event('input', { bubbles: true }));
     form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
-    fixture.detectChanges();
+    await fixture.whenStable();
 
     expect(fileInput.required).toBe(false);
-    expect(fileInput.getAttribute('aria-required')).toBe('true');
+    expect(fileInput.hasAttribute('aria-required')).toBe(false);
     expect(fileInput.checkValidity()).toBe(true);
-    expect(element.querySelector('.purchase-form-error')?.textContent).toContain(
-      'Ajoutez une photo de la facture.',
-    );
-    expect(api.createFacture).not.toHaveBeenCalled();
+    expect(api.createFacture).toHaveBeenCalledOnce();
+    expect(api.createFacture.mock.calls[0][0].image.name).toBe('facture-sans-photo.jpg');
+    expect(api.createFacture.mock.calls[0][0].image.type).toBe('image/jpeg');
   });
 
   it('keeps a selected photo attached when creating an invoice', async () => {
@@ -114,6 +176,15 @@ describe('Purchases', () => {
     expect(api.createFacture.mock.calls[0][0].image.name).toBe('facture.jpg');
     expect(api.createFacture.mock.calls[0][0].image.type).toBe('image/jpeg');
   });
+
+  async function mountInvoices(invoices: PurchaseInvoice[]): Promise<void> {
+    fixture.destroy();
+    api.getFactures.mockResolvedValue(invoices);
+    fixture = TestBed.createComponent(Purchases);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+  }
 });
 
 function createApi() {

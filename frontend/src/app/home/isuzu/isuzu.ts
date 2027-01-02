@@ -2,8 +2,10 @@ import { HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
   ElementRef,
+  EventEmitter,
   HostListener,
   Input,
+  Output,
   ViewChild,
   computed,
   inject,
@@ -11,6 +13,7 @@ import {
 } from '@angular/core';
 import {
   IsuzuApi,
+  IsuzuDocumentDetailsUpdate,
   IsuzuDashboard,
   IsuzuInvoice,
   IsuzuVehicle,
@@ -105,6 +108,13 @@ export class Isuzu {
   @ViewChild('invoiceDialog') private invoiceDialog?: ElementRef<HTMLDialogElement>;
 
   @Input() analyticsOnly = false;
+  @Input()
+  set analyticsMonth(month: string) {
+    if (month === this.selectedMonth()) return;
+    this.selectedMonth.set(month);
+    void this.loadDashboard();
+  }
+  @Output() readonly analyticsMonthChange = new EventEmitter<string>();
   protected readonly selectedMonth = signal(this.monthKey(new Date()));
   protected readonly maxMonth = this.monthKey(new Date());
   protected readonly maxDate = this.today();
@@ -131,6 +141,18 @@ export class Isuzu {
   protected readonly invoice = signal(false);
   protected readonly documentKind = signal<DocumentKind>('DELIVERY');
   protected readonly invoiceDraft = signal<InvoiceDraft>(this.createEmptyInvoiceDraft());
+  protected readonly documentNumberVehicleId = signal<number | null>(null);
+  protected readonly documentDetailsSaving = signal(false);
+  protected readonly documentDetailsError = signal('');
+  protected readonly documentDetailsFeedback = signal('');
+  protected readonly documentDetailsChanged = computed(() => {
+    const savedVehicles = new Map(this.vehicles().map((vehicle) => [vehicle.id, vehicle]));
+    return this.invoiceDraft().items.some((item) => {
+      const saved = savedVehicles.get(item.vehicleId);
+      return saved !== undefined
+        && (item.documentNumber !== saved.documentNumber || item.unit !== saved.unit);
+    });
+  });
   protected readonly invoicePaid = computed(() => {
     const items = this.invoiceDraft().items;
     return items.length > 0 && items.every((item) => Boolean(item.paidOn));
@@ -217,7 +239,7 @@ export class Isuzu {
     const months = Array.from({ length: 12 }, (_, index) => {
       const date = new Date(
         selectedDate.getFullYear(),
-        selectedDate.getMonth() - (11 - index),
+        this.analyticsOnly ? index : selectedDate.getMonth() - (11 - index),
         1,
         12,
       );
@@ -353,7 +375,7 @@ export class Isuzu {
         { header: 'Date reçue', value: (check) => check.receivedOn },
         { header: 'Montant', value: (check) => check.amount },
         { header: 'Enregistré par', value: (check) => check.recordedBy },
-        { header: 'N° d’ordre', value: (check) => check.vehicles.map((vehicle) => vehicle.documentNumber).join('; ') },
+        { header: 'N° document', value: (check) => check.vehicles.map((vehicle) => vehicle.documentNumber).join('; ') },
       ],
     );
   }
@@ -369,6 +391,7 @@ export class Isuzu {
       return;
     }
     this.selectedMonth.set(month);
+    if (this.analyticsOnly) this.analyticsMonthChange.emit(month);
     void this.loadDashboard();
   }
 
@@ -628,6 +651,7 @@ export class Isuzu {
             vehicleReference: vehicle.reference,
             documentCode: vehicle.documentCode,
             documentNumber: vehicle.documentNumber,
+            unit: vehicle.unit || 'pec',
             description: vehicle.description,
             tonnage: vehicle.tonnage,
             vehicleType: vehicle.vehicleType,
@@ -642,6 +666,10 @@ export class Isuzu {
       });
       this.documentKind.set(kind);
       this.invoiceDraft.set(this.createInvoiceDraft(bills, kind, bills[0].bill.documentNumber));
+      this.documentNumberVehicleId.set(vehicleIds.length === 1 ? vehicleIds[0] : null);
+      this.documentDetailsSaving.set(false);
+      this.documentDetailsError.set('');
+      this.documentDetailsFeedback.set('');
       this.invoice.set(true);
       const dialog = this.invoiceDialog?.nativeElement;
       if (!dialog) throw new Error('The invoice dialog is not available.');
@@ -654,12 +682,14 @@ export class Isuzu {
   }
 
   protected closeInvoice(): void {
+    if (this.documentDetailsSaving()) return;
     const dialog = this.invoiceDialog?.nativeElement;
     if (dialog?.open) {
       dialog.close();
     } else {
       this.invoice.set(false);
     }
+    this.clearDocumentNumberEdit();
     this.invoiceError.set('');
   }
 
@@ -669,13 +699,94 @@ export class Isuzu {
 
   protected handleInvoiceDialogClose(): void {
     this.invoice.set(false);
+    this.clearDocumentNumberEdit();
+  }
+
+  protected preventInvoiceCloseWhileSaving(event: Event): void {
+    if (this.documentDetailsSaving()) event.preventDefault();
   }
 
   protected updateInvoiceField(field: Exclude<keyof InvoiceDraft, 'items'>, event: Event): void {
-    if (field === 'invoiceNumber') return;
+    if (field === 'invoiceNumber' && this.documentNumberVehicleId() === null) return;
     const target = event.target;
     if (!(target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement)) return;
-    this.invoiceDraft.update((draft) => ({ ...draft, [field]: target.value }));
+    this.invoiceDraft.update((draft) => ({
+      ...draft,
+      [field]: target.value,
+      ...(field === 'invoiceNumber'
+        ? {
+            items: draft.items.map((item) =>
+              item.vehicleId === this.documentNumberVehicleId()
+                ? { ...item, documentNumber: target.value }
+                : item,
+            ),
+          }
+        : {}),
+    }));
+    if (field === 'invoiceNumber') {
+      this.documentDetailsError.set('');
+      this.documentDetailsFeedback.set('');
+    }
+  }
+
+  protected async saveDocumentDetails(): Promise<void> {
+    if (this.documentDetailsSaving()) return;
+    const savedVehicles = new Map(this.vehicles().map((vehicle) => [vehicle.id, vehicle]));
+    const changes: IsuzuDocumentDetailsUpdate[] = this.invoiceDraft().items
+      .filter((item) => {
+        const saved = savedVehicles.get(item.vehicleId);
+        return saved !== undefined
+          && (item.documentNumber !== saved.documentNumber || item.unit !== saved.unit);
+      })
+      .map((item) => ({
+        vehicleId: item.vehicleId,
+        documentNumber: item.documentNumber.trim(),
+        unit: item.unit.trim(),
+      }));
+    if (changes.length === 0) return;
+    if (changes.some((item) =>
+      !item.documentNumber || item.documentNumber.length > 32 || !item.unit || item.unit.length > 32,
+    )) {
+      this.documentDetailsError.set('Le numéro de document et l’unité doivent contenir de 1 à 32 caractères.');
+      return;
+    }
+
+    this.documentDetailsSaving.set(true);
+    this.documentDetailsError.set('');
+    this.documentDetailsFeedback.set('');
+    try {
+      const updatedVehicles = await this.api.updateDocumentDetails(changes);
+      const updatedById = new Map(updatedVehicles.map((vehicle) => [vehicle.id, vehicle]));
+      this.dashboard.update((dashboard) => dashboard && ({
+        ...dashboard,
+        vehicles: dashboard.vehicles.map((vehicle) =>
+          updatedById.get(vehicle.id) ?? vehicle,
+        ),
+        checks: dashboard.checks.map((check) => ({
+          ...check,
+          vehicles: check.vehicles.map((vehicle) => {
+            const updated = updatedById.get(vehicle.id);
+            return updated ? { ...vehicle, documentNumber: updated.documentNumber } : vehicle;
+          }),
+        })),
+      }));
+      this.invoiceDraft.update((draft) => ({
+        ...draft,
+        invoiceNumber: updatedById.get(draft.items[0]?.vehicleId ?? -1)?.documentNumber
+          ?? draft.invoiceNumber,
+        items: draft.items.map((item) => {
+          const updated = updatedById.get(item.vehicleId);
+          return updated
+            ? { ...item, documentNumber: updated.documentNumber, unit: updated.unit }
+            : item;
+        }),
+      }));
+      this.documentDetailsFeedback.set('Les modifications des documents ont été enregistrées.');
+    } catch (error: unknown) {
+      this.documentDetailsError.set(this.getErrorMessage(error));
+    } finally {
+      this.documentDetailsSaving.set(false);
+    }
   }
 
   protected updateInvoiceItem(
@@ -691,6 +802,10 @@ export class Isuzu {
         itemIndex === index ? { ...item, [field]: target.value } : item,
       ),
     }));
+    if (field === 'unit') {
+      this.documentDetailsError.set('');
+      this.documentDetailsFeedback.set('');
+    }
   }
 
   protected printInvoice(): void {
@@ -811,6 +926,12 @@ export class Isuzu {
     };
   }
 
+  private clearDocumentNumberEdit(): void {
+    this.documentNumberVehicleId.set(null);
+    this.documentDetailsError.set('');
+    this.documentDetailsFeedback.set('');
+  }
+
   private createInvoiceDraft(
     invoices: Array<{ vehicleId: number; bill: IsuzuInvoice }>,
     kind: DocumentKind,
@@ -838,7 +959,7 @@ export class Isuzu {
           .filter((value): value is string => Boolean(value?.trim()))
           .join(' — '),
         quantity: '1',
-        unit: 'Espèce',
+        unit: bill.unit || 'pec',
         unitPrice: String(bill.amount),
         vatRate: '19',
         discountRate: '0',

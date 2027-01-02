@@ -485,6 +485,12 @@ export class Hrms implements OnInit {
     return this.recentAdvances().filter((advance) => advance.workerId === workerId);
   }
 
+  protected getDayAdvances(workerId: number, date: string): Advance[] {
+    return this.recentAdvances().filter(
+      (advance) => advance.workerId === workerId && advance.date === date,
+    );
+  }
+
   protected getWeekAdvanceTotal(workerId: number): number {
     return this.getWeekAdvances(workerId)
       .reduce((total, advance) => total + Math.round(advance.amount * 1000), 0) / 1000;

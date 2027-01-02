@@ -38,6 +38,9 @@ public class IsuzuVehicle {
     @Column(name = "document_number", nullable = false, unique = true, length = 32)
     private String documentNumber;
 
+    @Column(nullable = false, length = 32)
+    private String unit = "pec";
+
     @Column(length = 160)
     private String description;
 
@@ -142,6 +145,15 @@ public class IsuzuVehicle {
 
     public String getDocumentNumber() {
         return documentNumber;
+    }
+
+    public String getUnit() {
+        return unit;
+    }
+
+    public void changeDocumentDetails(String documentNumber, String unit) {
+        this.documentNumber = documentNumber;
+        this.unit = unit;
     }
 
     private String newDocumentCode() {

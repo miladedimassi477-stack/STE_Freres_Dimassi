@@ -1,0 +1,440 @@
+<main class="sheep-page">
+  <section class="sheep-hero">
+    <div class="sheep-hero-copy">
+      <p class="sheep-eyebrow"><span aria-hidden="true">✦</span> GESTION DU TROUPEAU</p>
+      <h1>Suivi des ovins</h1>
+      <p>Gardez les fiches du troupeau, la santé et les mises bas au même endroit.</p>
+      <button class="sheep-button sheep-button-primary" type="button" (click)="openSheepForm()">
+        <span aria-hidden="true">＋</span> Ajouter un mouton
+      </button>
+    </div>
+    <div class="sheep-hero-art" aria-hidden="true">
+      <svg viewBox="0 0 180 140" fill="none">
+        <path d="M37 67c0-22 20-39 47-39 24 0 43 14 48 34l18 8-7 21-16-2c-9 13-25 21-45 21-26 0-45-14-50-34l-14-4 4-17 15 1Z"></path>
+        <path d="M58 105v20m50-20v20m31-55 16-10m-29-12 8-14m-65 14-7-13"></path>
+        <circle cx="142" cy="68" r="2.5"></circle>
+        <path d="M130 87c5 4 11 4 16 1"></path>
+      </svg>
+      <span class="sheep-hero-stamp">SUIVI<br />&amp; SOINS</span>
+    </div>
+  </section>
+
+  @if (pageError()) {
+    <div class="sheep-alert" role="alert">
+      <span>{{ pageError() }}</span>
+      <button class="sheep-button sheep-button-secondary" type="button" (click)="loadRecords()">
+        Réessayer
+      </button>
+    </div>
+  }
+
+  <section class="sheep-stats" aria-label="Résumé du troupeau">
+    <article class="sheep-stat sheep-stat-flock">
+      <span class="sheep-stat-icon" aria-hidden="true">◉</span>
+      <div><small>Animaux en stock</small><strong>{{ activeCount() }}</strong></div>
+      <span class="sheep-stat-caption">fiches actives</span>
+    </article>
+    <article class="sheep-stat sheep-stat-pregnant">
+      <span class="sheep-stat-icon" aria-hidden="true">♡</span>
+      <div><small>Brebis gestantes</small><strong>{{ pregnantCount() }}</strong></div>
+      <span class="sheep-stat-caption">suivi en cours</span>
+    </article>
+    <article class="sheep-stat sheep-stat-due">
+      <span class="sheep-stat-icon" aria-hidden="true">⌁</span>
+      <div><small>Mises bas à surveiller</small><strong>{{ dueSoonCount() }}</strong></div>
+      <span class="sheep-stat-caption">échues ou sous 14 jours</span>
+    </article>
+    <article class="sheep-stat sheep-stat-lambed">
+      <span class="sheep-stat-icon" aria-hidden="true">✳</span>
+      <div><small>Mises bas cette année</small><strong>{{ lambedThisYearCount() }}</strong></div>
+      <span class="sheep-stat-caption">cycles clôturés</span>
+    </article>
+  </section>
+
+  <section class="sheep-inventory" aria-labelledby="sheep-inventory-title">
+    <header class="sheep-section-heading">
+      <div>
+        <p class="sheep-eyebrow">VOTRE ÉLEVAGE</p>
+        <h2 id="sheep-inventory-title">Fiches du troupeau</h2>
+      </div>
+      <label class="sheep-search">
+        <span aria-hidden="true">⌕</span>
+        <input
+          type="search"
+          placeholder="Rechercher par boucle, nom ou race"
+          aria-label="Rechercher dans le troupeau"
+          (input)="updateQuery($event)"
+        />
+      </label>
+    </header>
+
+    @if (loading()) {
+      <div class="sheep-empty-state">
+        <span class="sheep-loader" aria-hidden="true"></span>
+        Chargement du troupeau…
+      </div>
+    } @else if (filteredRecords().length === 0) {
+      <div class="sheep-empty-state">
+        <span aria-hidden="true">♧</span>
+        <strong>{{ query() ? 'Aucun animal trouvé' : 'Votre troupeau commence ici' }}</strong>
+        <p>
+          {{
+            query()
+              ? 'Essayez un autre numéro de boucle, nom ou race.'
+              : 'Ajoutez votre premier mouton pour créer sa fiche et suivre sa reproduction.'
+          }}
+        </p>
+        @if (!query()) {
+          <button class="sheep-button sheep-button-primary" type="button" (click)="openSheepForm()">
+            Ajouter une première fiche
+          </button>
+        }
+      </div>
+    } @else {
+      <div class="sheep-grid">
+        @for (sheep of filteredRecords(); track sheep.id; let sheepIndex = $index) {
+          <article
+            class="sheep-card"
+            [class.sheep-card-inactive]="sheep.lifeStatus !== 'ACTIVE'"
+            [style.--sheep-index]="sheepIndex"
+          >
+            <header class="sheep-card-header">
+              <span class="sheep-animal-mark" aria-hidden="true">
+                <svg viewBox="0 0 32 32" fill="none">
+                  <path d="M8 16c0-5 4-8 9-8s9 3 9 8c0 4-4 7-9 7s-9-3-9-7Z"></path>
+                  <path d="M24 13h4v6h-4M12 22v5m10-5v5M9 14l-3-3m18 3 3-3"></path>
+                  <circle cx="26" cy="16" r="1"></circle>
+                </svg>
+              </span>
+              <div class="sheep-card-title">
+                <span class="sheep-tag">{{ sheep.tagNumber }}</span>
+                <h3>{{ sheep.name || 'Sans nom' }}</h3>
+                <p>{{ sheep.breed }} · {{ sexLabel(sheep.sex) }}</p>
+              </div>
+              <span
+                class="sheep-status-pill"
+                [class.sheep-status-active]="sheep.lifeStatus === 'ACTIVE'"
+                [class.sheep-status-sold]="sheep.lifeStatus === 'SOLD'"
+                [class.sheep-status-deceased]="sheep.lifeStatus === 'DECEASED'"
+              >
+                {{ lifeStatusLabel(sheep.lifeStatus) }}
+              </span>
+            </header>
+
+            <div class="sheep-facts">
+              <div>
+                <span>Âge / naissance</span>
+                <strong>{{ ageLabel(sheep.birthDate) }}</strong>
+                <small>{{ formatDate(sheep.birthDate) }}</small>
+              </div>
+              <div><span>Entrée troupeau</span><strong>{{ formatDate(sheep.acquiredOn) }}</strong></div>
+              <div><span>Poids noté</span><strong>{{ formatWeight(sheep.weightKg) }}</strong></div>
+              <div>
+                <span>État sanitaire</span>
+                <strong
+                  class="sheep-health"
+                  [class.sheep-health-watch]="sheep.healthStatus !== 'GOOD'"
+                >{{ healthStatusLabel(sheep.healthStatus) }}</strong>
+              </div>
+            </div>
+
+            @if (sheep.healthNotes) {
+              <div class="sheep-care-note">
+                <span aria-hidden="true">✚</span>
+                <p>{{ sheep.healthNotes }}</p>
+              </div>
+            }
+
+            @if (activePregnancy(sheep); as pregnancy) {
+              <section class="sheep-pregnancy-card" aria-label="Suivi de gestation">
+                <div class="sheep-pregnancy-topline">
+                  <span class="sheep-pregnancy-label"><span aria-hidden="true">♡</span> Gestation suivie</span>
+                  <strong>{{ dueLabel(pregnancy) }}</strong>
+                </div>
+                <div
+                  class="sheep-progress-track"
+                  role="progressbar"
+                  [attr.aria-valuenow]="pregnancyProgress(pregnancy)"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                  aria-label="Avancement estimé de la gestation"
+                >
+                  <span [style.width.%]="pregnancyProgress(pregnancy)"></span>
+                </div>
+                <div class="sheep-pregnancy-dates">
+                  <span>Saillie · {{ formatDate(pregnancy.matedOn) }}</span>
+                  <strong>Terme estimé · {{ formatDate(pregnancy.expectedDeliveryOn) }}</strong>
+                </div>
+              </section>
+            }
+
+            <details class="sheep-history">
+              <summary>
+                <span>Reproduction &amp; mises bas</span>
+                <span class="sheep-history-count">{{ sheep.pregnancies.length }}</span>
+              </summary>
+              @if (sheep.pregnancies.length === 0) {
+                <p class="sheep-history-empty">Aucun cycle enregistré.</p>
+              } @else {
+                <div class="sheep-pregnancy-list">
+                  @for (pregnancy of sheep.pregnancies; track pregnancy.id) {
+                    <article class="sheep-pregnancy-entry">
+                      <div class="sheep-pregnancy-entry-heading">
+                        <span
+                          class="sheep-cycle-pill"
+                          [class.sheep-cycle-pregnant]="pregnancy.status === 'PREGNANT'"
+                          [class.sheep-cycle-delivered]="pregnancy.status === 'DELIVERED'"
+                        >{{ pregnancyStatusLabel(pregnancy.status) }}</span>
+                        <span>Saillie le {{ formatDate(pregnancy.matedOn) }}</span>
+                      </div>
+                      <p>
+                        @if (pregnancy.status === 'DELIVERED') {
+                          Mise bas le {{ formatDate(pregnancy.lambedOn) }}
+                          @if (pregnancy.lambCount) { · {{ pregnancy.lambCount }} agneau(x) }
+                        } @else if (pregnancy.status === 'PREGNANT') {
+                          Terme estimé le {{ formatDate(pregnancy.expectedDeliveryOn) }}
+                        } @else {
+                          {{ pregnancyStatusLabel(pregnancy.status) }}
+                        }
+                        @if (pregnancy.ramTag) { · Bélier {{ pregnancy.ramTag }} }
+                      </p>
+                      @if (pregnancy.notes) {
+                        <small>{{ pregnancy.notes }}</small>
+                      }
+                      <div class="sheep-entry-actions">
+                        <button
+                          class="sheep-text-button"
+                          type="button"
+                          (click)="openPregnancyForm(sheep, pregnancy)"
+                        >Modifier le suivi</button>
+                        <button
+                          class="sheep-text-button sheep-text-danger"
+                          type="button"
+                          (click)="deletePregnancy(sheep, pregnancy)"
+                        >Supprimer</button>
+                      </div>
+                    </article>
+                  }
+                </div>
+              }
+            </details>
+
+            @if (sheep.notes) {
+              <details class="sheep-notes">
+                <summary>Notes d’élevage</summary>
+                <p>{{ sheep.notes }}</p>
+              </details>
+            }
+
+            <footer class="sheep-card-actions">
+              <button
+                class="sheep-button sheep-button-secondary"
+                type="button"
+                (click)="openSheepForm(sheep)"
+              >Modifier la fiche</button>
+              @if (sheep.sex === 'EWE') {
+                <button
+                  class="sheep-button sheep-button-repro"
+                  type="button"
+                  (click)="openPregnancyForm(sheep, activePregnancy(sheep))"
+                >
+                  {{ activePregnancy(sheep) ? 'Mettre à jour la grossesse' : 'Enregistrer une saillie' }}
+                </button>
+              }
+              <button
+                class="sheep-icon-button"
+                type="button"
+                [attr.aria-label]="'Supprimer ' + sheep.tagNumber"
+                (click)="deleteSheep(sheep)"
+              >×</button>
+            </footer>
+          </article>
+        }
+      </div>
+    }
+  </section>
+</main>
+
+@if (sheepFormOpen()) {
+  <div class="sheep-dialog-layer">
+    <button class="sheep-dialog-backdrop" type="button" aria-label="Fermer" (click)="closeSheepForm()"></button>
+    <section class="sheep-dialog" role="dialog" aria-modal="true" aria-labelledby="sheep-form-title">
+      <header class="sheep-dialog-header">
+        <div>
+          <p class="sheep-eyebrow">FICHE ANIMALE</p>
+          <h2 id="sheep-form-title">{{ editingSheep() ? 'Modifier le mouton' : 'Ajouter au troupeau' }}</h2>
+          <p>Identité, état sanitaire, poids et notes de suivi.</p>
+        </div>
+        <button class="sheep-icon-button" type="button" aria-label="Fermer" (click)="closeSheepForm()">×</button>
+      </header>
+      <form class="sheep-form" (submit)="saveSheep($event)">
+        <div class="sheep-form-grid">
+          <label>
+            <span>Numéro de boucle <b>*</b></span>
+            <input name="tagNumber" required maxlength="40" [value]="editingSheep()?.tagNumber ?? ''" />
+          </label>
+          <label>
+            <span>Nom usuel</span>
+            <input name="name" maxlength="100" [value]="editingSheep()?.name ?? ''" />
+          </label>
+          <label>
+            <span>Race <b>*</b></span>
+            <input name="breed" required maxlength="100" placeholder="Ex. Barbarine" [value]="editingSheep()?.breed ?? ''" />
+          </label>
+          <label>
+            <span>Sexe <b>*</b></span>
+            <select name="sex" [value]="editingSheep()?.sex ?? 'EWE'">
+              <option value="EWE">Brebis</option>
+              <option value="RAM">Bélier</option>
+              <option value="LAMB">Agneau / agnelle</option>
+            </select>
+          </label>
+          <label>
+            <span>Date de naissance</span>
+            <input name="birthDate" type="date" [value]="editingSheep()?.birthDate ?? ''" />
+          </label>
+          <label>
+            <span>Date d’entrée au troupeau</span>
+            <input name="acquiredOn" type="date" [value]="editingSheep()?.acquiredOn ?? ''" />
+          </label>
+          <label>
+            <span>Poids (kg)</span>
+            <input
+              name="weightKg"
+              type="number"
+              min="0.001"
+              step="0.001"
+              placeholder="Ex. 42.500"
+              [value]="editingSheep()?.weightKg ?? ''"
+            />
+          </label>
+          <label>
+            <span>Statut dans le troupeau</span>
+            <select name="lifeStatus" [value]="editingSheep()?.lifeStatus ?? 'ACTIVE'">
+              <option value="ACTIVE">Dans le troupeau</option>
+              <option value="SOLD">Vendu</option>
+              <option value="DECEASED">Décédé</option>
+            </select>
+          </label>
+          <label>
+            <span>État sanitaire</span>
+            <select name="healthStatus" [value]="editingSheep()?.healthStatus ?? 'GOOD'">
+              <option value="GOOD">Bon état</option>
+              <option value="WATCH">À surveiller</option>
+              <option value="TREATMENT">Sous traitement</option>
+              <option value="QUARANTINE">Isolement</option>
+            </select>
+          </label>
+          <label class="sheep-form-wide">
+            <span>Vaccinations, traitements et observations santé</span>
+            <textarea name="healthNotes" rows="3" maxlength="4000">{{ editingSheep()?.healthNotes ?? '' }}</textarea>
+          </label>
+          <label class="sheep-form-wide">
+            <span>Notes d’élevage</span>
+            <textarea name="notes" rows="3" maxlength="4000">{{ editingSheep()?.notes ?? '' }}</textarea>
+          </label>
+        </div>
+        @if (formError()) {
+          <p class="sheep-form-error" role="alert">{{ formError() }}</p>
+        }
+        <footer class="sheep-dialog-actions">
+          <button class="sheep-button sheep-button-secondary" type="button" (click)="closeSheepForm()">Annuler</button>
+          <button class="sheep-button sheep-button-primary" type="submit" [disabled]="saving()">
+            {{ saving() ? 'Enregistrement…' : 'Enregistrer la fiche' }}
+          </button>
+        </footer>
+      </form>
+    </section>
+  </div>
+}
+
+@if (pregnancyFormOpen() && pregnancyEwe(); as ewe) {
+  <div class="sheep-dialog-layer">
+    <button class="sheep-dialog-backdrop" type="button" aria-label="Fermer" (click)="closePregnancyForm()"></button>
+    <section class="sheep-dialog sheep-pregnancy-dialog" role="dialog" aria-modal="true" aria-labelledby="pregnancy-form-title">
+      <header class="sheep-dialog-header">
+        <div>
+          <p class="sheep-eyebrow">SUIVI REPRODUCTIF · {{ ewe.tagNumber }}</p>
+          <h2 id="pregnancy-form-title">{{ editingPregnancy() ? 'Mettre à jour le cycle' : 'Enregistrer une saillie' }}</h2>
+          <p>{{ ewe.name || 'Brebis sans nom' }} · {{ ewe.breed }}</p>
+        </div>
+        <button class="sheep-icon-button" type="button" aria-label="Fermer" (click)="closePregnancyForm()">×</button>
+      </header>
+      <form class="sheep-form" (submit)="savePregnancy($event)">
+        <div class="sheep-form-grid">
+          <label>
+            <span>Date de saillie <b>*</b></span>
+            <input
+              name="matedOn"
+              type="date"
+              required
+              [value]="editingPregnancy()?.matedOn ?? matingDate()"
+              (input)="updateMatingDate($event)"
+            />
+          </label>
+          <label>
+            <span>Numéro de boucle du bélier</span>
+            <input name="ramTag" maxlength="80" [value]="editingPregnancy()?.ramTag ?? ''" />
+          </label>
+          <div class="sheep-due-preview">
+            <span class="sheep-due-icon" aria-hidden="true">⌁</span>
+            <div>
+              <small>Date de mise bas estimée</small>
+              <strong>{{ formatDate(estimatedDeliveryDate()) }}</strong>
+              <span>Estimation basée sur 147 jours de gestation.</span>
+            </div>
+          </div>
+          <label>
+            <span>État du cycle</span>
+            <select
+              name="status"
+              [value]="editingPregnancy()?.status ?? 'PREGNANT'"
+              (change)="updatePregnancyStatus($event)"
+            >
+              <option value="PREGNANT">Gestante</option>
+              <option value="DELIVERED">Agnelée</option>
+              <option value="NOT_PREGNANT">Non gestante</option>
+              <option value="LOST">Perte de gestation</option>
+            </select>
+          </label>
+          @if (pregnancyStatus() === 'DELIVERED') {
+            <label>
+              <span>Date de mise bas <b>*</b></span>
+              <input
+                name="lambedOn"
+                type="date"
+                required
+                [value]="editingPregnancy()?.lambedOn ?? ''"
+              />
+            </label>
+            <label>
+              <span>Nombre d’agneaux <b>*</b></span>
+              <input
+                name="lambCount"
+                type="number"
+                min="1"
+                max="12"
+                step="1"
+                required
+                [value]="editingPregnancy()?.lambCount ?? ''"
+              />
+            </label>
+          }
+          <label class="sheep-form-wide">
+            <span>Notes du cycle</span>
+            <textarea name="notes" rows="3" maxlength="4000">{{ editingPregnancy()?.notes ?? '' }}</textarea>
+          </label>
+        </div>
+        @if (formError()) {
+          <p class="sheep-form-error" role="alert">{{ formError() }}</p>
+        }
+        <footer class="sheep-dialog-actions">
+          <button class="sheep-button sheep-button-secondary" type="button" (click)="closePregnancyForm()">Annuler</button>
+          <button class="sheep-button sheep-button-repro" type="submit" [disabled]="saving()">
+            {{ saving() ? 'Enregistrement…' : 'Enregistrer le suivi' }}
+          </button>
+        </footer>
+      </form>
+    </section>
+  </div>
+}

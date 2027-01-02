@@ -23,6 +23,7 @@ describe('Billing', () => {
           reference: 'ISZ-9001',
           documentCode: 'ISZ-000011',
           documentNumber: '20261211',
+          unit: 'pec',
           description: 'Plateforme',
           tonnage: 8,
           vehicleType: 'Camion',
@@ -77,8 +78,9 @@ describe('Billing', () => {
       '07042009010110152322',
     );
     expect(element.querySelector('.invoice-kind strong')?.textContent).toBe('DEVIS');
-    expect(element.querySelector<HTMLInputElement>('[name="lineUnit0"]')?.value).toBe('Espèce');
-    expect(element.querySelector('.invoice-items')?.textContent).toContain('Espèce');
+    expect(element.querySelector<HTMLInputElement>('[name="lineUnit0"]')?.value).toBe('pec');
+    expect(element.querySelector('.invoice-items')?.textContent).toContain('Unité');
+    expect(element.querySelector('.invoice-items')?.textContent).toContain('pec');
   });
 
   it('prefills Isuzu client details and clears them when Autre is selected', () => {

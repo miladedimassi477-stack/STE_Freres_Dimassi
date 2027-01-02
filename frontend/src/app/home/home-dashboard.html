@@ -109,6 +109,7 @@
               <span>Mois analysé</span>
               <input
                 type="month"
+                min="2000-01"
                 [value]="selectedMonth()"
                 [max]="maxMonth"
                 (change)="changeMonth($event)"
@@ -651,7 +652,12 @@
           </div>
           <span class="data-badge">Voir les indicateurs</span>
         </summary>
-        <app-isuzu class="isuzu-home-dashboard" [analyticsOnly]="true"></app-isuzu>
+        <app-isuzu
+          class="isuzu-home-dashboard"
+          [analyticsOnly]="true"
+          [analyticsMonth]="selectedMonth()"
+          (analyticsMonthChange)="changeAnalyticsMonth($event)"
+        ></app-isuzu>
       </details>
 
       <details
@@ -668,7 +674,7 @@
           </span>
           <div>
             <p class="analytics-category">ACHATS PARTAGÉS</p>
-            <h3 id="tracking-title">Bureau</h3>
+            <h3 id="tracking-title">Banque</h3>
           </div>
           <span class="data-badge">
             {{ hrmsLoading() ? 'Chargement' : hrmsError() ? 'Indisponible' : monthLabel() }}
@@ -693,6 +699,7 @@
                 <span>Mois</span>
                 <input
                   type="month"
+                  min="2000-01"
                   [value]="selectedMonth()"
                   [max]="maxMonth"
                   (change)="changeMonth($event)"
@@ -715,11 +722,9 @@
                   <div
                     class="home-tracking-member-earning"
                   >
-                    <span>Retraits Bureau</span>
-                    <strong>{{ formatAmount(member.bureauWithdrawals) }}</strong>
                     <span>Retraits de la Banque</span>
                     <strong>{{ formatAmount(member.bankWithdrawals) }}</strong>
-                    <small>Entrée Bureau : {{ formatAmount(member.bureauIncome) }} · Entrée Banque : {{ formatAmount(member.bankIncome) }}</small>
+                    <small>Entrée Banque : {{ formatAmount(member.bankIncome) }}</small>
                   </div>
                 </article>
               }

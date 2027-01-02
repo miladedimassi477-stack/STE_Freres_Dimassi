@@ -69,6 +69,7 @@ export class Carrossage implements OnInit {
       field('brand', 'Marque', 'text', '', 'Marque constructeur du véhicule.'),
       field('vehicleType', 'Type', 'text', '', 'Type ou variante figurant sur les documents du véhicule.'),
       field('vin', 'N° VIN / châssis', 'text', '', 'Recopiez le numéro frappé sur le châssis.'),
+      field('registration', 'Immatriculation', 'text', '', 'Immatriculation du véhicule, si elle est disponible.'),
       field('energy', 'Énergie', 'text', '', 'Énergie indiquée sur le certificat d’immatriculation.'),
       field('fiscalPower', 'Puissance fiscale', 'number', 'CV', 'Valeur de puissance fiscale inscrite sur le document du véhicule.'),
       field('seats', 'Nombre de places, conducteur inclus', 'number', 'places', 'Comptez les places homologuées, conducteur compris.'),
@@ -126,10 +127,35 @@ export class Carrossage implements OnInit {
   protected readonly documentNumber = signal('');
   protected readonly recordStatus = signal<'DRAFT' | 'FINAL'>('DRAFT');
   protected readonly draft = signal<CarrossageDraft>({ ...DEFAULT_CARROSSAGE_DRAFT });
+  protected readonly savedDraft = signal<CarrossageDraft | null>(null);
+  protected readonly hasUnsavedChanges = computed(() => {
+    const saved = this.savedDraft();
+    return saved === null || JSON.stringify(this.draft()) !== JSON.stringify(saved);
+  });
   protected readonly step = signal(0);
   protected readonly saving = signal(false);
   protected readonly calculated = computed(() => calculateCarrossage(this.draft()));
   protected readonly calibrationMode = signal(false);
+  protected readonly completedSteps = computed(() => {
+    const draft = this.draft();
+    const checks = [
+      Boolean(draft.ownerName.trim() && draft.builderName.trim()),
+      Boolean(draft.brand.trim() && draft.vin.trim()),
+      Boolean(draft.F && draft.overallLength && draft.overallWidth),
+      Boolean(draft.PTC && draft.pvFront && draft.pvRear),
+      Boolean(draft.place.trim() && draft.documentDate),
+    ];
+    return checks.filter(Boolean).length;
+  });
+  protected readonly completionPercent = computed(() =>
+    Math.round((this.completedSteps() / this.steps.length) * 100),
+  );
+  protected readonly draftCount = computed(() =>
+    this.records().filter((item) => item.status === 'DRAFT').length,
+  );
+  protected readonly finalCount = computed(() =>
+    this.records().filter((item) => item.status === 'FINAL').length,
+  );
 
   ngOnInit(): void {
     void this.loadRecords();
@@ -203,6 +229,7 @@ export class Carrossage implements OnInit {
     this.recordId.set(null);
     this.documentNumber.set('');
     this.recordStatus.set('DRAFT');
+    this.savedDraft.set(null);
     this.draft.set({
       ...DEFAULT_CARROSSAGE_DRAFT,
       builderName: this.builderSettings().builderName,
@@ -260,10 +287,6 @@ export class Carrossage implements OnInit {
 
   protected async saveDraft(): Promise<CarrossageRecord | null> {
     if (this.saving()) return null;
-    if (this.recordStatus() === 'FINAL') {
-      this.actionError.set('Un certificat finalisé est en lecture seule. Dupliquez-le pour créer une nouvelle version.');
-      return null;
-    }
     this.saving.set(true);
     this.actionError.set('');
     try {
@@ -275,6 +298,7 @@ export class Carrossage implements OnInit {
       this.documentNumber.set(saved.documentNumber);
       this.recordStatus.set(saved.status);
       this.draft.set({ ...saved.fields });
+      this.savedDraft.set({ ...saved.fields });
       this.notice.set(`Brouillon ${saved.documentNumber} enregistré.`);
       await this.loadRecords();
       return saved;
@@ -339,6 +363,21 @@ export class Carrossage implements OnInit {
     }
   }
 
+  protected reprintCurrent(): void {
+    const id = this.recordId();
+    if (id === null) return;
+    const item = this.records().find((record) => record.id === id);
+    if (item) {
+      void this.reprint(item);
+      return;
+    }
+    void this.startPrint(undefined, id).then(() => {
+      this.notice.set(`Copie ${this.documentNumber()} prête à être imprimée.`);
+    }).catch((error: unknown) => {
+      this.actionError.set(this.errorMessage(error, 'Le certificat n’a pas pu être réimprimé.'));
+    });
+  }
+
   protected backToList(): void {
     if (this.saving()) return;
     this.editing.set(false);
@@ -377,9 +416,12 @@ export class Carrossage implements OnInit {
     this.documentNumber.set(record.documentNumber);
     this.recordStatus.set(record.status);
     this.draft.set(this.normalizeSavedDraft(record.fields));
+    this.savedDraft.set(this.normalizeSavedDraft(record.fields));
     this.step.set(0);
     this.editing.set(true);
-    this.notice.set('');
+    this.notice.set(record.status === 'FINAL'
+      ? `Modification du certificat ${record.documentNumber} : les changements seront enregistrés sur ce même certificat.`
+      : '');
   }
 
   private normalizeSavedDraft(fields: CarrossageDraft): CarrossageDraft {

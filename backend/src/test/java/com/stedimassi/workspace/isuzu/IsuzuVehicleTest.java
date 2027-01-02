@@ -28,6 +28,7 @@ class IsuzuVehicleTest {
 
         assertThat(documentNumber).isEqualTo("20270101");
         assertThat(vehicle.getDocumentNumber()).isEqualTo(documentNumber);
+        assertThat(vehicle.getUnit()).isEqualTo("pec");
         assertThat(documentCode).matches("ISZ-[0-9A-F]{32}");
         int documentCodeColumnLength = IsuzuVehicle.class
                 .getDeclaredField("documentCode")

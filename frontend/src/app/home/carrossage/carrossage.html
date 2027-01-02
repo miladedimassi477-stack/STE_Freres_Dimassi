@@ -1,25 +1,35 @@
-<main class="carrossage-workspace">
+<main class="carrossage-shell">
   @if (!editing()) {
-    <header class="page-heading">
-      <div>
-        <p class="eyebrow">CERTIFICATS DE CARROSSAGE</p>
-        <h1>Annexe B — Montage d’une carrosserie</h1>
-        <p>Créez, vérifiez, imprimez et retrouvez vos certificats enregistrés.</p>
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="hero-kicker"><span class="kicker-dot"></span> Atelier numérique</div>
+        <h1>Certificats de <em>carrossage</em></h1>
+        <p>Créez une Annexe B fiable, contrôlez les charges en temps réel et gérez chaque version depuis un seul espace.</p>
       </div>
-      <div class="heading-actions">
-        <button class="secondary-button" type="button" (click)="openSettings()">Paramètres carrossier</button>
-        <button class="primary-button" type="button" (click)="startNew()">Nouveau certificat</button>
+      <div class="hero-actions">
+        <button class="glass-button" type="button" (click)="openSettings()" aria-label="Paramètres du carrossier">
+          <span class="button-icon">⚙</span><span>Paramètres</span>
+        </button>
+        <button class="create-button" type="button" (click)="startNew()">
+          <span class="create-plus">+</span><span>Nouveau certificat</span>
+        </button>
       </div>
-    </header>
+    </section>
 
-    @if (notice()) { <p class="notice" role="status">{{ notice() }}</p> }
-    @if (actionError()) { <p class="error-banner" role="alert">{{ actionError() }}</p> }
-    @if (settingsError() && !settingsOpen()) { <p class="error-banner" role="alert">{{ settingsError() }}</p> }
+    @if (notice()) { <div class="toast toast-success" role="status"><span>✓</span>{{ notice() }}</div> }
+    @if (actionError()) { <div class="toast toast-error" role="alert"><span>!</span>{{ actionError() }}</div> }
+    @if (settingsError() && !settingsOpen()) { <div class="toast toast-error" role="alert"><span>!</span>{{ settingsError() }}</div> }
 
     @if (settingsOpen()) {
-      <div class="settings-backdrop">
-        <form class="settings-dialog" (submit)="saveSettings($event)">
-          <h2>Paramètres du carrossier</h2>
+      <div class="modal-backdrop" (click)="closeSettings()">
+        <form class="settings-modal" (submit)="saveSettings($event)" (click)="$event.stopPropagation()">
+          <div class="modal-heading">
+            <div>
+              <p class="section-kicker">Identité professionnelle</p>
+              <h2>Paramètres du carrossier</h2>
+            </div>
+            <button class="icon-button" type="button" (click)="closeSettings()" [disabled]="settingsSaving()">×</button>
+          </div>
           <label class="field">
             <span class="field-label">Nom du carrossier</span>
             <input required maxlength="512" [value]="settingsDraft().builderName" (input)="updateSetting('builderName', $event)" />
@@ -32,117 +42,160 @@
             <span class="field-label">Téléphone</span>
             <input maxlength="120" [value]="settingsDraft().builderPhone" (input)="updateSetting('builderPhone', $event)" />
           </label>
-          @if (settingsError()) { <p class="error-banner" role="alert">{{ settingsError() }}</p> }
-          <div class="step-buttons">
-            <button class="secondary-button" type="button" [disabled]="settingsSaving()" (click)="closeSettings()">Annuler</button>
-            <button class="primary-button" type="submit" [disabled]="settingsSaving()">
-              {{ settingsSaving() ? 'Enregistrement…' : 'Enregistrer' }}
+          @if (settingsError()) { <p class="error-inline">{{ settingsError() }}</p> }
+          <div class="modal-actions">
+            <button class="ghost-button" type="button" [disabled]="settingsSaving()" (click)="closeSettings()">Annuler</button>
+            <button class="create-button" type="submit" [disabled]="settingsSaving()">
+              {{ settingsSaving() ? 'Enregistrement…' : 'Enregistrer les paramètres' }}
             </button>
           </div>
         </form>
       </div>
     }
 
-    <section class="record-panel" aria-label="Certificats enregistrés">
-      <div class="record-toolbar">
-        <label class="search-box">
-          <span>Rechercher par client, VIN, immatriculation ou date</span>
-          <input type="search" [value]="search()" (input)="setSearch($event)" />
+    <section class="metric-grid" aria-label="Résumé">
+      <article class="metric-card">
+        <div class="metric-icon metric-icon-total">◫</div>
+        <div><span>Certificats</span><strong>{{ records().length }}</strong></div>
+        <small>Registre complet</small>
+      </article>
+      <article class="metric-card">
+        <div class="metric-icon metric-icon-draft">✎</div>
+        <div><span>Brouillons</span><strong>{{ draftCount() }}</strong></div>
+        <small>En cours de préparation</small>
+      </article>
+      <article class="metric-card">
+        <div class="metric-icon metric-icon-final">✓</div>
+        <div><span>Finalisés</span><strong>{{ finalCount() }}</strong></div>
+        <small>Prêts à être archivés</small>
+      </article>
+    </section>
+
+    <section class="registry-card">
+      <div class="registry-heading">
+        <div>
+          <p class="section-kicker">Registre certifié</p>
+          <h2>Certificats enregistrés</h2>
+        </div>
+        <label class="search-control">
+          <span>⌕</span>
+          <input type="search" [value]="search()" (input)="setSearch($event)" placeholder="Client, VIN, immatriculation…" />
         </label>
-        <button class="secondary-button" type="button" (click)="loadRecords()">Actualiser</button>
       </div>
-      @if (listError()) { <p class="error-banner" role="alert">{{ listError() }}</p> }
+
+      @if (listError()) { <p class="error-inline">{{ listError() }}</p> }
       @if (loading()) {
-        <p class="empty-state">Chargement des certificats…</p>
+        <div class="loading-state"><span></span><p>Chargement du registre…</p></div>
       } @else if (records().length === 0) {
-        <p class="empty-state">Aucun certificat enregistré pour cette recherche.</p>
+        <div class="empty-state">
+          <div class="empty-seal">A</div>
+          <h3>Aucun certificat trouvé</h3>
+          <p>Commencez un nouveau dossier ou modifiez vos critères de recherche.</p>
+          <button class="create-button" type="button" (click)="startNew()">Créer un certificat</button>
+        </div>
       } @else {
-        <div class="table-scroll">
-          <table class="records-table">
-            <thead>
-              <tr>
-                <th>N°</th><th>Client</th><th>VIN</th><th>Immatriculation</th><th>Date</th>
-                <th>État</th><th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (item of records(); track item.id) {
-                <tr>
-                  <td>{{ item.documentNumber }}</td>
-                  <td>{{ item.ownerName || '—' }}</td>
-                  <td>{{ item.vin || '—' }}</td>
-                  <td>{{ item.registration || '—' }}</td>
-                  <td>{{ displayDate(item.documentDate) || '—' }}</td>
-                  <td><span class="status-chip" [class.status-final]="item.status === 'FINAL'">
-                    {{ item.status === 'FINAL' ? 'Imprimé' : 'Brouillon' }}
-                  </span></td>
-                  <td class="row-actions">
-                    <button type="button" (click)="openRecord(item)">Ouvrir</button>
-                    <button type="button" (click)="duplicate(item)">Dupliquer</button>
-                    <button type="button" (click)="reprint(item)">Réimprimer</button>
-                    <button class="delete-action" type="button" (click)="deleteRecord(item)">Supprimer</button>
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
+        <div class="certificate-grid">
+          @for (item of records(); track item.id) {
+            <article class="certificate-card">
+              <header>
+                <div class="certificate-mark" [class.mark-final]="item.status === 'FINAL'">
+                  {{ item.status === 'FINAL' ? '✓' : '✎' }}
+                </div>
+                <div>
+                  <span class="certificate-number">{{ item.documentNumber }}</span>
+                  <span class="status-pill" [class.status-final]="item.status === 'FINAL'">
+                    {{ item.status === 'FINAL' ? 'Finalisé' : 'Brouillon' }}
+                  </span>
+                </div>
+                <button class="card-menu" type="button" title="Ouvrir le certificat" (click)="openRecord(item)">↗</button>
+              </header>
+              <div class="certificate-body">
+                <h3>{{ item.ownerName || 'Propriétaire non renseigné' }}</h3>
+                <dl>
+                  <div><dt>VIN</dt><dd>{{ item.vin || '—' }}</dd></div>
+                  <div><dt>Immatriculation</dt><dd>{{ item.registration || '—' }}</dd></div>
+                  <div><dt>Date</dt><dd>{{ displayDate(item.documentDate) || '—' }}</dd></div>
+                </dl>
+              </div>
+              <footer>
+                <button type="button" (click)="openRecord(item)">Ouvrir</button>
+                @if (item.status === 'FINAL') {
+                  <button type="button" (click)="openRecord(item)">Modifier</button>
+                } @else {
+                  <button type="button" (click)="duplicate(item)">Copier</button>
+                }
+                <button type="button" (click)="reprint(item)">Réimprimer</button>
+                <button class="danger-action" type="button" (click)="deleteRecord(item)">Supprimer</button>
+              </footer>
+            </article>
+          }
         </div>
       }
     </section>
   } @else {
-    <header class="editor-heading">
+    <section class="editor-hero">
       <div>
-        <button class="back-link" type="button" (click)="backToList()">← Liste des certificats</button>
-        <p class="eyebrow">ANNEXE B · {{ documentNumber() || 'NOUVEAU' }}</p>
-        <h1>Certificat de montage d’une carrosserie</h1>
+        <button class="back-link" type="button" (click)="backToList()">← Retour au registre</button>
+        <p class="section-kicker">Annexe B · {{ documentNumber() || 'Nouvelle création' }}</p>
+        <h1>Montage d’une carrosserie</h1>
       </div>
-      @if (recordStatus() === 'DRAFT') {
-        <button class="secondary-button" type="button" [disabled]="saving()" (click)="saveDraft()">
-          {{ saving() ? 'Enregistrement…' : 'Enregistrer le brouillon' }}
-        </button>
-      } @else {
-        <p class="readonly-notice">Certificat finalisé en lecture seule. Dupliquez-le pour créer une nouvelle version.</p>
-      }
-    </header>
+      <div class="editor-status">
+        <span class="status-pill" [class.status-final]="recordStatus() === 'FINAL'">
+          @if (recordStatus() === 'FINAL') {
+            {{ hasUnsavedChanges() ? 'Modification non enregistrée' : 'Certificat finalisé' }}
+          } @else {
+            Brouillon
+          }
+        </span>
+        @if (recordId() === null || hasUnsavedChanges()) {
+          <button class="save-button" type="button" [disabled]="saving()" (click)="saveDraft()">
+            {{ saving() ? 'Enregistrement…' : (recordId() !== null ? 'Enregistrer les modifications' : 'Enregistrer le brouillon') }}
+          </button>
+        }
+      </div>
+    </section>
 
-    @if (notice()) { <p class="notice" role="status">{{ notice() }}</p> }
-    @if (actionError()) { <p class="error-banner" role="alert">{{ actionError() }}</p> }
+    @if (notice()) { <div class="toast toast-success" role="status"><span>✓</span>{{ notice() }}</div> }
+    @if (actionError()) { <div class="toast toast-error" role="alert"><span>!</span>{{ actionError() }}</div> }
 
-    <nav class="step-navigation" aria-label="Étapes du formulaire">
+    <nav class="progress-nav" aria-label="Étapes du formulaire">
+      <div class="progress-track"><span [style.width.%]="(step() / 4) * 100"></span></div>
       @for (label of steps; track label; let index = $index) {
-        <button
-          type="button"
-          [class.step-active]="step() === index"
-          [attr.aria-current]="step() === index ? 'step' : null"
-          (click)="changeStep(index)"
-        ><span>{{ index + 1 }}</span>{{ label }}</button>
+        <button type="button" [class.active]="step() === index" [class.complete]="index < completedSteps()" (click)="changeStep(index)">
+          <span class="step-index">{{ index < completedSteps() ? '✓' : index + 1 }}</span>
+          <span class="step-label">{{ label }}</span>
+        </button>
       }
     </nav>
 
-    <div class="editor-layout">
-      <section class="form-panel">
-        <h2>Étape {{ step() + 1 }} — {{ steps[step()] }}</h2>
+    <div class="editor-grid">
+      <section class="form-card">
+        <header class="form-card-heading">
+          <div>
+            <p class="section-kicker">Étape {{ step() + 1 }} sur {{ steps.length }}</p>
+            <h2>{{ steps[step()] }}</h2>
+          </div>
+          <div class="completion-ring" [style.--progress]="completionPercent() + '%'">
+            <span>{{ completionPercent() }}%</span>
+          </div>
+        </header>
+
         @if (step() < 4) {
           <div class="form-grid">
             @for (item of stepFields[step()]; track item.name) {
               <label class="field" [class.field-wide]="item.wide">
-                <span class="field-label">{{ item.label }}@if (item.unit) { <b>({{ item.unit }})</b> }</span>
+                <span class="field-label">{{ item.label }}@if (item.unit) { <b>{{ item.unit }}</b> }</span>
                 @if (item.kind === 'textarea') {
-                  <textarea rows="4" [disabled]="recordStatus() === 'FINAL'" [value]="fieldValue(item.name)" (input)="updateField(item.name, $event)"></textarea>
+                  <textarea rows="5" [value]="fieldValue(item.name)" (input)="updateField(item.name, $event)"></textarea>
                 } @else if (item.kind === 'select') {
-                  <select [disabled]="recordStatus() === 'FINAL'" [value]="fieldValue(item.name)" (change)="updateField(item.name, $event)">
+                  <select [value]="fieldValue(item.name)" (change)="updateField(item.name, $event)">
                     @for (option of item.options; track option) {
-                      <option [value]="option">
-                        @if (item.name === 'axleReference') {
-                          {{ option === 'rear' ? 'Essieu arrière' : 'Milieu du tandem' }}
-                        } @else { {{ option }} }
-                      </option>
+                      <option [value]="option">{{ item.name === 'axleReference' ? (option === 'rear' ? 'Essieu arrière' : 'Milieu du tandem') : option }}</option>
                     }
                   </select>
                 } @else {
                   <input
                     [type]="item.kind === 'number' ? 'text' : item.kind"
-                    [disabled]="recordStatus() === 'FINAL'"
                     [attr.inputmode]="item.kind === 'number' ? 'decimal' : null"
                     [dir]="item.name === 'ownerName' ? 'auto' : null"
                     [attr.list]="item.name === 'ownerName' ? 'commercial-clients' : null"
@@ -154,80 +207,81 @@
               </label>
             }
           </div>
-          <datalist id="commercial-clients">
-            <option [value]="commercialClientSuggestion"></option>
-          </datalist>
-          @if (step() === 2) {
-            <p class="override-note">Un Y manuel remplace la formule Y = T/2 − X et est signalé sur le certificat.</p>
-          }
+          <datalist id="commercial-clients"><option [value]="commercialClientSuggestion"></option></datalist>
         } @else {
-          <div class="preview-callout">
-            <strong>{{ documentNumber() || 'Nouveau certificat' }}</strong>
-            <span>Les calculs sont mis à jour en direct. Vérifiez les trois pages SVG avant impression.</span>
+          <div class="certificate-preview">
+            <div class="preview-seal">CB</div>
+            <div>
+              <span>Document</span>
+              <strong>{{ documentNumber() || 'NOUVEAU' }}</strong>
+            </div>
+            <div class="preview-health" [class.preview-health-error]="calculated().errors.length">
+              {{ calculated().errors.length ? calculated().errors.length + ' erreur(s)' : 'Prêt à imprimer' }}
+            </div>
           </div>
-          <div class="form-grid preview-fields">
+          <div class="form-grid">
             @for (item of stepFields[4]; track item.name) {
               <label class="field" [class.field-wide]="item.wide">
-                <span class="field-label">{{ item.label }}@if (item.unit) { <b>({{ item.unit }})</b> }</span>
+                <span class="field-label">{{ item.label }}@if (item.unit) { <b>{{ item.unit }}</b> }</span>
                 @if (item.kind === 'textarea') {
-                  <textarea rows="4" [disabled]="recordStatus() === 'FINAL'" [value]="fieldValue(item.name)" (input)="updateField(item.name, $event)"></textarea>
+                  <textarea rows="5" [value]="fieldValue(item.name)" (input)="updateField(item.name, $event)"></textarea>
                 } @else {
-                  <input [type]="item.kind" [disabled]="recordStatus() === 'FINAL'" [value]="fieldValue(item.name)" (input)="updateField(item.name, $event)" />
+                  <input [type]="item.kind" [value]="fieldValue(item.name)" (input)="updateField(item.name, $event)" />
                 }
                 <small>{{ item.help }}</small>
               </label>
             }
           </div>
           <div class="print-actions">
-            <button class="secondary-button" type="button" [disabled]="saving()" (click)="printCalibration()">Mode de calibration · SVG</button>
+            <button class="ghost-button" type="button" [disabled]="saving()" (click)="printCalibration()">Calibration</button>
             @if (recordStatus() === 'DRAFT') {
-              <button class="secondary-button" type="button" [disabled]="saving()" (click)="print(false)">Imprimer comme brouillon</button>
-              <button class="primary-button" type="button" [disabled]="saving() || calculated().errors.length > 0" (click)="print(true)">Finaliser et imprimer</button>
+              <button class="ghost-button" type="button" [disabled]="saving()" (click)="print(false)">Brouillon PDF</button>
+              <button class="final-button" type="button" [disabled]="saving() || calculated().errors.length > 0" (click)="print(true)">Finaliser & imprimer</button>
+            } @else {
+              <button class="final-button" type="button" [disabled]="saving()" (click)="reprintCurrent()">Réimprimer</button>
             }
           </div>
-          @if (recordStatus() === 'DRAFT') {
-            @if (calculated().errors.length) {
-              <p class="print-blocked">La finalisation est bloquée tant que les erreurs signalées ne sont pas corrigées.</p>
-            }
-          } @else {
-            <p class="readonly-notice">Utilisez « Réimprimer » depuis la liste pour produire une nouvelle copie de ce certificat finalisé.</p>
-          }
         }
-        <div class="step-buttons">
-          <button class="secondary-button" type="button" [disabled]="step() === 0" (click)="changeStep(step() - 1)">Précédent</button>
+
+        <footer class="form-navigation">
+          <button class="ghost-button" type="button" [disabled]="step() === 0" (click)="changeStep(step() - 1)">← Précédent</button>
           @if (step() < 4) {
-            <button class="primary-button" type="button" (click)="changeStep(step() + 1)">Suivant</button>
+            <button class="continue-button" type="button" (click)="changeStep(step() + 1)">Continuer <span>→</span></button>
           }
-        </div>
+        </footer>
       </section>
 
-      <aside class="results-panel" aria-live="polite">
-        <h2>Résultats et contrôles</h2>
-        <div class="check-list">
+      <aside class="diagnostic-card">
+        <header>
+          <div>
+            <p class="section-kicker">Analyse technique</p>
+            <h2>Résultats en direct</h2>
+          </div>
+          <span class="live-indicator"><i></i> Live</span>
+        </header>
+        <div class="diagnostic-state" [class.has-errors]="calculated().errors.length">
           @if (calculated().errors.length === 0) {
-            <p class="check-ok">✓ Aucune erreur de calcul détectée.</p>
+            <span>✓</span><div><strong>Contrôle valide</strong><small>Aucune erreur détectée</small></div>
           } @else {
-            @for (error of calculated().errors; track error) { <p class="check-error">✕ {{ error }}</p> }
+            <span>!</span><div><strong>{{ calculated().errors.length }} point(s) à vérifier</strong><small>Corrigez avant finalisation</small></div>
           }
-          @for (warning of calculated().warnings; track warning) { <p class="check-warning">! {{ warning }}</p> }
         </div>
-        <dl class="results-list">
-            <div><dt>Surface (L × l)</dt><dd>{{ surface(calculated().surface) }} m²</dd></div>
-          <div><dt>Y {{ draft().yOverride ? '(manuel)' : '(T/2 − X)' }}</dt><dd>{{ length(calculated().Y) }} m</dd></div>
-          <div><dt>Porte-à-faux utile</dt><dd>{{ length(calculated().usefulOverhang) }} m</dd></div>
-          <div><dt>Porte-à-faux maximal (X + incrément)</dt><dd>{{ length(calculated().maxOverhang) }} m</dd></div>
-          <div><dt>F − Y</dt><dd>{{ length(calculated().FminusY) }} m</dd></div>
-          <div><dt>PV = PV.AV + PV.AR</dt><dd>{{ weight(calculated().PV) }} t</dd></div>
-          <div><dt>PV.AV / PV.AR</dt><dd>{{ weightField('pvFront') }} / {{ weightField('pvRear') }} t</dd></div>
-          <div><dt>P = places × 0,075</dt><dd>{{ weight(calculated().P) }} t</dd></div>
-          <div><dt>P.AV / P.AR</dt><dd>{{ weight(calculated().passengerFront) }} / {{ weight(calculated().passengerRear) }} t</dd></div>
-          <div><dt>Ch</dt><dd>{{ weight(calculated().Ch) }} t</dd></div>
-          <div><dt>Ch.AV</dt><dd>{{ weight(calculated().ChFront) }} t</dd></div>
-          <div><dt>Ch.AR</dt><dd>{{ weight(calculated().ChRear) }} t</dd></div>
-          <div><dt>PT.AV</dt><dd>{{ weight(calculated().PTFront) }} t</dd></div>
-          <div><dt>PT.AR</dt><dd>{{ weight(calculated().PTRear) }} t</dd></div>
+        @if (calculated().warnings.length) {
+          @for (warning of calculated().warnings; track warning) { <p class="warning-note">⚠ {{ warning }}</p> }
+        }
+        @for (error of calculated().errors; track error) { <p class="error-note">{{ error }}</p> }
+        <dl class="technical-results">
+          <div><dt>Surface totale</dt><dd>{{ surface(calculated().surface) }} <small>m²</small></dd></div>
+          <div><dt>Y</dt><dd>{{ length(calculated().Y) }} <small>m</small></dd></div>
+          <div><dt>Porte-à-faux utile</dt><dd>{{ length(calculated().usefulOverhang) }} <small>m</small></dd></div>
+          <div><dt>Porte-à-faux max.</dt><dd>{{ length(calculated().maxOverhang) }} <small>m</small></dd></div>
+          <div class="result-divider"></div>
+          <div><dt>Charge utile Ch</dt><dd>{{ weight(calculated().Ch) }} <small>t</small></dd></div>
+          <div><dt>Essieu avant</dt><dd>{{ weight(calculated().PTFront) }} <small>t</small></dd></div>
+          <div><dt>Essieu arrière</dt><dd>{{ weight(calculated().PTRear) }} <small>t</small></dd></div>
+          <div><dt>PV / P</dt><dd>{{ weight(calculated().PV) }} / {{ weight(calculated().P) }} <small>t</small></dd></div>
         </dl>
-        <p class="units-note">Longueurs et surfaces : 2 décimales. Poids : 3 décimales. Saisissez une virgule ou un point décimal.</p>
+        <p class="units-note">2 décimales pour les longueurs · 3 décimales pour les poids</p>
       </aside>
     </div>
   }

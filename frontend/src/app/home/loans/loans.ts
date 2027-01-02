@@ -519,6 +519,11 @@ export class Loans implements OnInit, OnDestroy {
     }).format(amount);
   }
 
+  protected repaymentPercent(totalPaid: number, totalBorrowed: number): number {
+    if (totalBorrowed <= 0) return 0;
+    return Math.min(100, Math.max(0, Math.round(totalPaid / totalBorrowed * 100)));
+  }
+
   private animateSummary(target: LoanSummary): void {
     if (this.summaryFrame) {
       window.cancelAnimationFrame(this.summaryFrame);

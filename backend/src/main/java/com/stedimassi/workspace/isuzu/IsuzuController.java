@@ -1,11 +1,13 @@
 package com.stedimassi.workspace.isuzu;
 
 import java.time.LocalDate;
+import java.util.List;
 
 import com.stedimassi.workspace.isuzu.IsuzuDtos.CheckRequest;
 import com.stedimassi.workspace.isuzu.IsuzuDtos.CheckResponse;
 import com.stedimassi.workspace.isuzu.IsuzuDtos.DashboardResponse;
 import com.stedimassi.workspace.isuzu.IsuzuDtos.DeliveryRequest;
+import com.stedimassi.workspace.isuzu.IsuzuDtos.DocumentDetailsRequest;
 import com.stedimassi.workspace.isuzu.IsuzuDtos.InvoiceResponse;
 import com.stedimassi.workspace.isuzu.IsuzuDtos.VehicleRequest;
 import com.stedimassi.workspace.isuzu.IsuzuDtos.VehicleResponse;
@@ -71,6 +73,15 @@ public class IsuzuController {
     ) {
         SessionAuthentication.requireUserId(session);
         return isuzu.recordDelivery(vehicleId, request);
+    }
+
+    @PutMapping("/vehicles/document-details")
+    public List<VehicleResponse> updateDocumentDetails(
+            @Valid @RequestBody DocumentDetailsRequest request,
+            HttpSession session
+    ) {
+        SessionAuthentication.requireUserId(session);
+        return isuzu.updateDocumentDetails(request);
     }
 
     @PostMapping("/checks")

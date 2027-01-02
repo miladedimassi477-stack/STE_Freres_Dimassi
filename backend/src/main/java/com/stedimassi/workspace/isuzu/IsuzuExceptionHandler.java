@@ -20,7 +20,7 @@ class IsuzuExceptionHandler {
     @ExceptionHandler(DataIntegrityViolationException.class)
     ResponseEntity<ApiError> handleDuplicateRecord() {
         return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body(new ApiError("Cette référence véhicule ou ce numéro de chèque existe déjà."));
+                .body(new ApiError("Cette référence véhicule, ce numéro de document ou ce numéro de chèque existe déjà."));
     }
 
     record ApiError(String message) {

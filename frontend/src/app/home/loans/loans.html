@@ -71,8 +71,8 @@
       </div>
     } @else {
       <div class="loans-list">
-        @for (group of loanGroups(); track group.key) {
-          <article class="loan-card" [class.loan-card-paid]="group.paidOff">
+        @for (group of loanGroups(); track group.key; let groupIndex = $index) {
+          <article class="loan-card" [class.loan-card-paid]="group.paidOff" [style.--card-index]="groupIndex">
             <header class="loan-card-header">
               <span class="loan-avatar" aria-hidden="true">{{ group.lenderName.charAt(0).toUpperCase() }}</span>
               <div class="loan-lender">
@@ -84,26 +84,36 @@
               </span>
             </header>
 
-            <div class="loan-balance-grid">
+            <section class="loan-financial-summary" aria-label="Résumé financier du dossier">
+              <p class="loan-subsection-label">Résumé financier</p>
+              <div class="loan-balance-grid">
               <div><span>Total emprunté</span><strong>{{ formatAmount(group.totalBorrowed) }} TND</strong></div>
               <div><span>Déjà remboursé</span><strong class="loan-paid-amount">{{ formatAmount(group.totalPaid) }} TND</strong></div>
               <div><span>Reste à payer</span><strong class="loan-outstanding" [class.loan-zero]="group.paidOff">{{ formatAmount(group.outstandingAmount) }} TND</strong></div>
-            </div>
+              </div>
 
-            <div class="loan-progress" role="progressbar"
-              [attr.aria-label]="'Remboursement de ' + group.lenderName"
-              aria-valuemin="0"
-              aria-valuemax="100"
-              [attr.aria-valuenow]="group.totalBorrowed ? (group.totalPaid / group.totalBorrowed * 100) : 0">
-              <span [style.width.%]="group.totalBorrowed ? (group.totalPaid / group.totalBorrowed * 100) : 0"></span>
-            </div>
+              <div class="loan-progress-caption">
+                <span>Progression du remboursement</span>
+                <strong>{{ repaymentPercent(group.totalPaid, group.totalBorrowed) }}%</strong>
+              </div>
+              <div class="loan-progress" role="progressbar"
+                [attr.aria-label]="'Remboursement de ' + group.lenderName"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                [attr.aria-valuenow]="repaymentPercent(group.totalPaid, group.totalBorrowed)">
+                <span [style.width.%]="repaymentPercent(group.totalPaid, group.totalBorrowed)"></span>
+              </div>
+            </section>
 
             <section class="loan-payment-history" [attr.aria-label]="'Historique des prêts et paiements à ' + group.lenderName">
-              <header><h4>Historique complet · du plus récent au plus ancien</h4><span>{{ group.history.length }}</span></header>
+              <header>
+                <div><h4>Mouvements récents</h4><small>Prêts et remboursements · du plus récent au plus ancien</small></div>
+                <span>{{ group.history.length }} mouvement(s)</span>
+              </header>
               @if (group.history.length) {
                 <ul>
-                  @for (entry of group.history; track entry.id) {
-                    <li class="loan-history-entry" [class.loan-history-entry-payment]="entry.type === 'payment'">
+                  @for (entry of group.history; track entry.id; let entryIndex = $index) {
+                    <li class="loan-history-entry" [class.loan-history-entry-payment]="entry.type === 'payment'" [style.--entry-index]="entryIndex">
                       <span class="loan-payment-check" aria-hidden="true">{{ entry.type === 'payment' ? '✓' : '＋' }}</span>
                       <span class="loan-payment-copy">
                         <strong>{{ entry.type === 'payment' ? 'Paiement' : 'Nouveau prêt' }} · {{ formatDate(entry.date) }}</strong>

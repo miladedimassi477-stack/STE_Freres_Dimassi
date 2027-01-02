@@ -96,9 +96,6 @@ public class CarrossageService {
     @Transactional
     public CarrossageResponse update(Long id, SaveCarrossageRequest request) {
         CarrossageRecord record = findRecord(id);
-        if ("FINAL".equals(record.getStatus())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Finalized certificates cannot be edited.");
-        }
         updateRecord(record, request.fields());
         return toResponse(record);
     }

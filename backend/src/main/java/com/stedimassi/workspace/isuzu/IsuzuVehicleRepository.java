@@ -20,6 +20,8 @@ public interface IsuzuVehicleRepository extends JpaRepository<IsuzuVehicle, Long
 
     boolean existsByReferenceIgnoreCase(String reference);
 
+    boolean existsByDocumentNumberAndIdNotIn(String documentNumber, Collection<Long> ids);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select vehicle from IsuzuVehicle vehicle where vehicle.id = :vehicleId")
     Optional<IsuzuVehicle> findByIdForUpdate(@Param("vehicleId") Long vehicleId);

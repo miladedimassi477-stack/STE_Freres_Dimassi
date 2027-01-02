@@ -17,6 +17,7 @@
   --surface-raised: #fcfbf7;
   --surface-soft: #eeece5;
   --border: #e0ddd5;
+  --border-strong: #cbd4cb;
   --text: #39434a;
   --text-strong: #263744;
   --text-muted: #707a7d;
@@ -26,6 +27,9 @@
   --accent-action: #687f7d;
   --accent-action-hover: #58716f;
   --success: #6d9479;
+  --focus-ring: rgb(144 121 79 / 38%);
+  --motion-standard: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --shadow-raised: 0 12px 30px rgb(35 49 48 / 9%);
 }
 
 * {
@@ -51,8 +55,48 @@ body {
 }
 
 button,
-input {
+input,
+select,
+textarea {
   font: inherit;
+}
+
+::selection {
+  color: #263744;
+  background: rgb(182 162 115 / 28%);
+}
+
+:where(button, a[href], input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+:where(input, select, textarea) {
+  accent-color: var(--accent-action);
+}
+
+html {
+  scrollbar-color: #b9c2b8 #eeece5;
+  scrollbar-width: thin;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: #eeece5;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 2px solid #eeece5;
+  border-radius: 999px;
+  background: #b9c2b8;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #929f93;
 }
 
 .workspace-main .hrms-heading.subsystem-hero,
@@ -412,6 +456,10 @@ input {
     padding: 0 !important;
   }
 
+  body.hrms-payroll-print-mode .hrms-page > :not(.payroll-print-slips) {
+    display: none !important;
+  }
+
   body.hrms-payroll-print-mode .payroll-print-slips {
     display: block !important;
     position: static !important;
@@ -419,7 +467,8 @@ input {
 
   body.hrms-payroll-print-mode .payroll-print-slip {
     min-height: 0;
-    padding: 0;
+    padding: 12mm;
+    box-sizing: border-box;
     color: #111 !important;
     background: #fff !important;
     break-after: page;
@@ -546,4 +595,41 @@ body {
 .login-page :is(input, select, textarea) {
   font-size: 17px !important;
   line-height: 1.45;
+}
+
+@media screen {
+  .workspace-main > router-outlet + * {
+    display: block;
+    min-width: 0;
+    animation: workspace-route-enter 440ms var(--motion-standard) both;
+  }
+
+  :where(button:not(:disabled), a[href]) {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  :where(button:not(:disabled):active, a[href]:active) {
+    scale: 0.985;
+  }
+
+  @keyframes workspace-route-enter {
+    from {
+      opacity: 0;
+      translate: 0 8px;
+    }
+    to {
+      opacity: 1;
+      translate: 0 0;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workspace-main > router-outlet + * {
+    animation: none !important;
+  }
+
+  :where(button:not(:disabled), a[href]) {
+    scroll-behavior: auto;
+  }
 }

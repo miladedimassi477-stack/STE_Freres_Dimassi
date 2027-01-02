@@ -143,6 +143,42 @@ public class IsuzuService {
     }
 
     @Transactional
+    public List<VehicleResponse> updateDocumentDetails(DocumentDetailsRequest request) {
+        List<DocumentDetailsEntry> entries = request.vehicles();
+        List<Long> vehicleIds = entries.stream().map(DocumentDetailsEntry::vehicleId).toList();
+        if (new HashSet<>(vehicleIds).size() != vehicleIds.size()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A vehicle may only appear once.");
+        }
+
+        List<IsuzuVehicle> lockedVehicles = vehicles.findAllByIdInForUpdate(vehicleIds);
+        if (lockedVehicles.size() != vehicleIds.size()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "A selected vehicle was not found.");
+        }
+        Map<Long, IsuzuVehicle> vehiclesById = lockedVehicles.stream()
+                .collect(Collectors.toMap(IsuzuVehicle::getId, vehicle -> vehicle));
+        HashSet<String> requestedNumbers = new HashSet<>();
+
+        for (DocumentDetailsEntry entry : entries) {
+            String documentNumber = entry.documentNumber().trim();
+            String unit = entry.unit().trim();
+            if (!requestedNumbers.add(documentNumber)
+                    || vehicles.existsByDocumentNumberAndIdNotIn(documentNumber, vehicleIds)) {
+                throw new ResponseStatusException(
+                        HttpStatus.CONFLICT,
+                        "Ce numéro de document est déjà attribué à un autre véhicule."
+                );
+            }
+            vehiclesById.get(entry.vehicleId()).changeDocumentDetails(documentNumber, unit);
+        }
+
+        Map<Long, IsuzuVehicle> savedVehicles = vehicles.saveAll(lockedVehicles).stream()
+                .collect(Collectors.toMap(IsuzuVehicle::getId, vehicle -> vehicle));
+        return vehicleIds.stream()
+                .map(vehicleId -> toVehicleResponse(savedVehicles.get(vehicleId)))
+                .toList();
+    }
+
+    @Transactional
     public CheckResponse receiveCheck(CheckRequest request, Long userId) {
         String checkNumber = request.checkNumber().trim();
         if (checks.existsByCheckNumberIgnoreCase(checkNumber)) {
@@ -239,6 +275,7 @@ public class IsuzuService {
                 vehicle.getReference(),
                 vehicle.getDocumentCode(),
                 vehicle.getDocumentNumber(),
+                vehicle.getUnit(),
                 vehicle.getDescription(),
                 vehicle.getTonnage(),
                 vehicle.getVehicleType(),
@@ -305,6 +342,7 @@ public class IsuzuService {
                 vehicle.getReference(),
                 vehicle.getDocumentCode(),
                 vehicle.getDocumentNumber(),
+                vehicle.getUnit(),
                 vehicle.getDescription(),
                 vehicle.getTonnage(),
                 vehicle.getVehicleType(),

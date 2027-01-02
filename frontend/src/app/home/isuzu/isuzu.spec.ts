@@ -1,7 +1,13 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { Isuzu } from './isuzu';
-import { IsuzuApi, IsuzuDashboard, IsuzuInvoice, IsuzuVehicle } from './isuzu-api.service';
+import {
+  IsuzuApi,
+  IsuzuDashboard,
+  IsuzuDocumentDetailsUpdate,
+  IsuzuInvoice,
+  IsuzuVehicle,
+} from './isuzu-api.service';
 
 describe('Isuzu', () => {
   let fixture: ComponentFixture<Isuzu>;
@@ -46,7 +52,7 @@ describe('Isuzu', () => {
     expect(element.textContent).toContain('CH-001');
     expect(element.querySelector('.isuzu-vehicle-panel')).not.toBeNull();
     expect(element.querySelector('.isuzu-vehicle-panel')?.textContent).toContain('N° châssis');
-    expect(element.querySelector('.isuzu-check-history')?.textContent).toContain('N° d’ordre');
+    expect(element.querySelector('.isuzu-check-history')?.textContent).toContain('N° document');
     expect(element.querySelector('.isuzu-check-history')?.textContent).toContain('20261203');
     expect(element.querySelector('.isuzu-vehicle-panel')?.textContent).toContain('Camion');
     expect(element.querySelector('.isuzu-vehicle-panel')?.textContent).toContain('12 t');
@@ -64,6 +70,7 @@ describe('Isuzu', () => {
       reference: 'ISZ-005',
       documentCode: 'ISZ-000005',
       documentNumber: '20261101',
+      unit: 'pec',
       description: 'Plateforme compacte',
       tonnage: 5,
       vehicleType: 'Camion',
@@ -77,6 +84,7 @@ describe('Isuzu', () => {
       paidOn: '2026-11-08',
     });
     fixture.componentRef.setInput('analyticsOnly', true);
+    fixture.componentRef.setInput('analyticsMonth', '2026-12');
     fixture.detectChanges();
 
     const element = fixture.nativeElement as HTMLElement;
@@ -98,6 +106,9 @@ describe('Isuzu', () => {
     );
     expect(element.querySelector('#isuzu-frequency-title')?.textContent).toContain(
       'Produits confirmés sortis par mois',
+    );
+    expect(element.querySelector('.isuzu-product-frequency-heading > span')?.textContent).toContain(
+      '2026',
     );
 
     const monthRows = element.querySelectorAll<HTMLTableRowElement>(
@@ -277,7 +288,7 @@ describe('Isuzu', () => {
 
     const checkbox = element.querySelector('.isuzu-allocation-row input') as HTMLInputElement;
     expect(element.querySelector('.isuzu-allocation-list')?.textContent).toContain(
-      'N° d’ordre : 20261202',
+      'N° document : 20261202',
     );
     expect(element.querySelector('.isuzu-allocation-list')?.textContent).toContain(
       'Description : Plateforme',
@@ -404,6 +415,56 @@ describe('Isuzu', () => {
     ).toBe('20261202');
   });
 
+  it('saves a changed document number for delivery notes, invoices, and quotes', async () => {
+    const element = fixture.nativeElement as HTMLElement;
+    const dialog = element.querySelector<HTMLDialogElement>('dialog.isuzu-invoice-dialog')!;
+    let savedUnit = 'pec';
+
+    for (const [label, documentNumber] of [
+      ['Bon de livraison', 'BL-ISZ-002'],
+      ['Facture', 'FACT-ISZ-002'],
+      ['Devis', 'DEVIS-ISZ-002'],
+    ]) {
+      vehicleDocumentButton(element, 'ISZ-002', label).click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+
+      const input = element.querySelector<HTMLInputElement>('input[name="documentNumber"]')!;
+      expect(input.readOnly).toBe(false);
+      expect(element.querySelector('.isuzu-document-details-save')).toBeNull();
+      input.value = documentNumber;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      const unitInput = element.querySelector<HTMLInputElement>('input[name="invoiceUnit0"]')!;
+      expect(unitInput.value).toBe(savedUnit);
+      unitInput.value = `unit-${label}`;
+      unitInput.dispatchEvent(new Event('input', { bubbles: true }));
+      fixture.detectChanges();
+
+      const saveButton = element.querySelector<HTMLButtonElement>('.isuzu-document-details-save')!;
+      expect(saveButton.textContent).toContain('Enregistrer les modifications');
+      saveButton.click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(api.updateDocumentDetails).toHaveBeenLastCalledWith([{
+        vehicleId: 2,
+        documentNumber,
+        unit: `unit-${label}`,
+      }]);
+      expect(element.querySelector('.isuzu-document-details-save')).toBeNull();
+      expect(element.querySelector('.isuzu-document-details-message')?.textContent)
+        .toContain('enregistré');
+      expect(element.querySelector('.invoice-meta-row strong')?.textContent).toBe(documentNumber);
+      expect(vehiclePrintButton(element, 'ISZ-002').closest('tr')?.textContent)
+        .toContain(`N° document : ${documentNumber}`);
+      savedUnit = `unit-${label}`;
+      dialog.close();
+      fixture.detectChanges();
+    }
+
+    expect(api.updateDocumentDetails).toHaveBeenCalledTimes(3);
+  });
+
   it('prints individual invoice and quote documents for delivered vehicles', async () => {
     const element = fixture.nativeElement as HTMLElement;
 
@@ -433,7 +494,9 @@ describe('Isuzu', () => {
     expect(
       element.querySelector('.invoice-meta-row strong')?.textContent,
     ).toBe('20261202');
-    expect(element.querySelector<HTMLInputElement>('.isuzu-invoice-editor input[readonly]')?.value)
+    expect(element.querySelector<HTMLInputElement>('input[name="documentNumber"]')?.readOnly)
+      .toBe(false);
+    expect(element.querySelector<HTMLInputElement>('input[name="documentNumber"]')?.value)
       .toBe('20261202');
     expect(element.querySelector('.isuzu-printable-bill')?.textContent).not.toContain(
       'BON DE LIVRAISON',
@@ -529,7 +592,10 @@ describe('Isuzu', () => {
 
     expect(api.getInvoice).not.toHaveBeenCalled();
     expect(element.querySelectorAll('.invoice-items tbody tr')).toHaveLength(2);
-    expect(element.querySelector('.invoice-items')?.textContent).toContain('Espèce');
+    expect(element.querySelector<HTMLInputElement>('input[name="documentNumber"]')?.readOnly)
+      .toBe(true);
+    expect(element.querySelector('.isuzu-document-details-save')).toBeNull();
+    expect(element.querySelector('.invoice-items')?.textContent).toContain('pec');
     expect(element.querySelectorAll('.invoice-delivery-table tbody tr')).toHaveLength(2);
     const printableBill = element.querySelector<HTMLElement>('.isuzu-printable-bill')!;
     expect(printableBill.classList).toContain('isuzu-printable-bill-grouped');
@@ -539,6 +605,27 @@ describe('Isuzu', () => {
     expect(element.querySelector('.invoice-totals')?.textContent).toContain('1 300,00');
     const grandTotal = element.querySelector('.invoice-grand-total strong')?.textContent?.replace(/[ \u00a0\u202f]/g, '');
     expect(grandTotal).toContain('1300,00');
+
+    const unitInputs = [
+      element.querySelector<HTMLInputElement>('input[name="invoiceUnit0"]')!,
+      element.querySelector<HTMLInputElement>('input[name="invoiceUnit1"]')!,
+    ];
+    unitInputs[0].value = 'pce';
+    unitInputs[0].dispatchEvent(new Event('input', { bubbles: true }));
+    unitInputs[1].value = 'kg';
+    unitInputs[1].dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+
+    element.querySelector<HTMLButtonElement>('.isuzu-document-details-save')!.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(api.updateDocumentDetails).toHaveBeenLastCalledWith([
+      { vehicleId: 3, documentNumber: '20261203', unit: 'pce' },
+      { vehicleId: 4, documentNumber: '20261204', unit: 'kg' },
+    ]);
+    expect(element.querySelector('.isuzu-document-details-save')).toBeNull();
+    expect(element.querySelectorAll('.invoice-items tbody tr')[0].textContent).toContain('pce');
+    expect(element.querySelectorAll('.invoice-items tbody tr')[1].textContent).toContain('kg');
   });
 
   it('groups an unpaid delivered vehicle with a paid vehicle', async () => {
@@ -610,6 +697,7 @@ function createApi() {
       reference: 'ISZ-001',
       documentCode: 'ISZ-000001',
       documentNumber: '20261201',
+      unit: 'pec',
       description: 'Plateforme en fabrication',
       tonnage: 12,
       vehicleType: 'Camion',
@@ -627,6 +715,7 @@ function createApi() {
       reference: 'ISZ-002',
       documentCode: 'ISZ-000002',
       documentNumber: '20261202',
+      unit: 'pec',
       description: 'Plateforme',
       tonnage: 8,
       vehicleType: 'Remorque',
@@ -644,6 +733,7 @@ function createApi() {
       reference: 'ISZ-003',
       documentCode: 'ISZ-000003',
       documentNumber: '20261203',
+      unit: 'pec',
       description: 'Plateforme',
       tonnage: 6,
       vehicleType: 'Camion',
@@ -661,6 +751,7 @@ function createApi() {
       reference: 'ISZ-004',
       documentCode: 'ISZ-000004',
       documentNumber: '20261204',
+      unit: 'pec',
       description: 'Plateforme lourde',
       tonnage: 9,
       vehicleType: 'Remorque',
@@ -700,6 +791,7 @@ function createApi() {
     billNumber: 'ISUZU-ISZ-003',
     documentCode: 'ISZ-000003',
     documentNumber: '20261203',
+    unit: 'pec',
     vehicleReference: 'ISZ-003',
     description: 'Plateforme',
     tonnage: 6,
@@ -749,6 +841,19 @@ function createApi() {
       if (index >= 0) vehicles.splice(index, 1);
     }),
     recordDelivery: vi.fn(async () => vehicles[1]),
+    updateDocumentDetails: vi.fn(async (changes: IsuzuDocumentDetailsUpdate[]) =>
+      changes.map((change) => {
+        const index = vehicles.findIndex((vehicle) => vehicle.id === change.vehicleId);
+        if (index < 0) throw new Error('Vehicle not found');
+        const updated = {
+          ...vehicles[index],
+          documentNumber: change.documentNumber,
+          unit: change.unit,
+        };
+        vehicles[index] = updated;
+        return updated;
+      }),
+    ),
     receiveCheck: vi.fn(async (request: { checkNumber: string }) => ({
       ...check,
       checkNumber: request.checkNumber,

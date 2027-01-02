@@ -104,6 +104,9 @@ public class CarrossageRecord {
             LocalDate documentDate,
             String fieldsJson
     ) {
+        if ("DRAFT".equals(status)) {
+            printedAt = null;
+        }
         this.status = status;
         this.builderName = builderName;
         this.ownerName = ownerName;

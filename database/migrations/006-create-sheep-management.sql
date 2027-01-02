@@ -1,0 +1,42 @@
+CREATE TABLE IF NOT EXISTS sheep (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  tag_number VARCHAR(40) NOT NULL,
+  name VARCHAR(100) NOT NULL,
+  breed VARCHAR(100) NOT NULL,
+  sex VARCHAR(12) NOT NULL,
+  birth_date DATE,
+  acquired_on DATE,
+  weight_kg DECIMAL(8,3),
+  life_status VARCHAR(16) NOT NULL,
+  health_status VARCHAR(16) NOT NULL,
+  health_notes TEXT,
+  notes TEXT,
+  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (id),
+  CONSTRAINT uk_sheep_tag_number UNIQUE (tag_number),
+  CONSTRAINT chk_sheep_sex CHECK (sex IN ('EWE', 'RAM', 'LAMB')),
+  CONSTRAINT chk_sheep_life_status CHECK (life_status IN ('ACTIVE', 'SOLD', 'DECEASED')),
+  CONSTRAINT chk_sheep_health_status CHECK (health_status IN ('GOOD', 'WATCH', 'TREATMENT', 'QUARANTINE')),
+  CONSTRAINT chk_sheep_weight CHECK (weight_kg IS NULL OR weight_kg > 0),
+  INDEX idx_sheep_status_tag (life_status, tag_number)
+);
+
+CREATE TABLE IF NOT EXISTS sheep_pregnancy (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  sheep_id BIGINT NOT NULL,
+  mated_on DATE NOT NULL,
+  expected_delivery_on DATE NOT NULL,
+  ram_tag VARCHAR(80),
+  status VARCHAR(20) NOT NULL,
+  lambed_on DATE,
+  lamb_count SMALLINT,
+  notes TEXT,
+  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (id),
+  INDEX idx_sheep_pregnancy_date (sheep_id, mated_on, id),
+  CONSTRAINT chk_sheep_pregnancy_status CHECK (status IN ('PREGNANT', 'DELIVERED', 'NOT_PREGNANT', 'LOST')),
+  CONSTRAINT chk_sheep_pregnancy_lamb_count CHECK (lamb_count IS NULL OR lamb_count BETWEEN 1 AND 12),
+  CONSTRAINT fk_sheep_pregnancy_sheep FOREIGN KEY (sheep_id) REFERENCES sheep (id) ON DELETE CASCADE
+);

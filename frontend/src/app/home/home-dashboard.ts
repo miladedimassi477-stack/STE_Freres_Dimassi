@@ -69,9 +69,7 @@ interface CompanyTransaction {
 
 interface TrackingMember {
   name: string;
-  bureauWithdrawals: number;
   bankWithdrawals: number;
-  bureauIncome: number;
   bankIncome: number;
 }
 
@@ -289,14 +287,30 @@ export class HomeDashboard implements OnInit {
   }
 
   protected changeMonth(event: Event): void {
-    const month = (event.target as HTMLInputElement).value;
-    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month) || month > this.maxMonth) {
-      this.hrmsError.set('Choisissez un mois valide qui n’est pas dans le futur.');
+    this.selectAnalyticsMonth((event.target as HTMLInputElement).value);
+  }
+
+  protected changeAnalyticsMonth(month: string): void {
+    this.selectAnalyticsMonth(month);
+  }
+
+  private selectAnalyticsMonth(month: string): void {
+    const year = Number(month.slice(0, 4));
+    if (
+      !/^\d{4}-(0[1-9]|1[0-2])$/.test(month) ||
+      year < 2000 ||
+      month > this.maxMonth
+    ) {
+      this.hrmsError.set('Choisissez un mois entre janvier 2000 et le mois actuel.');
       return;
     }
 
     this.selectedMonth.set(month);
     this.selectedFinanceWeek.set('ALL');
+    if (year !== this.annualYear()) {
+      this.annualYear.set(year);
+      void this.loadAnnualStats();
+    }
     void this.loadMonth();
   }
 
@@ -309,6 +323,15 @@ export class HomeDashboard implements OnInit {
     }
 
     this.annualYear.set(year);
+    const selectedMonthNumber = Number(this.selectedMonth().slice(5, 7));
+    const latestMonth = year === this.maxYear ? Number(this.maxMonth.slice(5, 7)) : 12;
+    const monthNumber = Math.min(selectedMonthNumber, latestMonth);
+    const synchronizedMonth = `${year}-${String(monthNumber).padStart(2, '0')}`;
+    if (synchronizedMonth !== this.selectedMonth()) {
+      this.selectedMonth.set(synchronizedMonth);
+      this.selectedFinanceWeek.set('ALL');
+      void this.loadMonth();
+    }
     void this.loadAnnualStats();
   }
 
@@ -907,16 +930,6 @@ export class HomeDashboard implements OnInit {
           !personalSpendingIds.has(movement.id) &&
           this.sameAccount(movement.createdBy, name),
       );
-      const bureauIncome = monthlyMovements
-        .filter((movement) =>
-          movement.direction === 'INFLOW' &&
-          movement.moneyPool === 'BUREAU' &&
-          (movement.category === 'BUREAU_MONEY_IN' ||
-            movement.category === 'PLATEAU_CARRIER_ADVANCE' ||
-            movement.category === 'PLATEAU_CARRIER_PAYMENT') &&
-          this.sameAccount(movement.createdBy, name),
-        )
-        .reduce((total, movement) => total + movement.amount, 0);
       const bankIncome = monthlyMovements
         .filter((movement) =>
           movement.direction === 'INFLOW' &&
@@ -928,13 +941,9 @@ export class HomeDashboard implements OnInit {
         .reduce((total, movement) => total + movement.amount, 0);
       return {
         name,
-        bureauWithdrawals: memberWithdrawals
-          .filter((movement) => movement.category === 'BUREAU_WITHDRAWAL')
-          .reduce((total, movement) => total + movement.amount, 0),
         bankWithdrawals: memberWithdrawals
           .filter((movement) => movement.category === 'BANK_WITHDRAWAL')
           .reduce((total, movement) => total + movement.amount, 0),
-        bureauIncome,
         bankIncome,
       };
     });

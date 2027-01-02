@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
@@ -32,6 +33,18 @@ public final class IsuzuDtos {
     ) {
     }
 
+    public record DocumentDetailsEntry(
+            @NotNull @Positive Long vehicleId,
+            @NotBlank @Size(max = 32) String documentNumber,
+            @NotBlank @Size(max = 32) String unit
+    ) {
+    }
+
+    public record DocumentDetailsRequest(
+            @NotEmpty @Size(max = 100) List<@Valid DocumentDetailsEntry> vehicles
+    ) {
+    }
+
     public record CheckRequest(
             @NotBlank @Size(max = 80) String checkNumber,
             @NotBlank @Size(max = 100) String bankName,
@@ -46,6 +59,7 @@ public final class IsuzuDtos {
             String reference,
             String documentCode,
             String documentNumber,
+            String unit,
             String description,
             BigDecimal tonnage,
             String vehicleType,
@@ -85,6 +99,7 @@ public final class IsuzuDtos {
             String vehicleReference,
             String documentCode,
             String documentNumber,
+            String unit,
             String description,
             BigDecimal tonnage,
             String vehicleType,

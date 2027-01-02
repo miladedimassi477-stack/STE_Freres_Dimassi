@@ -43,6 +43,10 @@ export const routes: Routes = [
         path: 'billing',
         loadComponent: () => import('./home/billing/billing').then((module) => module.Billing),
       },
+      {
+        path: 'sheep',
+        loadComponent: () => import('./home/sheep/sheep').then((module) => module.Sheep),
+      },
     ],
   },
   {

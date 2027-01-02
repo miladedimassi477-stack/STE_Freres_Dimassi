@@ -65,6 +65,15 @@ export class Purchases implements OnInit, OnDestroy {
   protected readonly filteredInvoices = computed(() =>
     filterPurchases(this.invoices(), this.query(), this.statusFilter()),
   );
+  protected readonly totalInvoiced = computed(() =>
+    fromMillimes(this.invoices().reduce((sum, invoice) => sum + toMillimes(invoice.totalAmount), 0)),
+  );
+  protected readonly totalPaid = computed(() =>
+    fromMillimes(this.invoices().reduce((sum, invoice) => sum + toMillimes(invoice.paidAmount), 0)),
+  );
+  protected readonly settledCount = computed(() =>
+    this.invoices().filter((invoice) => invoice.status === 'PAID').length,
+  );
   protected readonly globalRemaining = computed(() =>
     fromMillimes(this.invoices().reduce((sum, invoice) => sum + toMillimes(invoice.remainingAmount), 0)),
   );
@@ -98,6 +107,7 @@ export class Purchases implements OnInit, OnDestroy {
 
   protected openCreateDialog(): void {
     this.cancelDialogClose();
+    this.closeDetail();
     this.clearPreview();
     this.selectedInvoice.set(null);
     this.invoiceDraft.set(this.newInvoiceDraft());
@@ -107,6 +117,7 @@ export class Purchases implements OnInit, OnDestroy {
 
   protected openEditDialog(invoice: PurchaseInvoice): void {
     this.cancelDialogClose();
+    this.closeDetail();
     this.clearPreview();
     this.selectedInvoice.set(invoice);
     this.invoiceDraft.set({
@@ -126,7 +137,8 @@ export class Purchases implements OnInit, OnDestroy {
   }
 
   protected closeDetail(): void {
-    this.detailDialog?.nativeElement.close();
+    const detailDialog = this.detailDialog?.nativeElement;
+    if (detailDialog?.open) detailDialog.close();
     this.zoomed.set(false);
   }
 
@@ -212,10 +224,6 @@ export class Purchases implements OnInit, OnDestroy {
       this.actionError.set('Saisissez un montant positif avec au plus trois décimales.');
       return;
     }
-    if (!editing && !this.selectedImage()) {
-      this.actionError.set('Ajoutez une photo de la facture.');
-      return;
-    }
     if (draft.factureDate && draft.factureDate > this.maxDate) {
       this.actionError.set('La date de facture ne peut pas être future.');
       return;
@@ -236,8 +244,7 @@ export class Purchases implements OnInit, OnDestroy {
       if (editing) {
         await this.api.updateFacture(editing.id, { ...data, image: this.selectedImage() });
       } else {
-        const image = this.selectedImage();
-        if (!image) return;
+        const image = this.selectedImage() ?? await this.createDefaultInvoiceImage();
         await this.api.createFacture({ ...data, image });
       }
       this.beginDialogClose();
@@ -268,6 +275,7 @@ export class Purchases implements OnInit, OnDestroy {
 
   protected openPaymentDialog(invoice: PurchaseInvoice): void {
     this.cancelDialogClose();
+    this.closeDetail();
     this.selectedInvoice.set(invoice);
     this.selectedPayment.set(null);
     this.paymentDraft.set(this.newPaymentDraft(invoice.remainingAmount));
@@ -277,6 +285,7 @@ export class Purchases implements OnInit, OnDestroy {
 
   protected openEditPayment(payment: PurchasePayment): void {
     this.cancelDialogClose();
+    this.closeDetail();
     this.selectedPayment.set(payment);
     this.paymentDraft.set({
       amount: String(payment.amount),
@@ -428,6 +437,49 @@ export class Purchases implements OnInit, OnDestroy {
 
   private newPaymentDraft(amount = 0): PaymentDraft {
     return { amount: amount > 0 ? String(amount) : '', paidOn: this.maxDate, note: '' };
+  }
+
+  private async createDefaultInvoiceImage(): Promise<File> {
+    const canvas = document.createElement('canvas');
+    canvas.width = 960;
+    canvas.height = 680;
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('L’image par défaut n’a pas pu être préparée.');
+
+    context.fillStyle = '#f2efe7';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.fillStyle = '#fffefa';
+    context.fillRect(145, 55, 670, 570);
+    context.strokeStyle = '#d8d5ca';
+    context.lineWidth = 3;
+    context.strokeRect(145, 55, 670, 570);
+    context.fillStyle = '#71877d';
+    context.fillRect(145, 55, 670, 112);
+    context.fillStyle = '#fffefa';
+    context.font = '700 38px sans-serif';
+    context.fillText('FACTURE', 190, 112);
+    context.fillStyle = '#707b76';
+    context.font = '600 25px sans-serif';
+    context.fillText('AUCUNE PHOTO FOURNIE', 190, 225);
+    context.fillStyle = '#deded5';
+    context.fillRect(190, 270, 460, 12);
+    context.fillRect(190, 310, 545, 12);
+    context.fillRect(190, 350, 390, 12);
+    context.fillRect(190, 430, 545, 2);
+    context.fillStyle = '#e8eee8';
+    context.fillRect(565, 470, 170, 72);
+    context.fillStyle = '#71877d';
+    context.font = '600 20px sans-serif';
+    context.fillText('IMAGE PAR DÉFAUT', 578, 512);
+
+    const blob = await new Promise<Blob>((resolve, reject) =>
+      canvas.toBlob(
+        (result) => result ? resolve(result) : reject(new Error('L’image par défaut n’a pas pu être préparée.')),
+        'image/jpeg',
+        0.9,
+      ),
+    );
+    return new File([blob], 'facture-sans-photo.jpg', { type: 'image/jpeg' });
   }
 
   private getActionError(error: unknown, fallback: string): string {

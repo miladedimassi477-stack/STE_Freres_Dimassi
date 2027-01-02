@@ -123,22 +123,20 @@ describe('HomeDashboard', () => {
     expect(isuzuText).not.toContain('Ajouter un véhicule');
     expect(isuzuText).not.toContain('Ajouter un chèque');
     expect(isuzuText).not.toContain('Interventions');
-    expect(trackingText).toContain('Bureau');
+    expect(trackingText).toContain('Banque');
+    expect(trackingText).not.toContain('Bureau');
     expect(trackingText).toContain('Retraits et entrées par personne');
     expect(trackingText).not.toContain('Dépensé au total');
-    expect(trackingText).toContain('Retraits Bureau');
+    expect(trackingText).not.toContain('Retraits Bureau');
+    expect(trackingText).not.toContain('Entrée Bureau');
     expect(trackingText).toContain('Retraits de la Banque');
-    expect(trackingText).toContain('Entrée Bureau');
     expect(trackingText).toContain('Sami');
     const memberCharts = [
       ...element.querySelectorAll('.home-tracking-member-breakdown-row'),
     ];
     expect(
       memberCharts.find((row) => row.textContent?.includes('Sami'))?.textContent,
-    ).toContain('Retraits Bureau0,00');
-    expect(
-      memberCharts.find((row) => row.textContent?.includes('Sami'))?.textContent,
-    ).toContain('Entrée Bureau : 40,00');
+    ).toContain('Retraits de la Banque0,00');
     expect(
       memberCharts.find((row) => row.textContent?.includes('Zied'))?.textContent,
     ).toContain('Entrée Banque : 60,00');
@@ -182,6 +180,69 @@ describe('HomeDashboard', () => {
     expect(
       (annualPanel?.querySelector('#annual-finance-year') as HTMLInputElement).value,
     ).toBe(String(new Date().getFullYear()));
+  });
+
+  it('keeps annual and monthly analytics aligned when either period changes', async () => {
+    const element = fixture.nativeElement as HTMLElement;
+    const yearInput = element.querySelector('#annual-finance-year') as HTMLInputElement;
+    const isuzuMonthInput = element.querySelector(
+      '.isuzu-month-picker input',
+    ) as HTMLInputElement;
+    const currentYear = new Date().getFullYear();
+    const previousYear = currentYear - 1;
+    const currentMonth = String(new Date().getMonth() + 1).padStart(2, '0');
+
+    yearInput.value = String(previousYear);
+    yearInput.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    fixture.detectChanges();
+
+    expect(
+      (element.querySelector('.hrms-month-selector input') as HTMLInputElement).value,
+    ).toBe(`${previousYear}-${currentMonth}`);
+    expect(isuzuMonthInput.value).toBe(`${previousYear}-${currentMonth}`);
+
+    const earlierYearMonth = `${currentYear - 2}-07`;
+    const monthInput = element.querySelector('.hrms-month-selector input') as HTMLInputElement;
+    monthInput.value = earlierYearMonth;
+    monthInput.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    fixture.detectChanges();
+
+    expect(yearInput.value).toBe(String(currentYear - 2));
+    expect(isuzuMonthInput.value).toBe(earlierYearMonth);
+    expect(element.querySelector('.annual-chart-section')?.textContent).toContain(
+      `en ${currentYear - 2}`,
+    );
+    expect(api.getMoneyMovements).toHaveBeenCalledWith(
+      `${earlierYearMonth}-01`,
+      monthEnd(earlierYearMonth),
+    );
+    expect(api.getMoneyMovements).toHaveBeenCalledWith(
+      `${currentYear - 2}-01-01`,
+      `${currentYear - 2}-12-31`,
+    );
+    expect(isuzuApi.getDashboard).toHaveBeenCalledWith(
+      `${earlierYearMonth}-01`,
+      monthEnd(earlierYearMonth),
+    );
+
+    const isuzuSelectedMonth = `${currentYear - 3}-04`;
+    isuzuMonthInput.value = isuzuSelectedMonth;
+    isuzuMonthInput.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    fixture.detectChanges();
+
+    expect(yearInput.value).toBe(String(currentYear - 3));
+    expect(
+      (element.querySelector('.hrms-month-selector input') as HTMLInputElement).value,
+    ).toBe(isuzuSelectedMonth);
   });
 
   it('does not expose personal spending logs in company transaction filters', () => {
@@ -475,6 +536,7 @@ function createIsuzuApi() {
       reference: 'ISZ-001',
       documentCode: 'ISZ-000001',
       documentNumber: '20261201',
+      unit: 'pec',
       description: 'Plateforme',
       tonnage: 12,
       vehicleType: 'Camion',
@@ -492,6 +554,7 @@ function createIsuzuApi() {
       reference: 'ISZ-002',
       documentCode: 'ISZ-000002',
       documentNumber: '20261202',
+      unit: 'pec',
       description: 'Plateforme',
       tonnage: 8,
       vehicleType: 'Remorque',
@@ -509,6 +572,7 @@ function createIsuzuApi() {
       reference: 'ISZ-003',
       documentCode: 'ISZ-000003',
       documentNumber: '20261203',
+      unit: 'pec',
       description: 'Plateforme',
       tonnage: 6,
       vehicleType: 'Camion',
@@ -549,6 +613,7 @@ function createIsuzuApi() {
     billNumber: 'ISUZU-ISZ-003',
     documentCode: 'ISZ-000003',
     documentNumber: '20261203',
+    unit: 'pec',
     vehicleReference: 'ISZ-003',
     description: 'Plateforme',
     tonnage: 6,
