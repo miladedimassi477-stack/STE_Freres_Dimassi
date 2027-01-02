@@ -48,177 +48,75 @@
 
       <div class="services-heading">
         <p class="nav-section-label">VOS SERVICES</p>
-        <span class="service-count" aria-label="9 services">9</span>
+        <span class="service-count" aria-label="10 services">10</span>
       </div>
 
       <div class="service-list">
-        <a
-          class="service-link"
-          routerLink="/home/hrms"
-          aria-label="Ouvrir Personnel"
-          (click)="closeSidebar()"
-        >
-          <span class="service-symbol" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none">
-              <circle cx="9" cy="8" r="3"></circle>
-              <path
-                d="M3.5 19a5.5 5.5 0 0 1 11 0m2-11a3 3 0 0 1 0 5.8M17 15a4.5 4.5 0 0 1 3.5 4"
-              ></path>
-            </svg>
-          </span>
-          <span class="service-copy">
-            <strong>Personnel</strong>
-            <small>Ressources humaines</small>
-          </span>
-          <span class="service-status">Analyse</span>
-        </a>
-        <a
-          class="service-link"
-          routerLink="/home/isuzu"
-          aria-label="Ouvrir ISUZU"
-          (click)="closeSidebar()"
-        >
-          <span class="service-symbol" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none">
-              <path d="M3 6h11v11H3zM14 10h4l3 3v4h-7"></path>
-              <circle cx="7" cy="18" r="2"></circle>
-              <circle cx="18" cy="18" r="2"></circle>
-            </svg>
-          </span>
-          <span class="service-copy">
-            <strong>ISUZU</strong>
-            <small>Espace ISUZU</small>
-          </span>
-          <span class="service-status">Gestion</span>
-        </a>
-        <a
-          class="service-link"
-          routerLink="/home/bureau"
-          aria-label="Ouvrir Bureau"
-          (click)="closeSidebar()"
-        >
-          <span class="service-symbol" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none">
-              <path d="M4 5.5h15a1 1 0 0 1 1 1V19H5a2 2 0 0 1-2-2V6.5a1 1 0 0 1 1-1Z"></path>
-              <path d="M3 9h17m-5 5h2m-13-8V4h13v2"></path>
-            </svg>
-          </span>
-          <span class="service-copy">
-            <strong>Bureau</strong>
-            <small>Dépenses et remboursements</small>
-          </span>
-          <span class="service-status">Finance</span>
-        </a>
-        <a
-          class="service-link"
-          routerLink="/home/purchases"
-          aria-label="Ouvrir les factures reçues"
-          (click)="closeSidebar()"
-        >
-          <span class="service-symbol" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none">
-              <path d="M5 3.5h10l4 4v13H5z"></path>
-              <path d="M15 3.5v4h4M8 12h8m-8 3h8m-8 3h5"></path>
-            </svg>
-          </span>
-          <span class="service-copy">
-            <strong>Factures reçues</strong>
-            <small>Achats et paiements fournisseurs</small>
-          </span>
-          <span class="service-status">Achats</span>
-        </a>
-        <a
-          class="service-link"
-          routerLink="/home/bank"
-          aria-label="Ouvrir la Banque"
-          (click)="closeSidebar()"
-        >
-          <span class="service-symbol" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none">
-              <path d="M3 9h18M5 9v9m4-9v9m6-9v9m4-9v9M3 20h18M12 3l9 4H3l9-4Z"></path>
-            </svg>
-          </span>
-          <span class="service-copy">
-            <strong>Banque</strong>
-            <small>Chèques et retraits</small>
-          </span>
-          <span class="service-status">Finance</span>
-        </a>
-        <a
-          class="service-link"
-          routerLink="/home/loans"
-          aria-label="Ouvrir les prêts"
-          (click)="closeSidebar()"
-        >
-          <span class="service-symbol" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none">
-              <rect x="3" y="5" width="18" height="14" rx="3"></rect>
-              <path d="M3 9h18m-14 5h4m-4 3h7"></path>
-              <circle cx="17" cy="14" r="1"></circle>
-            </svg>
-          </span>
-          <span class="service-copy">
-            <strong>Prêts</strong>
-            <small>Prêts reçus &amp; remboursements</small>
-          </span>
-          <span class="service-status">Finance</span>
-        </a>
-        <a
-          class="service-link"
-          routerLink="/home/billing"
-          aria-label="Ouvrir l’édition des documents"
-          (click)="closeSidebar()"
-        >
-          <span class="service-symbol" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none">
-              <path d="M6 3.5h8l4 4v13H6z"></path>
-              <path d="M14 3.5v4h4M9 12h6m-6 3h6m-6 3h4"></path>
-            </svg>
-          </span>
-          <span class="service-copy">
-            <strong>Documents commerciaux</strong>
-            <small>Devis, factures, livraisons &amp; carrosserie</small>
-          </span>
-          <span class="service-status">Documents</span>
-        </a>
-        <a
-          class="service-link"
-          routerLink="/home/carrossage"
-          aria-label="Ouvrir Carrossage"
-          (click)="closeSidebar()"
-        >
-          <span class="service-symbol" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none">
-              <path d="M3 16h18M5 16V9h10v7m0-4h3l3 3v1"></path>
-              <circle cx="7" cy="18" r="2"></circle>
-              <circle cx="18" cy="18" r="2"></circle>
-              <path d="M8 9V6h5v3"></path>
-            </svg>
-          </span>
-          <span class="service-copy">
-            <strong>Carrossage</strong>
-            <small>Certificats Annexe B</small>
-          </span>
-          <span class="service-status">Atelier</span>
-        </a>
-        <a
-          class="service-link"
-          routerLink="/home/sheep"
-          aria-label="Ouvrir Suivi des ovins"
-          (click)="closeSidebar()"
-        >
-          <span class="service-symbol" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none">
-              <path d="M5 11c0-3.1 2.8-5.3 6.7-5.3 3.2 0 5.4 1.7 6.1 4.2l3 .8-.9 3.3-2.8-.2c-1.1 2-3 3.1-5.6 3.1-3.4 0-5.8-1.7-6.4-4.1l-2.3-.6.7-2 1.5.8Z"></path>
-              <path d="M8 16.7v3m6.8-3v3m3.3-8.8h.1"></path>
-            </svg>
-          </span>
-          <span class="service-copy">
-            <strong>Suivi des ovins</strong>
-            <small>Troupeau, santé &amp; gestations</small>
-          </span>
-          <span class="service-status">Élevage</span>
-        </a>
+        <section class="service-group" aria-labelledby="service-group-team">
+          <h2 id="service-group-team" class="service-group-title">Équipe &amp; élevage</h2>
+          <a class="service-link" routerLink="/home/hrms" routerLinkActive="service-link-active" ariaCurrentWhenActive="page" aria-label="Ouvrir Personnel" (click)="closeSidebar()">
+            <span class="service-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="9" cy="8" r="3"></circle><path d="M3.5 19a5.5 5.5 0 0 1 11 0m2-11a3 3 0 0 1 0 5.8M17 15a4.5 4.5 0 0 1 3.5 4"></path></svg></span>
+            <span class="service-copy"><strong>Personnel</strong><small>Ressources humaines</small></span>
+            <span class="service-status">Analyse</span>
+          </a>
+          <a class="service-link" routerLink="/home/sheep" routerLinkActive="service-link-active" ariaCurrentWhenActive="page" aria-label="Ouvrir Suivi des ovins" (click)="closeSidebar()">
+            <span class="service-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M5 11c0-3.1 2.8-5.3 6.7-5.3 3.2 0 5.4 1.7 6.1 4.2l3 .8-.9 3.3-2.8-.2c-1.1 2-3 3.1-5.6 3.1-3.4 0-5.8-1.7-6.4-4.1l-2.3-.6.7-2 1.5.8Z"></path><path d="M8 16.7v3m6.8-3v3m3.3-8.8h.1"></path></svg></span>
+            <span class="service-copy"><strong>Suivi des ovins</strong><small>Troupeau, santé &amp; gestations</small></span>
+            <span class="service-status">Élevage</span>
+          </a>
+        </section>
+
+        <section class="service-group" aria-labelledby="service-group-finance">
+          <h2 id="service-group-finance" class="service-group-title">Finances</h2>
+          <a class="service-link" routerLink="/home/bureau" routerLinkActive="service-link-active" ariaCurrentWhenActive="page" aria-label="Ouvrir Bureau" (click)="closeSidebar()">
+            <span class="service-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4 5.5h15a1 1 0 0 1 1 1V19H5a2 2 0 0 1-2-2V6.5a1 1 0 0 1 1-1Z"></path><path d="M3 9h17m-5 5h2m-13-8V4h13v2"></path></svg></span>
+            <span class="service-copy"><strong>Bureau</strong><small>Dépenses et remboursements</small></span>
+            <span class="service-status">Finance</span>
+          </a>
+          <a class="service-link" routerLink="/home/purchases" routerLinkActive="service-link-active" ariaCurrentWhenActive="page" aria-label="Ouvrir les factures reçues" (click)="closeSidebar()">
+            <span class="service-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M5 3.5h10l4 4v13H5z"></path><path d="M15 3.5v4h4M8 12h8m-8 3h8m-8 3h5"></path></svg></span>
+            <span class="service-copy"><strong>Factures reçues</strong><small>Achats et paiements fournisseurs</small></span>
+            <span class="service-status">Achats</span>
+          </a>
+          <a class="service-link" routerLink="/home/bank" routerLinkActive="service-link-active" ariaCurrentWhenActive="page" aria-label="Ouvrir la Banque" (click)="closeSidebar()">
+            <span class="service-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M3 9h18M5 9v9m4-9v9m6-9v9m4-9v9M3 20h18M12 3l9 4H3l9-4Z"></path></svg></span>
+            <span class="service-copy"><strong>Banque</strong><small>Chèques et retraits</small></span>
+            <span class="service-status">Finance</span>
+          </a>
+          <a class="service-link" routerLink="/home/loans" routerLinkActive="service-link-active" ariaCurrentWhenActive="page" aria-label="Ouvrir les prêts" (click)="closeSidebar()">
+            <span class="service-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="14" rx="3"></rect><path d="M3 9h18m-14 5h4m-4 3h7"></path><circle cx="17" cy="14" r="1"></circle></svg></span>
+            <span class="service-copy"><strong>Prêts</strong><small>Prêts reçus &amp; remboursements</small></span>
+            <span class="service-status">Finance</span>
+          </a>
+        </section>
+
+        <section class="service-group" aria-labelledby="service-group-workshop">
+          <h2 id="service-group-workshop" class="service-group-title">Atelier &amp; véhicules</h2>
+          <a class="service-link" routerLink="/home/isuzu" routerLinkActive="service-link-active" ariaCurrentWhenActive="page" aria-label="Ouvrir ISUZU" (click)="closeSidebar()">
+            <span class="service-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M3 6h11v11H3zM14 10h4l3 3v4h-7"></path><circle cx="7" cy="18" r="2"></circle><circle cx="18" cy="18" r="2"></circle></svg></span>
+            <span class="service-copy"><strong>ISUZU</strong><small>Espace ISUZU</small></span>
+            <span class="service-status">Gestion</span>
+          </a>
+          <a class="service-link" routerLink="/home/carrossage" routerLinkActive="service-link-active" ariaCurrentWhenActive="page" aria-label="Ouvrir Carrossage" (click)="closeSidebar()">
+            <span class="service-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M3 16h18M5 16V9h10v7m0-4h3l3 3v1"></path><circle cx="7" cy="18" r="2"></circle><circle cx="18" cy="18" r="2"></circle><path d="M8 9V6h5v3"></path></svg></span>
+            <span class="service-copy"><strong>Carrossage</strong><small>Certificats Annexe B</small></span>
+            <span class="service-status">Atelier</span>
+          </a>
+        </section>
+
+        <section class="service-group" aria-labelledby="service-group-products">
+          <h2 id="service-group-products" class="service-group-title">Documents &amp; produits</h2>
+          <a class="service-link" routerLink="/home/billing" routerLinkActive="service-link-active" ariaCurrentWhenActive="page" aria-label="Ouvrir l’édition des documents" (click)="closeSidebar()">
+            <span class="service-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M6 3.5h8l4 4v13H6z"></path><path d="M14 3.5v4h4M9 12h6m-6 3h6m-6 3h4"></path></svg></span>
+            <span class="service-copy"><strong>Documents commerciaux</strong><small>Devis, factures, livraisons &amp; carrosserie</small></span>
+            <span class="service-status">Documents</span>
+          </a>
+          <a class="service-link" routerLink="/home/gallery" routerLinkActive="service-link-active" ariaCurrentWhenActive="page" aria-label="Ouvrir le catalogue produits" (click)="closeSidebar()">
+            <span class="service-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="3.5" y="4" width="17" height="16" rx="2"></rect><circle cx="9" cy="9" r="1.5"></circle><path d="m4 17 5-5 3 3 2-2 6 5"></path></svg></span>
+            <span class="service-copy"><strong>Catalogue produits</strong><small>Galerie et collections</small></span>
+            <span class="service-status">Atelier</span>
+          </a>
+        </section>
       </div>
     </nav>
 

@@ -51,6 +51,9 @@ describe('service routes', () => {
 
     await harness.navigateByUrl('/home/sheep');
     expect(harness.routeNativeElement?.textContent).toContain('Suivi des ovins');
+
+    await harness.navigateByUrl('/home/gallery');
+    expect(harness.routeNativeElement?.textContent).toContain('Nos réalisations');
   });
 
   it('redirects protected service pages to login when signed out', async () => {

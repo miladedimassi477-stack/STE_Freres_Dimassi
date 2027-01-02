@@ -47,6 +47,10 @@ export const routes: Routes = [
         path: 'sheep',
         loadComponent: () => import('./home/sheep/sheep').then((module) => module.Sheep),
       },
+      {
+        path: 'gallery',
+        loadComponent: () => import('./home/gallery/gallery').then((module) => module.Gallery),
+      },
     ],
   },
   {

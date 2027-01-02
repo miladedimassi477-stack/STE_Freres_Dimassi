@@ -31,7 +31,7 @@ describe('Home', () => {
       '/pictures/ste-freres-dimassi.png',
     );
     const services = element.querySelectorAll('.service-link');
-    expect(services).toHaveLength(9);
+    expect(services).toHaveLength(10);
     expect(element.querySelector('.service-list')?.textContent).toContain('Personnel');
     expect(element.querySelector('.service-list')?.textContent).toContain('ISUZU');
     expect(element.querySelector('.service-list')?.textContent).toContain('Factures reçues');
@@ -44,7 +44,12 @@ describe('Home', () => {
     expect(element.querySelector('.service-list')?.textContent).toContain('Prêts');
     expect(element.querySelector('.service-list')?.textContent).toContain('Carrossage');
     expect(element.querySelector('.service-list')?.textContent).toContain('Suivi des ovins');
-    expect(element.querySelector('.service-count')?.getAttribute('aria-label')).toBe('9 services');
+    expect(element.querySelector('.service-list')?.textContent).toContain('Catalogue produits');
+    expect(element.querySelectorAll('.service-group')).toHaveLength(4);
+    expect(element.querySelector('.service-list')?.textContent).toContain('Équipe & élevage');
+    expect(element.querySelector('.service-list')?.textContent).toContain('Finances');
+    expect(element.querySelector('.service-list')?.textContent).toContain('Atelier & véhicules');
+    expect(element.querySelector('.service-count')?.getAttribute('aria-label')).toBe('10 services');
   });
 
   it('should route each service to its own page', () => {
@@ -52,14 +57,15 @@ describe('Home', () => {
     const serviceLinks = element.querySelectorAll('.service-link');
 
     expect(serviceLinks[0].getAttribute('href')).toBe('/home/hrms');
-    expect(serviceLinks[1].getAttribute('href')).toBe('/home/isuzu');
+    expect(serviceLinks[1].getAttribute('href')).toBe('/home/sheep');
     expect(serviceLinks[2].getAttribute('href')).toBe('/home/bureau');
     expect(serviceLinks[3].getAttribute('href')).toBe('/home/purchases');
     expect(serviceLinks[4].getAttribute('href')).toBe('/home/bank');
     expect(serviceLinks[5].getAttribute('href')).toBe('/home/loans');
-    expect(serviceLinks[6].getAttribute('href')).toBe('/home/billing');
+    expect(serviceLinks[6].getAttribute('href')).toBe('/home/isuzu');
     expect(serviceLinks[7].getAttribute('href')).toBe('/home/carrossage');
-    expect(serviceLinks[8].getAttribute('href')).toBe('/home/sheep');
+    expect(serviceLinks[8].getAttribute('href')).toBe('/home/billing');
+    expect(serviceLinks[9].getAttribute('href')).toBe('/home/gallery');
     expect(element.querySelector('.service-copy[routerLink]')).toBeNull();
   });
 

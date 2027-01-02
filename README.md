@@ -18,6 +18,8 @@ docker-compose.yml    Local multi-container runtime
 
 Flyway migrations are maintained in `backend/src/main/resources/db/migration`. `database/schema.sql` remains the MySQL bootstrap schema used by Docker and for local database initialization.
 
+The authenticated workspace includes a product catalogue at **Catalogue produits** (`/home/gallery`), where staff can organize product photos into described collections.
+
 ## Run locally with Docker
 
 1. Copy `.env.example` to `.env` and set strong database passwords.

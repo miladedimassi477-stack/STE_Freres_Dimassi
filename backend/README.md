@@ -45,9 +45,9 @@ The URL is publicly reachable by anyone who has it. The app includes known devel
 
 ## Database migrations and local setup
 
-The database itself must exist before the API connects. For a new local database, run `database/schema.sql` once (it creates `ste_dimassi` and seeds the local development accounts). For a blank database, you can instead create the database and let Flyway create its tables when the API starts.
+The database itself must exist before the API connects. The default XAMPP connection targets `ste_dimassi_prod`. For a fresh local database, run `database/schema.sql` once to create it and seed the local development accounts. Alternatively, create an empty `ste_dimassi_prod` database and let Flyway create its tables when the API starts. Set `DB_URL` to override the default JDBC URL.
 
-Flyway runs the versioned SQL migrations in `src/main/resources/db/migration` automatically at API startup. Existing non-empty databases are baselined at version `0`; the migrations use existence checks so the current schema and the earlier manually-updated schema can be upgraded without replaying destructive DDL. Keep the `mysql_data` volume when rebuilding or upgrading the Docker app; `docker compose down -v` deletes it. Legacy Plateau Spécial migrations and tables are retained so existing database records are not dropped, although the subsystem is no longer exposed by the application.
+Flyway runs the versioned SQL migrations in `src/main/resources/db/migration` automatically at API startup. Existing non-empty databases are baselined at version `0`; migrations that may encounter tables initialized by `database/schema.sql` use existence checks so the bootstrap schema and Flyway do not create the same tables twice. Keep the `mysql_data` volume when rebuilding or upgrading the Docker app; `docker compose down -v` deletes it. Legacy Plateau Spécial migrations and tables are retained so existing database records are not dropped, although the subsystem is no longer exposed by the application.
 
 The schema seeds two local development accounts: `sami@stedimassi.local` / `sami123` and `zied@stedimassi.local` / `zied123`. Passwords are stored as BCrypt hashes. These short example passwords are for local testing only; change them before using the app with real company data.
 

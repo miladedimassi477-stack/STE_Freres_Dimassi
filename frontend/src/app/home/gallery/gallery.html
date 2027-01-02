@@ -1,0 +1,174 @@
+<main class="gallery-page" aria-labelledby="gallery-title">
+  <section class="gallery-hero">
+    <div class="gallery-hero-orbit" aria-hidden="true"></div>
+    <div class="gallery-hero-copy">
+      <p class="gallery-eyebrow"><span></span> LE SAVOIR-FAIRE DIMASSI</p>
+      <h1 id="gallery-title">Nos réalisations,<br /><em>en images.</em></h1>
+      <p>Un regard sur nos produits, nos matières et la précision de notre travail.</p>
+    </div>
+    <div class="gallery-hero-note" aria-hidden="true">
+      <span>01</span><i></i><span>COLLECTIONS</span>
+    </div>
+    <div class="gallery-hero-stamp" aria-hidden="true">
+      <span>STE</span><strong>FD</strong><span>ATELIER · TUNISIE</span>
+    </div>
+  </section>
+
+  <section class="gallery-intro" aria-label="Aperçu du catalogue">
+    <div>
+      <span class="gallery-section-index">01 <i></i> ARCHIVES DE L’ATELIER</span>
+      <h2>Un catalogue vivant.</h2>
+      <p>Parcourez nos collections et découvrez chaque pièce dans le détail.</p>
+    </div>
+    <div class="gallery-summary">
+      <div><strong>{{ folders().length.toString().padStart(2, '0') }}</strong><span>collections</span></div>
+      <i></i>
+      <div><strong>{{ totalPhotos().toString().padStart(2, '0') }}</strong><span>photographies</span></div>
+    </div>
+  </section>
+
+  <section class="gallery-collections" aria-labelledby="collections-title">
+    <header class="gallery-toolbar">
+      <div>
+        <h2 id="collections-title">Nos collections</h2>
+        <span class="gallery-collection-count">{{ filteredFolders().length }} dossier(s)</span>
+      </div>
+      <div class="gallery-tools">
+        <label class="gallery-search">
+          <span class="visually-hidden">Rechercher une collection</span>
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 4.5 4.5"></path></svg>
+          <input type="search" placeholder="Rechercher une collection…" [value]="query()" (input)="updateQuery($event)" />
+        </label>
+        <button class="gallery-add-button" type="button" (click)="openCreateFolder()">
+          <span aria-hidden="true">＋</span> Nouvelle collection
+        </button>
+      </div>
+    </header>
+
+    @if (loadError()) {
+      <div class="gallery-message gallery-error" role="alert">
+        <span>{{ loadError() }}</span><button type="button" (click)="load()">Réessayer</button>
+      </div>
+    }
+    @if (actionError() && !folderFormOpen() && !photoFormOpen()) {
+      <p class="gallery-message gallery-error" role="alert">{{ actionError() }}</p>
+    }
+
+    @if (loading()) {
+      <div class="gallery-loading" role="status"><span></span> Ouverture des archives…</div>
+    } @else if (!folders().length) {
+      <div class="gallery-empty">
+        <div class="gallery-empty-art" aria-hidden="true"><span></span><i></i></div>
+        <span class="gallery-section-index">UN ESPACE À IMAGINER</span>
+        <h3>Le premier chapitre reste à écrire.</h3>
+        <p>Créez votre première collection pour présenter vos produits avec élégance.</p>
+        <button class="gallery-add-button" type="button" (click)="openCreateFolder()">Créer une collection <span aria-hidden="true">→</span></button>
+      </div>
+    } @else if (!filteredFolders().length) {
+      <div class="gallery-empty gallery-empty-search">
+        <h3>Aucune collection trouvée.</h3>
+        <p>Essayez un autre terme de recherche.</p>
+      </div>
+    } @else {
+      <div class="gallery-grid">
+        @for (folder of filteredFolders(); track folder.id; let index = $index) {
+          <article class="gallery-folder-card" [style.--card-index]="index">
+            <button class="gallery-cover" type="button" (click)="openFolder(folder.id)" [attr.aria-label]="'Ouvrir la collection ' + folder.name">
+              @if (folderCoverUrl(folder)) {
+                <img [src]="folderCoverUrl(folder)" [alt]="'Aperçu de ' + folder.name" loading="lazy" />
+              } @else {
+                <span class="gallery-cover-art" aria-hidden="true"><i></i><b></b><em></em></span>
+              }
+              <span class="gallery-cover-top"><span>COLLECTION Nº {{ (index + 1).toString().padStart(2, '0') }}</span><span>{{ folder.photoCount.toString().padStart(2, '0') }} PHOTOS</span></span>
+              <span class="gallery-cover-open" aria-hidden="true">Explorer <b>↗</b></span>
+            </button>
+            <div class="gallery-card-copy">
+              <div><span class="gallery-card-kicker">ATELIER DIMASSI</span><h3>{{ folder.name }}</h3></div>
+              <span class="gallery-card-arrow" aria-hidden="true">↗</span>
+              <p>{{ folder.description || 'Une collection de pièces pensées et façonnées avec soin.' }}</p>
+              <button type="button" class="gallery-card-link" (click)="openFolder(folder.id)">Découvrir la collection <span aria-hidden="true">→</span></button>
+            </div>
+          </article>
+        }
+      </div>
+    }
+  </section>
+
+  <footer class="gallery-footer"><span>STE FRÈRES DIMASSI</span><i></i><span>CONSTRUCTION MÉTALLIQUE · TUNISIE</span></footer>
+</main>
+
+<dialog #folderDialog class="gallery-dialog gallery-form-dialog" aria-labelledby="folder-dialog-title" (click)="closeOnBackdrop($event, folderDialog)" (close)="onFolderDialogClosed()" (cancel)="preventCloseWhileSubmitting($event)">
+  <form (submit)="saveFolder($event)" (click)="$event.stopPropagation()">
+    <button class="gallery-dialog-close" type="button" aria-label="Fermer" (click)="closeFolderDialog()">×</button>
+    <p class="gallery-section-index">ARCHIVES DE L’ATELIER</p>
+    <h2 id="folder-dialog-title">{{ editingFolder() ? 'Modifier la collection' : 'Nouvelle collection' }}</h2>
+    <p class="gallery-form-intro">Donnez à vos réalisations un écrin à leur image.</p>
+    <label>Nom de la collection<input maxlength="120" required [value]="folderDraft().name" (input)="updateFolderDraft('name', $event)" placeholder="Ex. Portails & entrées" /></label>
+    <label>Description détaillée<textarea maxlength="2000" rows="4" [value]="folderDraft().description" (input)="updateFolderDraft('description', $event)" placeholder="L’histoire, les matériaux et les détails de cette collection…"></textarea></label>
+    @if (actionError()) { <p class="gallery-form-error" role="alert">{{ actionError() }}</p> }
+    <button class="gallery-add-button gallery-submit" type="submit" [disabled]="submitting()">{{ submitting() ? 'Enregistrement…' : editingFolder() ? 'Enregistrer les modifications' : 'Créer la collection' }} <span aria-hidden="true">→</span></button>
+  </form>
+</dialog>
+
+<dialog #collectionDialog class="gallery-dialog gallery-collection-dialog" aria-labelledby="collection-dialog-title" (click)="closeOnBackdrop($event, collectionDialog)">
+  @if (selectedFolder(); as folder) {
+    <section class="gallery-collection-content" (click)="$event.stopPropagation()">
+      <header class="gallery-collection-header">
+        <div><span class="gallery-section-index">COLLECTION · {{ folder.photoCount.toString().padStart(2, '0') }} PHOTOGRAPHIES</span><h2 id="collection-dialog-title">{{ folder.name }}</h2><p>{{ folder.description || 'Une collection de pièces façonnées avec soin dans notre atelier.' }}</p></div>
+        <button class="gallery-dialog-close" type="button" aria-label="Fermer la collection" (click)="closeCollection()">×</button>
+      </header>
+      <div class="gallery-collection-tools">
+        <span>LES PIÈCES <i></i> {{ folder.photoCount }} PHOTO(S)</span>
+        <div><button type="button" class="gallery-quiet-button" (click)="openEditFolder()">Modifier</button><button type="button" class="gallery-quiet-button gallery-danger-button" (click)="deleteFolder()">Supprimer</button><button type="button" class="gallery-add-button" (click)="openCreatePhoto()">＋ Ajouter une photo</button></div>
+      </div>
+      @if (actionError() && !photoFormOpen()) { <p class="gallery-form-error" role="alert">{{ actionError() }}</p> }
+      @if (!folder.photos.length) {
+        <div class="gallery-photos-empty"><span aria-hidden="true">✳</span><h3>La collection prend forme.</h3><p>Ajoutez la première photographie de cette collection.</p><button class="gallery-add-button" type="button" (click)="openCreatePhoto()">Ajouter une photo</button></div>
+      } @else {
+        <div class="gallery-photo-grid">
+          @for (photo of folder.photos; track photo.id; let index = $index) {
+            <article class="gallery-photo-card" [style.--card-index]="index">
+              <div class="gallery-photo-image"><button class="gallery-photo-expand" type="button" [attr.aria-label]="'Agrandir ' + photo.title" (click)="openPhotoViewer(photo)"><img [src]="photoUrl(photo)" [alt]="photo.title" loading="lazy" /></button><span class="gallery-photo-number">{{ (index + 1).toString().padStart(2, '0') }}</span><div class="gallery-photo-actions"><button type="button" (click)="openEditPhoto(photo)">Modifier</button><button type="button" (click)="deletePhoto(photo)">Supprimer</button></div></div>
+              <div class="gallery-photo-copy"><h3>{{ photo.title }}</h3><span>{{ formatDate(photo.createdAt) }}</span><p>{{ photo.description || 'Une pièce réalisée avec exigence et savoir-faire.' }}</p></div>
+            </article>
+          }
+        </div>
+      }
+    </section>
+  }
+</dialog>
+
+<dialog #photoViewerDialog class="gallery-dialog gallery-viewer-dialog" aria-labelledby="photo-viewer-title" aria-describedby="photo-viewer-description" (click)="closeOnBackdrop($event, photoViewerDialog)" (close)="onPhotoViewerClosed()">
+  @if (viewedPhoto(); as photo) {
+    <section class="gallery-viewer-content" (click)="$event.stopPropagation()">
+      <header class="gallery-viewer-header">
+        <div><span class="gallery-section-index">DÉTAIL DE LA PIÈCE</span><h2 id="photo-viewer-title">{{ photo.title }}</h2></div>
+        <button class="gallery-viewer-close" type="button" aria-label="Fermer l’image agrandie" (click)="closePhotoViewer()">×</button>
+      </header>
+      <div class="gallery-viewer-stage"><img [src]="photoUrl(photo)" [alt]="photo.title" /></div>
+      <footer id="photo-viewer-description" class="gallery-viewer-caption">
+        <p>{{ photo.description || 'Une pièce réalisée avec exigence et savoir-faire.' }}</p>
+        <span>{{ formatDate(photo.createdAt) }}</span>
+      </footer>
+    </section>
+  }
+</dialog>
+
+<dialog #photoDialog class="gallery-dialog gallery-form-dialog" aria-labelledby="photo-dialog-title" (click)="closeOnBackdrop($event, photoDialog)" (close)="onPhotoDialogClosed()" (cancel)="preventCloseWhileSubmitting($event)">
+  <form (submit)="savePhoto($event)" (click)="$event.stopPropagation()">
+    <button class="gallery-dialog-close" type="button" aria-label="Fermer" (click)="closePhotoDialog()">×</button>
+    <p class="gallery-section-index">COLLECTION · {{ selectedFolder()?.name }}</p>
+    <h2 id="photo-dialog-title">{{ editingPhoto() ? 'Détails de la photo' : 'Ajouter une photo' }}</h2>
+    @if (!editingPhoto()) {
+      <label class="gallery-file-picker">
+        @if (imagePreview()) { <img [src]="imagePreview()" alt="Aperçu de la photo sélectionnée" /> }
+        @else { <span aria-hidden="true">＋</span><strong>Choisir une image</strong><small>JPG ou PNG · 10 Mo maximum</small> }
+        <input type="file" accept="image/jpeg,image/png" (change)="chooseImage($event)" />
+      </label>
+    }
+    <label>Titre de la pièce<input maxlength="160" required [value]="photoDraft().title" (input)="updatePhotoDraft('title', $event)" placeholder="Ex. Portail en fer forgé" /></label>
+    <label>Détails<textarea maxlength="2000" rows="3" [value]="photoDraft().description" (input)="updatePhotoDraft('description', $event)" placeholder="Matières, finition, dimensions ou particularités…"></textarea></label>
+    @if (actionError()) { <p class="gallery-form-error" role="alert">{{ actionError() }}</p> }
+    <button class="gallery-add-button gallery-submit" type="submit" [disabled]="submitting()">{{ submitting() ? 'Enregistrement…' : editingPhoto() ? 'Enregistrer les détails' : 'Ajouter à la collection' }} <span aria-hidden="true">→</span></button>
+  </form>
+</dialog>
